@@ -11,6 +11,7 @@ import { TeamPage } from './projects/TeamPage';
 import { NewProjectPage } from './projects/NewProjectPage';
 import { ProjectPage } from './projects/ProjectPage';
 import { RevLayout } from './revs/RevLayout';
+import { ComparePage } from './revs/ComparePage';
 import { RevSummaryTab } from './revs/RevSummaryTab';
 import { NewRevPage } from './revs/NewRevPage';
 import { EstimateTab } from './revs/EstimateTab';
@@ -48,6 +49,7 @@ export function App() {
         <Route path="/projeler/yeni" element={<NewProjectPage />} />
         <Route path="/projeler/:id" element={<ProjectPage />} />
         <Route path="/projeler/:id/rev/yeni" element={<NewRevPage />} />
+        <Route path="/projeler/:id/karsilastir" element={<ComparePage />} />
         <Route path="/projeler/:id/rev/:n" element={<RevLayout />}>
           <Route index element={<RevSummaryTab />} />
           <Route path="maliyet" element={<EstimateTab />} />
