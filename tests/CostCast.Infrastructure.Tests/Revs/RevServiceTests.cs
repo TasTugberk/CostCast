@@ -244,6 +244,47 @@ public class RevServiceTests
     }
 
     [Fact]
+    public async Task Uploading_the_clients_contract_fills_the_changed_articles()
+    {
+        var ours = Documents.ContractComparisonTests.Docx("MADDE 1 – KONU", "Sensör platformu.", "MADDE 9 – KABUL", "Fabrika kabul testi.", "MADDE 17 – CEZA", "Binde bir ceza.");
+        var theirs = Documents.ContractComparisonTests.Docx("MADDE 1 – KONU", "Sensör platformu.", "MADDE 9 – KABUL", "Fabrika ve saha kabul testi.", "MADDE 14 – YERLİ", "%60 yerli.", "MADDE 17 – CEZA", "Binde bir ceza.");
+        await MakeReadyToSend();
+        await _revs.UploadAsync(_kaya, _pid, 0, DocumentKind.OurContract, "Sozlesme_yanit.docx", "application/octet-stream", ours);
+        await _revs.SendAsync(_kaya, _pid, 0, new DateOnly(2026, 12, 3));
+        await _revs.OpenNextAsync(_kaya, _pid, new NewRevRequest(RevKind.Contract, null, 0, true, null));
+        var manual = await _revs.AddContractChangeAsync(_kaya, _pid, 1, new NewContractChange("Ek-2", "Teslim planı", "Yeni plan", null, null));
+
+        await _revs.UploadAsync(_kaya, _pid, 1, DocumentKind.ClientContract, "Sozlesme_musteri_v2.docx", "application/octet-stream", theirs);
+        var rev1 = await _revs.GetAsync(_kaya, _pid, 1);
+        Assert.Equal("Rev.0'daki bizim sözleşmemizle karşılaştırıldı: 1 değişti, 1 yeni.", rev1.Documents.Single(d => d.Kind == DocumentKind.ClientContract && !d.Replaced).ComparisonNote);
+        Assert.Equal(["Ek-2", "9", "14"], rev1.ContractChanges.Select(c => c.ArticleNo).OrderBy(x => x == "Ek-2" ? "" : x.PadLeft(3)));
+        var nine = rev1.ContractChanges.Single(c => c.ArticleNo == "9");
+        Assert.Equal((ContractChangeKind.Changed, "Fabrika kabul testi.", "Fabrika ve saha kabul testi."), (nine.Kind, nine.Before, nine.After));
+        await _revs.SetImpactAsync(_kaya, _pid, 1, nine.Id, CostImpact.Yes, "Test ve Doğrulama · saha testi");
+
+        // A corrected file: the assessment of the unchanged article 9 is kept, the hand-entered article stays.
+        await _revs.UploadAsync(_kaya, _pid, 1, DocumentKind.ClientContract, "Sozlesme_musteri_v2b.docx", "application/octet-stream", theirs);
+        rev1 = await _revs.GetAsync(_kaya, _pid, 1);
+        Assert.Equal(CostImpact.Yes, rev1.ContractChanges.Single(c => c.ArticleNo == "9").Impact);
+        Assert.Equal("Test ve Doğrulama · saha testi", rev1.ContractChanges.Single(c => c.ArticleNo == "9").CostLink);
+        Assert.Contains(rev1.ContractChanges, c => c.Id == manual);
+        Assert.Equal(3, rev1.ContractChanges.Count);
+
+        // Our reply compared with the client's file of the same Rev (comparison page, "Bizim sözleşmemiz").
+        Assert.Null((await _revs.CompareAsync(_kaya, _pid, 0, 1)).OurReply);
+        var reply = Documents.ContractComparisonTests.Docx("MADDE 1 – KONU", "Sensör platformu.", "MADDE 9 – KABUL", "Fabrika ve saha kabul testi. Saha giderleri müşteriye aittir.", "MADDE 14 – YERLİ", "%60 yerli.", "MADDE 17 – CEZA", "Binde bir ceza.");
+        await _revs.UploadAsync(_kaya, _pid, 1, DocumentKind.OurContract, "Sozlesme_yanit_Rev1.docx", "application/octet-stream", reply);
+        var ourReply = (await _revs.CompareAsync(_kaya, _pid, 0, 1)).OurReply!;
+        Assert.Equal("9", Assert.Single(ourReply.Articles).ArticleNo);
+
+        // A file without recognisable articles: nothing is guessed.
+        await _revs.UploadAsync(_kaya, _pid, 1, DocumentKind.ClientContract, "serbest.docx", "application/octet-stream", Documents.ContractComparisonTests.Docx("Serbest metin."));
+        rev1 = await _revs.GetAsync(_kaya, _pid, 1);
+        Assert.StartsWith("Maddeler otomatik bulunamadı", rev1.Documents.Single(d => d.Kind == DocumentKind.ClientContract && !d.Replaced).ComparisonNote);
+        Assert.Equal(3, rev1.ContractChanges.Count);
+    }
+
+    [Fact]
     public async Task Compare_needs_two_revs()
     {
         var e = await Assert.ThrowsAsync<RevException>(() => _revs.CompareAsync(_kaya, _pid, null, null));

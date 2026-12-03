@@ -22,9 +22,12 @@ public sealed record CompareRoundDto(int Number, RevKind Kind, string? Reason, D
 
 public sealed record CompareArticleDto(int RevNumber, string ArticleNo, string? Title, ContractChangeKind Kind, string? Before, string? After, string? ClientComment, CostImpact Impact, string? CostLink);
 
+/// <summary>Our reply in the later Rev compared with the client's file of the same Rev ("Bizim sözleşmemiz").</summary>
+public sealed record OurReplyDto(string Note, List<CompareArticleDto> Articles);
+
 public sealed record RevCompareDto(
     int ProjectId, string ProjectName, List<RevOptionDto> Revs, CompareSideDto A, CompareSideDto B,
-    decimal Difference, List<CompareItemDto> Items, List<CompareRoundDto> Rounds, List<CompareArticleDto> Articles);
+    decimal Difference, List<CompareItemDto> Items, List<CompareRoundDto> Rounds, List<CompareArticleDto> Articles, OurReplyDto? OurReply);
 
 public sealed partial class RevService
 {
@@ -83,7 +86,32 @@ public sealed partial class RevService
             Side(revA, c.Before, pinnedA), Side(revB, c.After, pinnedB), c.Difference, items,
             between.Select(r => new CompareRoundDto(r.Number, r.Kind, r.Reason, r.ReceivedOn)).ToList(),
             between.SelectMany(r => r.ContractChanges.OrderBy(x => x.Id).Select(x =>
-                new CompareArticleDto(r.Number, x.ArticleNo, x.Title, x.Kind, x.Before, x.After, x.ClientComment, x.Impact, x.CostLink))).ToList());
+                new CompareArticleDto(r.Number, x.ArticleNo, x.Title, x.Kind, x.Before, x.After, x.ClientComment, x.Impact, x.CostLink))).ToList(),
+            await OurReplyAsync(revB.Id, b, ct));
+    }
+
+    /// <summary>What we changed in our reply compared with the client's file of the same Rev; null when either file is missing.</summary>
+    private async Task<OurReplyDto?> OurReplyAsync(int revId, int number, CancellationToken ct)
+    {
+        var docs = await db.Documents.AsNoTracking()
+            .Where(d => d.RevId == revId && !d.Replaced && (d.Kind == DocumentKind.ClientContract || d.Kind == DocumentKind.OurContract))
+            .Select(d => new { d.Id, d.Kind }).ToListAsync(ct);
+        var client = docs.FirstOrDefault(d => d.Kind == DocumentKind.ClientContract);
+        var ours = docs.FirstOrDefault(d => d.Kind == DocumentKind.OurContract);
+        if (client is null || ours is null) return null;
+        var bytes = await db.Set<DocumentContent>().AsNoTracking().Where(c => c.DocumentId == client.Id || c.DocumentId == ours.Id)
+            .ToDictionaryAsync(c => c.DocumentId, c => c.Bytes, ct);
+        try
+        {
+            var (before, after) = (Documents.ContractText.Extract(bytes[client.Id]), Documents.ContractText.Extract(bytes[ours.Id]));
+            if (before.Count < 2 || after.Count < 2) return new OurReplyDto("Maddeler otomatik bulunamadı; iki dosya karşılaştırılamadı.", []);
+            var changes = Documents.ContractComparer.Compare(before, after);
+            return new OurReplyDto(changes.Count == 0 ? $"Yanıtımız müşterinin Rev.{number} dosyasıyla aynı." : $"Bizim Rev.{number} yanıtımız, müşterinin Rev.{number} dosyasıyla karşılaştırıldı.",
+                changes.Select(x => new CompareArticleDto(number, x.No, x.Title,
+                    x.Kind switch { Documents.ArticleChangeKind.Added => ContractChangeKind.Added, Documents.ArticleChangeKind.Removed => ContractChangeKind.Removed, _ => ContractChangeKind.Changed },
+                    x.Before, x.After, null, CostImpact.NotEvaluated, null)).ToList());
+        }
+        catch (Exception) { return new OurReplyDto("Dosyalardan biri okunamadı; karşılaştırılamadı.", []); }
     }
 
     /// <summary>

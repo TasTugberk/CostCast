@@ -236,6 +236,8 @@ public class Document
     public bool Replaced { get; set; }
     /// <summary>For offer letters: the offer amount the document was generated with (stale when it differs).</summary>
     public decimal? OfferAmount { get; set; }
+    /// <summary>For the client's contract: what the automatic article comparison found (or why it could not run).</summary>
+    public string? ComparisonNote { get; set; }
     public DateTimeOffset UploadedAt { get; set; }
     public int UploadedById { get; set; }
 }

@@ -16,6 +16,7 @@ interface Article { revNumber: number; articleNo: string; title: string | null; 
 export interface RevCompare {
   projectId: number; projectName: string; revs: { number: number; status: RevStatus }[];
   a: Side; b: Side; difference: number; items: Item[]; rounds: Round[]; articles: Article[];
+  ourReply: { note: string; articles: Article[] } | null;
 }
 
 const MINUS = '−';
@@ -23,7 +24,7 @@ const MINUS = '−';
 export const signed = (v: number) => (v > 0 ? '+' : v < 0 ? MINUS : '') + tl(Math.abs(v));
 const usdN = (v: number, rate: number) => Math.round(v / rate).toLocaleString('tr-TR');
 type Shown = 'Changed' | 'Added' | 'Removed';
-const ARTICLE_KIND: Record<Shown, { label: string; bg: string; fg: string }> = {
+export const ARTICLE_KIND: Record<Shown, { label: string; bg: string; fg: string }> = {
   Changed: { label: 'Değişti', bg: '#DBEAFE', fg: '#1E40AF' },
   Added: { label: 'Yeni madde', bg: '#DCFCE7', fg: '#166534' },
   Removed: { label: 'Çıkarıldı', bg: '#FEE2E2', fg: '#991B1B' }
@@ -52,6 +53,23 @@ export function bridgeLayout(rows: BridgeRow[]) {
   };
 }
 
+/** One article: number, title, kind, old text struck through, new text. */
+function ArticleRow({ x, before, after }: { x: Article; before: string; after: string }) {
+  return (
+    <div className="art">
+      <span className="row" style={{ alignItems: 'center', gap: '6px 10px' }}>
+        <b className="num">Madde {x.articleNo}</b>{x.title && <span>{x.title}</span>}
+        <span className="pill" style={{ background: ARTICLE_KIND[shownKind(x)].bg, color: ARTICLE_KIND[shownKind(x)].fg }}>{ARTICLE_KIND[shownKind(x)].label}</span>
+        {x.kind === 'AddedManually' && <span className="muted small">elle girildi</span>}
+        {x.impact === 'Yes' && <span className="pill" style={{ background: '#FFEDD5', color: '#9A3412' }}>Maliyeti etkiliyor</span>}
+      </span>
+      {x.before && <div className="diff-before"><span className="diff-tag" style={{ color: '#991B1B' }}>{before}</span>{x.before}</div>}
+      {x.after && <div className="diff-after"><span className="diff-tag" style={{ color: '#166534' }}>{after}</span>{x.after}</div>}
+      {(x.costLink || x.clientComment) && <span className="muted small">{x.costLink && <>Maliyette: <b className="ink">{x.costLink}</b></>}{x.costLink && x.clientComment && ' · '}{x.clientComment && <>Müşteri notu: {x.clientComment}</>}</span>}
+    </div>
+  );
+}
+
 /** Rev karşılaştırması (design/Compare.dc.html). */
 export function ComparePage() {
   const { id } = useParams();
@@ -59,6 +77,7 @@ export function ComparePage() {
   const navigate = useNavigate();
   const [c, setC] = useState<RevCompare | null>(null);
   const [error, setError] = useState('');
+  const [side, setSide] = useState<'in' | 'out'>(params.get('taraf') === 'biz' ? 'out' : 'in');
   const qa = params.get('a'), qb = params.get('b');
 
   useEffect(() => {
@@ -213,9 +232,18 @@ export function ComparePage() {
         <section className="card" aria-labelledby="art-h" style={{ overflow: 'hidden' }}>
           <div className="sec-head" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
             <h2 id="art-h" className="h side-title" style={{ fontSize: 19 }}>Sözleşme farkları</h2>
-            <span className="muted small">Rev.{a.number} sonrasında müşterinin sözleşmesinde işaretlenen maddeler. Bizim sözleşmemizdeki değişiklikler Word karşılaştırmasıyla eklenecek.</span>
+            {c.ourReply && (
+              <span role="group" aria-label="Hangi sözleşme" className="row" style={{ gap: 6 }}>
+                <button type="button" className={'seg' + (side === 'in' ? ' on' : '')} aria-pressed={side === 'in'} onClick={() => setSide('in')}>Müşterinin sözleşmesi</button>
+                <button type="button" className={'seg' + (side === 'out' ? ' on' : '')} aria-pressed={side === 'out'} onClick={() => setSide('out')}>Bizim sözleşmemiz</button>
+              </span>
+            )}
+            <span className="muted small">{side === 'out' && c.ourReply ? c.ourReply.note : `Rev.${a.number} sonrasında müşterinin sözleşmesinde değişen maddeler.`}</span>
           </div>
-          {c.rounds.map((r) => {
+          {side === 'out' && c.ourReply ? (
+            c.ourReply.articles.length === 0 ? <div className="art muted small">Gösterilecek madde farkı yok.</div>
+              : c.ourReply.articles.map((x, k) => <ArticleRow key={k} x={x} before="MÜŞTERİ" after="BİZ" />)
+          ) : c.rounds.map((r) => {
             const arts = c.articles.filter((x) => x.revNumber === r.number);
             return (
               <div key={r.number}>
@@ -223,19 +251,7 @@ export function ComparePage() {
                   <span><b>Rev.{r.number}</b> <span className="muted">· {r.kind === 'PriceOnly' ? `Sözleşme değişmedi${r.reason ? ': ' + r.reason : ''}` : r.kind === 'Specification' ? 'Şartnameden' : `Müşterinin sözleşmesi${r.receivedOn ? ', ' + shortDate(r.receivedOn) : ''}`}</span></span>
                 </div>
                 {r.kind !== 'PriceOnly' && arts.length === 0 && <div className="art muted small">Bu Rev'de işaretlenen madde yok.</div>}
-                {arts.map((x, k) => (
-                  <div key={k} className="art">
-                    <span className="row" style={{ alignItems: 'center', gap: '6px 10px' }}>
-                      <b className="num">Madde {x.articleNo}</b>{x.title && <span>{x.title}</span>}
-                      <span className="pill" style={{ background: ARTICLE_KIND[shownKind(x)].bg, color: ARTICLE_KIND[shownKind(x)].fg }}>{ARTICLE_KIND[shownKind(x)].label}</span>
-                      {x.kind === 'AddedManually' && <span className="muted small">elle girildi</span>}
-                      {x.impact === 'Yes' && <span className="pill" style={{ background: '#FFEDD5', color: '#9A3412' }}>Maliyeti etkiliyor</span>}
-                    </span>
-                    {x.before && <div className="diff-before"><span className="diff-tag" style={{ color: '#991B1B' }}>ÖNCE</span>{x.before}</div>}
-                    {x.after && <div className="diff-after"><span className="diff-tag" style={{ color: '#166534' }}>SONRA</span>{x.after}</div>}
-                    {(x.costLink || x.clientComment) && <span className="muted small">{x.costLink && <>Maliyette: <b className="ink">{x.costLink}</b></>}{x.costLink && x.clientComment && ' · '}{x.clientComment && <>Müşteri notu: {x.clientComment}</>}</span>}
-                  </div>
-                ))}
+                {arts.map((x, k) => <ArticleRow key={k} x={x} before="ÖNCE" after="SONRA" />)}
               </div>
             );
           })}

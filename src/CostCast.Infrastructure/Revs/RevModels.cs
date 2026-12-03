@@ -29,7 +29,7 @@ public sealed record TitleCostUpdateDto(int NewTableId, DateOnly NewTableDate, b
 public sealed record ContractChangeDto(int Id, string ArticleNo, string? Title, ContractChangeKind Kind, string? Before, string? After, string? ClientComment, CostImpact Impact, string? CostLink);
 public sealed record NoteDto(int Id, string Author, DateTimeOffset CreatedAt, string Text, PublishState PublishState, int? AzureWorkItemId, string? AzureUrl, string? PublishError);
 public sealed record IssueDto(int Id, string Text, string? ArticleNo, int? RevNumber, bool Done);
-public sealed record DocumentDto(int Id, DocumentKind Kind, string FileName, long Size, DateTimeOffset UploadedAt, string UploadedBy, bool Replaced, decimal? OfferAmount);
+public sealed record DocumentDto(int Id, DocumentKind Kind, string FileName, long Size, DateTimeOffset UploadedAt, string UploadedBy, bool Replaced, decimal? OfferAmount, string? ComparisonNote);
 public sealed record PaymentItemDto(string Condition, decimal Percent);
 public sealed record ChecklistStep(string Key, string Label, bool Done, string Detail);
 public sealed record PreviousRevDto(int Number, decimal Offer, List<PersonnelLineDto> Personnel, List<OtherCostLineDto> Others);

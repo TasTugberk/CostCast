@@ -58,7 +58,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             rev.Notes.OrderBy(n => n.CreatedAt).Select(n => new NoteDto(n.Id, users.GetValueOrDefault(n.AuthorId, "?"), n.CreatedAt, n.Text, n.PublishState, n.AzureWorkItemId,
                 n.AzureWorkItemId is { } w && project.AzureDevOpsProject is { } ap ? azure.WorkItemUrl(ap, w) : null, n.PublishError)).ToList(),
             issues.Select(i => new IssueDto(i.Id, i.Text, i.ArticleNo, i.RevId is { } r ? revNumbers.GetValueOrDefault(r) : null, i.Done)).ToList(),
-            rev.Documents.OrderByDescending(d => d.UploadedAt).Select(d => new DocumentDto(d.Id, d.Kind, d.FileName, d.Size, d.UploadedAt, users.GetValueOrDefault(d.UploadedById, "?"), d.Replaced, d.OfferAmount)).ToList(),
+            rev.Documents.OrderByDescending(d => d.UploadedAt).Select(d => new DocumentDto(d.Id, d.Kind, d.FileName, d.Size, d.UploadedAt, users.GetValueOrDefault(d.UploadedById, "?"), d.Replaced, d.OfferAmount, d.ComparisonNote)).ToList(),
             rev.PaymentPlan.OrderBy(p => p.SortOrder).Select(p => new PaymentItemDto(p.Condition, p.Percent)).ToList(),
             rev.OfferLetter, Checklist(rev, cost, update), project.Revs.Select(r => r.Number).OrderBy(n => n).ToList());
         return dto;
@@ -269,10 +269,56 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             UploadedAt = clock.GetUtcNow(), UploadedById = actor.Id, OfferAmount = offerAmount
         };
         rev.Documents.Add(doc);
+        if (kind == DocumentKind.ClientContract && rev.Kind == RevKind.Contract && rev.CopiedFromRevId is { } prevId)
+            doc.ComparisonNote = await CompareContractAsync(rev, prevId, content, ct);
         Audit(actor, "rev.upload", rev, kind + " · " + doc.FileName);
         Touch(rev);
         await Save(ct);
         return doc.Id;
+    }
+
+    /// <summary>
+    /// Compares the client's new contract with what we sent in the previous Rev (our contract, or the client's previous
+    /// file when ours is missing) and fills the changed-article list. Articles entered by hand stay; the cost assessment
+    /// of an article whose text did not change since the last comparison is kept.
+    /// </summary>
+    private async Task<string> CompareContractAsync(Rev rev, int prevRevId, byte[] content, CancellationToken ct)
+    {
+        var prev = await db.Documents.AsNoTracking()
+            .Where(d => d.RevId == prevRevId && !d.Replaced && (d.Kind == DocumentKind.OurContract || d.Kind == DocumentKind.ClientContract))
+            .OrderBy(d => d.Kind == DocumentKind.OurContract ? 0 : 1).FirstOrDefaultAsync(ct);
+        var prevNo = await db.Revs.AsNoTracking().Where(r => r.Id == prevRevId).Select(r => r.Number).FirstAsync(ct);
+        if (prev is null) return $"Rev.{prevNo}'de karşılaştırılacak sözleşme yok; değişen maddeleri elle ekleyin.";
+        var prevBytes = await db.Set<DocumentContent>().AsNoTracking().Where(c => c.DocumentId == prev.Id).Select(c => c.Bytes).FirstAsync(ct);
+        var withWhat = $"Rev.{prevNo}'{Domain.Formatting.TurkishSuffix.Locative(prevNo)}ki {(prev.Kind == DocumentKind.OurContract ? "bizim sözleşmemizle" : "müşterinin sözleşmesiyle")}";
+
+        List<Article> before, after;
+        try { (before, after) = (ContractText.Extract(prevBytes), ContractText.Extract(content)); }
+        catch (Exception) { return $"Dosya okunamadı; {withWhat} karşılaştırılamadı. Değişen maddeleri elle ekleyin."; }
+        if (before.Count < 2 || after.Count < 2)
+            return $"Maddeler otomatik bulunamadı ({withWhat} karşılaştırılamadı). Değişen maddeleri elle ekleyin.";
+
+        var changes = ContractComparer.Compare(before, after);
+        var old = rev.ContractChanges.Where(c => c.Kind != ContractChangeKind.AddedManually).ToList();
+        foreach (var c in old) { rev.ContractChanges.Remove(c); db.Remove(c); }
+        foreach (var x in changes)
+        {
+            var kept = old.FirstOrDefault(o => o.ArticleNo == x.No && o.After == x.After && o.Before == x.Before);
+            rev.ContractChanges.Add(new ContractChange
+            {
+                RevId = rev.Id, ArticleNo = x.No.Length > 20 ? x.No[..20] : x.No, Title = x.Title is { Length: > 200 } t ? t[..200] : x.Title,
+                Kind = x.Kind switch { ArticleChangeKind.Added => ContractChangeKind.Added, ArticleChangeKind.Removed => ContractChangeKind.Removed, _ => ContractChangeKind.Changed },
+                Before = x.Before, After = x.After, Impact = kept?.Impact ?? CostImpact.NotEvaluated, CostLink = kept?.CostLink
+            });
+        }
+        if (changes.Count == 0) return $"{withWhat[..1].ToUpper(Domain.Formatting.Tr.Culture)}{withWhat[1..]} karşılaştırıldı: madde farkı yok ({after.Count} madde).";
+        var parts = new[]
+        {
+            (changes.Count(c => c.Kind == ArticleChangeKind.Changed), "değişti"),
+            (changes.Count(c => c.Kind == ArticleChangeKind.Added), "yeni"),
+            (changes.Count(c => c.Kind == ArticleChangeKind.Removed), "çıkarıldı")
+        }.Where(p => p.Item1 > 0).Select(p => $"{p.Item1} {p.Item2}");
+        return $"{withWhat[..1].ToUpper(Domain.Formatting.Tr.Culture)}{withWhat[1..]} karşılaştırıldı: {string.Join(", ", parts)}.";
     }
 
     public async Task<(Document Meta, byte[] Bytes)> DownloadAsync(Actor actor, int projectId, int number, int documentId, CancellationToken ct = default)

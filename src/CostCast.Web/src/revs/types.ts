@@ -19,7 +19,7 @@ export interface Cost {
 export interface ContractChange { id: number; articleNo: string; title: string | null; kind: 'Changed' | 'Added' | 'Removed' | 'AddedManually'; before: string | null; after: string | null; clientComment: string | null; impact: CostImpact; costLink: string | null }
 export interface Note { id: number; author: string; createdAt: string; text: string; publishState: 'NotRequested' | 'Pending' | 'Published' | 'Failed'; azureWorkItemId: number | null; azureUrl: string | null; publishError: string | null }
 export interface Issue { id: number; text: string; articleNo: string | null; revNumber: number | null; done: boolean }
-export interface Doc { id: number; kind: DocumentKind; fileName: string; size: number; uploadedAt: string; uploadedBy: string; replaced: boolean; offerAmount: number | null }
+export interface Doc { id: number; kind: DocumentKind; fileName: string; size: number; uploadedAt: string; uploadedBy: string; replaced: boolean; offerAmount: number | null; comparisonNote: string | null }
 export interface Step { key: string; label: string; done: boolean; detail: string }
 export interface OfferLetterSettings { template: string; validityDays: number; signer: string; intro: 'contract' | 'price' | 'spec'; showTable: boolean; showPersonMonths: boolean; showSharesSeparately: boolean; showPaymentPlan: boolean; showAmountInWords: boolean; showUsd: boolean; showVatNote: boolean }
 

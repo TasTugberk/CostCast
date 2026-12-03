@@ -4,6 +4,7 @@ import { api, ApiError } from '../api';
 import { tl, usd } from '../format';
 import { numSuffix, revWith, shortDate } from '../projects/types';
 import { Section, useRev } from './RevLayout';
+import { ARTICLE_KIND, shownKind } from './ComparePage';
 import { fileSize, type ContractChange, type CostImpact, type Doc, type DocumentKind } from './types';
 
 const IMPACT: { v: CostImpact; label: string; bg: string; fg: string; bd: string }[] = [
@@ -61,7 +62,12 @@ export function RevSummaryTab() {
           ) : (
             <Section title={rev.kind === 'Specification' ? 'Müşterinin şartnamesi' : 'Müşterinin sözleşmesi'} id="gelen">
               <FileRow doc={current('ClientContract')} base={base} empty="Henüz yüklenmedi." />
-              {edit && <UploadButton label={current('ClientContract') ? 'Düzeltilmiş dosya geldi' : 'Dosya seç (.docx)'} accept=".docx" onPick={(f) => upload('ClientContract', f, current('ClientContract') ? 'Dosya değiştirildi; ilk dosya geçmişte saklanıyor.' : 'Müşterinin dosyası yüklendi.')} />}
+              {current('ClientContract')?.comparisonNote && (
+                <p className={'small ' + (current('ClientContract')!.comparisonNote!.includes('elle ekleyin') ? 'alert-warn' : 'muted')} style={{ margin: 0 }}>
+                  {current('ClientContract')!.comparisonNote} {!current('ClientContract')!.comparisonNote!.includes('elle ekleyin') && <a href="#maddeler">Maddelere git</a>}
+                </p>
+              )}
+              {edit && <UploadButton label={current('ClientContract') ? 'Düzeltilmiş dosya geldi' : 'Dosya seç (.docx)'} accept=".docx" onPick={(f) => upload('ClientContract', f, rev.number > 0 && rev.kind === 'Contract' ? 'Müşterinin dosyası yüklendi ve önceki Rev ile karşılaştırıldı.' : current('ClientContract') ? 'Dosya değiştirildi; ilk dosya geçmişte saklanıyor.' : 'Müşterinin dosyası yüklendi.')} />}
               {rev.documents.some((d) => d.kind === 'ClientContract' && d.replaced) && <p className="muted small">Önceki dosyalar: {rev.documents.filter((d) => d.kind === 'ClientContract' && d.replaced).map((d) => d.fileName).join(', ')}</p>}
             </Section>
           )}
@@ -200,7 +206,7 @@ function Changes() {
   return (
     <Section id="maddeler" title={`Değişen maddeler (${list.length})`} aside={list.length > 0 && <span className="num small" style={{ fontWeight: 600, color: evaluated === list.length ? 'var(--down)' : 'var(--gold-ink)' }}>{evaluated}/{list.length} değerlendirildi{unknown ? ` · ${unknown} henüz bilinmiyor` : ''}</span>}>
       {rev.number === 0 && <p className="muted small" style={{ marginTop: 0 }}>İlk Rev: önceki sözleşme olmadığı için karşılaştırma yapılmaz.</p>}
-      {rev.number > 0 && <p className="muted small" style={{ marginTop: 0 }}>Word karşılaştırması sonraki aşamada eklenecek; şimdilik değişen maddeleri elle ekleyin. Her değişikliği değerlendirin: maliyeti etkiliyor mu? "Henüz bilinmiyor" geçicidir; gönderilmeden önce Evet ya da Hayır'a çevrilmelidir.</p>}
+      {rev.number > 0 && <p className="muted small" style={{ marginTop: 0 }}>Müşterinin dosyası yüklenince maddeler önceki Rev'deki sözleşmeyle otomatik karşılaştırılır; bulunamayanları elle ekleyin. Her değişikliği değerlendirin: maliyeti etkiliyor mu? "Henüz bilinmiyor" geçicidir; gönderilmeden önce Evet ya da Hayır'a çevrilmelidir.</p>}
       <ol className="arts">
         {list.map((c) => <Article key={c.id} c={c} open={!!open[c.id]} toggle={() => setOpen({ ...open, [c.id]: !open[c.id] })} />)}
       </ol>
@@ -229,7 +235,8 @@ function Article({ c, open, toggle }: { c: ContractChange; open: boolean; toggle
       <button className="art-hd" type="button" aria-expanded={open} onClick={toggle}>
         <span aria-hidden="true" style={{ transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .2s' }}>›</span>
         <b className="h">Madde {c.articleNo}</b><span>{c.title}</span>
-        <span className="pill" style={{ background: c.kind === 'Added' ? '#DCFCE7' : c.kind === 'AddedManually' ? '#F1F5F9' : '#DBEAFE', color: c.kind === 'Added' ? '#166534' : c.kind === 'AddedManually' ? '#334155' : '#1E40AF' }}>{c.kind === 'Added' ? 'Yeni madde' : c.kind === 'AddedManually' ? 'Elle eklendi' : c.kind === 'Removed' ? 'Çıkarıldı' : 'Değişti'}</span>
+        <span className="pill" style={{ background: ARTICLE_KIND[shownKind(c)].bg, color: ARTICLE_KIND[shownKind(c)].fg }}>{ARTICLE_KIND[shownKind(c)].label}</span>
+        {c.kind === 'AddedManually' && <span className="muted small">elle girildi</span>}
         <span className="pill" style={{ marginLeft: 'auto', background: st[1], color: st[2] }}>{st[0]}</span>
       </button>
       {open && (
