@@ -9,6 +9,9 @@ import { TitleCostsPage } from './pages/TitleCostsPage';
 import { ProjectsPage } from './projects/ProjectsPage';
 import { NewProjectPage } from './projects/NewProjectPage';
 import { ProjectPage } from './projects/ProjectPage';
+import { RevLayout } from './revs/RevLayout';
+import { RevSummaryTab } from './revs/RevSummaryTab';
+import { NewRevPage } from './revs/NewRevPage';
 
 export function App() {
   const { me, loading, logout } = useAuth();
@@ -40,7 +43,13 @@ export function App() {
         <Route path="/" element={<ProjectsPage />} />
         <Route path="/projeler/yeni" element={<NewProjectPage />} />
         <Route path="/projeler/:id" element={<ProjectPage />} />
-        <Route path="/projeler/:id/rev/:n" element={<Placeholder title="Rev sayfası (sıradaki adım)" />} />
+        <Route path="/projeler/:id/rev/yeni" element={<NewRevPage />} />
+        <Route path="/projeler/:id/rev/:n" element={<RevLayout />}>
+          <Route index element={<RevSummaryTab />} />
+          <Route path="maliyet" element={<Placeholder title="Maliyet hesabı" inner />} />
+          <Route path="varsayimlar" element={<Placeholder title="Varsayımlar ve dönemler" inner />} />
+          <Route path="teklif" element={<Placeholder title="Teklif belgesi" inner />} />
+        </Route>
         <Route path="/ekip" element={<Placeholder title="Ekip görünümü" />} />
         <Route path="/unvanlar" element={<TitleCostsPage />} />
         {me.roles.includes('Admin') && <Route path="/yonetim/kullanicilar" element={<UsersPage />} />}
@@ -50,13 +59,14 @@ export function App() {
   );
 }
 
-function Placeholder({ title }: { title: string }) {
+function Placeholder({ title, inner }: { title: string; inner?: boolean }) {
   const [health, setHealth] = useState('kontrol ediliyor…');
   useEffect(() => {
     api<{ database: boolean }>('/api/health')
       .then((h) => setHealth(h.database ? 'çalışıyor' : 'veritabanına ulaşılamıyor'))
       .catch(() => setHealth('yanıt vermiyor'));
   }, []);
+  if (inner) return <p className="card" style={{ margin: 0, padding: 20, color: 'var(--muted)' }}>{title}: bu sekme sıradaki adımda yapılıyor.</p>;
   return (
     <main className="page">
       <h1 className="h" style={{ margin: 0, fontSize: 32, fontWeight: 600 }}>{title}</h1>

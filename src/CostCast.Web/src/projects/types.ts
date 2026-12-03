@@ -107,12 +107,17 @@ const ONES_DAT = ['a', 'e', 'ye', 'e', 'e', 'e', 'ya', 'ye', 'e', 'a'];
 const TENS_LOC = ['', 'da', 'de', 'da', 'ta', 'de', 'ta', 'te', 'de', 'da'];
 const TENS_DAT = ['', 'a', 'ye', 'a', 'a', 'ye', 'a', 'e', 'e', 'a'];
 
-/** "Rev.0'da", "Rev.3'te" (locative) or "Rev.0'a", "Rev.2'ye" (dative). Numbers above 99 use the last two digits. */
-export function revWith(n: number, kase: 'loc' | 'dat') {
+/** "Rev.0'da", "Rev.3'te" (locative), "Rev.0'a", "Rev.2'ye" (dative) or "Rev.2'den", "Rev.3'ten" (ablative). */
+export function revWith(n: number, kase: 'loc' | 'dat' | 'abl'): string {
+  return `Rev.${n}'${numSuffix(n, kase)}`;
+}
+
+/** Suffix only, for any number: numSuffix(2027, 'abl') = "den" (2027'den), numSuffix(2030, 'abl') = "dan". */
+export function numSuffix(n: number, kase: 'loc' | 'dat' | 'abl'): string {
+  if (kase === 'abl') return numSuffix(n, 'loc') + 'n';
   const last = n % 10, tens = Math.floor(n / 10) % 10;
-  const suffix = n === 0 ? (kase === 'loc' ? 'da' : 'a')
+  return n === 0 ? (kase === 'loc' ? 'da' : 'a')
     : last !== 0 ? (kase === 'loc' ? ONES_LOC : ONES_DAT)[last]
     : tens !== 0 ? (kase === 'loc' ? TENS_LOC : TENS_DAT)[tens]
-    : kase === 'loc' ? 'de' : 'e'; // yüz
-  return `Rev.${n}'${suffix}`;
+    : kase === 'loc' ? 'de' : 'e'; // yüz, bin
 }

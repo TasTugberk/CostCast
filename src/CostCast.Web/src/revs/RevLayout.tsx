@@ -1,0 +1,100 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Link, NavLink, Outlet, useParams } from 'react-router-dom';
+import { api, ApiError } from '../api';
+import { revWith, shortDate, daysUntil } from '../projects/types';
+import type { RevDetail } from './types';
+
+interface RevCtx {
+  rev: RevDetail;
+  base: string;
+  reload: () => Promise<void>;
+  /** Runs a change, reloads, and shows the server's Turkish message on failure. Returns true on success. */
+  run: (fn: () => Promise<unknown>, ok?: string) => Promise<boolean>;
+  setRev: (r: RevDetail) => void;
+}
+const Ctx = createContext<RevCtx | null>(null);
+export const useRev = () => { const c = useContext(Ctx); if (!c) throw new Error('useRev outside RevLayout'); return c; };
+
+/** Rev header, Rev chips, tabs and messages (design/Rev.dc.html top part). */
+export function RevLayout() {
+  const { id, n } = useParams();
+  const base = `/api/projects/${id}/revs/${n}`;
+  const [rev, setRev] = useState<RevDetail | null>(null);
+  const [error, setError] = useState('');
+  const [msg, setMsg] = useState('');
+
+  const reload = useCallback(async () => { setRev(await api<RevDetail>(base)); }, [base]);
+  useEffect(() => { setRev(null); setError(''); setMsg(''); reload().catch((e) => setError(e.message)); }, [reload]);
+
+  const run = useCallback(async (fn: () => Promise<unknown>, ok?: string) => {
+    setError(''); setMsg('');
+    try { await fn(); await reload(); if (ok) setMsg(ok); return true; }
+    catch (e) { setError(e instanceof ApiError ? e.message : 'İşlem tamamlanamadı.'); if (e instanceof ApiError && e.status === 409) await reload().catch(() => {}); return false; }
+  }, [reload]);
+
+  if (!rev) return <main className="page">{error ? <div role="alert" className="alert-error">{error}</div> : <p className="muted">Yükleniyor…</p>}</main>;
+
+  const sent = rev.status === 'Sent';
+  const due = rev.responseDue ? daysUntil(rev.responseDue) : null;
+  const tab = ({ isActive }: { isActive: boolean }) => 'tab' + (isActive ? ' on' : '');
+  const root = `/projeler/${rev.projectId}/rev/${rev.number}`;
+
+  return (
+    <Ctx.Provider value={{ rev, base, reload, run, setRev }}>
+      <div className="rev-top">
+        <div className="page wide" style={{ paddingTop: 20, paddingBottom: 0, gap: 14 }}>
+          <div className="row" style={{ alignItems: 'center', gap: '0 20px' }}>
+            <Link to={`/projeler/${rev.projectId}`} className="back">← Proje sayfasına dön</Link>
+            <nav aria-label="Konum" className="crumbs"><Link to="/">Projeler</Link> › <Link to={`/projeler/${rev.projectId}`}>{rev.projectName}</Link> › <span>Rev.{rev.number}</span></nav>
+          </div>
+          <div className="head-row">
+            <div className="stack" style={{ gap: 6 }}>
+              <span className="row" style={{ alignItems: 'center' }}>
+                <h1 className="h page-title" style={{ fontSize: 30 }}>{rev.projectName} — Rev.{rev.number}</h1>
+                <span className="pill lg" style={sent ? { background: '#DBEAFE', color: '#1E40AF' } : { background: '#FEF3C7', color: '#854D0E' }}>
+                  {sent ? `Gönderildi · ${shortDate(rev.sentOn!)}` : 'Taslak'}
+                </span>
+              </span>
+              <span className="muted">
+                {rev.kind === 'PriceOnly' ? 'Sözleşme değişmedi' : 'Müşteriden geldi'}: <b className="ink">{rev.receivedOn ? shortDate(rev.receivedOn) : '—'}</b>
+                {rev.responseDue && <> · Son yanıt tarihi: <b className="ink">{shortDate(rev.responseDue)}</b>{!sent && due !== null && ` (${due < 0 ? -due + ' gün geçti' : due + ' gün'})`}</>}
+                {rev.copiedFromNumber !== null && <> · {revWith(rev.copiedFromNumber, 'abl')} kopyalandı</>}
+              </span>
+            </div>
+            <nav aria-label="Rev'ler" className="row" style={{ gap: 6 }}>
+              {rev.revNumbers.map((x) => (
+                <NavLink key={x} to={`/projeler/${rev.projectId}/rev/${x}`} className={({ isActive }) => 'rchip' + (isActive ? ' on' : '')} end={false}>Rev.{x}</NavLink>
+              ))}
+            </nav>
+          </div>
+          <nav aria-label="Rev sayfaları" className="tabs">
+            <NavLink to={root} end className={tab}>Rev özeti</NavLink>
+            <NavLink to={root + '/maliyet'} className={tab}>Maliyet hesabı</NavLink>
+            <NavLink to={root + '/varsayimlar'} className={tab}>Varsayımlar ve dönemler</NavLink>
+            <NavLink to={root + '/teklif'} className={tab}>Teklif belgesi</NavLink>
+          </nav>
+        </div>
+      </div>
+      <main className="page wide" style={{ paddingTop: 24 }}>
+        {error && <div role="alert" className="alert-error">{error}</div>}
+        {msg && <div role="status" className="alert-ok">{msg}</div>}
+        {sent && (
+          <div role="status" className="banner blue">
+            <span className="grow"><b>Rev.{rev.number}, {shortDate(rev.sentOn!)} tarihinde gönderildi ve donduruldu{rev.sentBy ? ` (${rev.sentBy})` : ''}.</b> Sözleşme, maliyet, unvan maliyetleri ve varsayımlar değiştirilemez; toplantı notları ve açık konular eklenebilir.</span>
+          </div>
+        )}
+        {!rev.projectOpen && <div role="status" className="banner">Proje sonuçlandırılmış; bu Rev salt okunur.</div>}
+        <Outlet />
+      </main>
+    </Ctx.Provider>
+  );
+}
+
+export function Section({ title, children, aside, id }: { title: string; children: ReactNode; aside?: ReactNode; id?: string }) {
+  return (
+    <section className="card" aria-label={title} id={id} style={{ scrollMarginTop: 16 }}>
+      <div className="sec-head"><h2 className="h side-title">{title}</h2>{aside}</div>
+      <div className="sec-body">{children}</div>
+    </section>
+  );
+}
