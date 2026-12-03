@@ -31,6 +31,15 @@ This runs all tests and writes `out/CostCast-<date>-<commit>.zip`, about 60 MB:
 | `appsettings.Production.template.json` | Server settings template |
 | `version.txt` | Version |
 
+### Or on Azure DevOps Server
+
+`azure-pipelines.yml` runs the same script on every push to `main`, `feature/*` and `fix/*`, and shows each test in the run. Builds from `main` also publish the zip as the `CostCast` artifact.
+
+To set it up:
+1. Install a self-hosted Windows agent with the .NET 10 SDK and Node.js 22. It must reach the internal NuGet/npm feed.
+2. Put the agent's pool name in `pool.name`; the file uses `Default`.
+3. Create a pipeline from the file.
+
 ## 3. First deploy
 
 Copy the zip to the server, unzip it, and open PowerShell **as administrator** in that folder.
