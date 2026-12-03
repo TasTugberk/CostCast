@@ -39,6 +39,38 @@ public static class ProjectEndpoints
         g.MapPost("/{id:int}/reopen", (int id, ClaimsPrincipal me, ProjectService svc, CancellationToken ct) =>
             Run(async () => { await svc.ReopenAsync(Actor(me), id, ct); return Results.NoContent(); }));
 
+        // Ekip görünümü: all projects summarised per PM (team leaders and admins).
+        app.MapGet("/api/team", async (ClaimsPrincipal me, ProjectService svc, CancellationToken ct) =>
+        {
+            var all = await svc.ListAsync(Actor(me), null, ct);
+            var pms = await svc.ProjectManagersAsync(ct);
+            bool Open(ProjectListItem p) => p.State is "us" or "them";
+            decimal Usd(ProjectListItem p) => p.LatestRev is { UsdRate: > 0 } r ? r.Offer / r.UsdRate : 0;
+            var perPm = pms.Select(pm =>
+            {
+                var mine = all.Where(p => p.Pms.Any(x => x.Id == pm.Id)).ToList();
+                var next = mine.Where(p => p.State == "us" && p.LatestRev?.ResponseDue is not null).OrderBy(p => p.LatestRev!.ResponseDue).FirstOrDefault();
+                return new
+                {
+                    pm.Id, pm.Name, Projects = mine.Count, Shared = mine.Count(p => p.Pms.Count > 1),
+                    Us = mine.Count(p => p.State == "us"), Them = mine.Count(p => p.State == "them"), Won = mine.Count(p => p.State == "won"),
+                    Lost = mine.Count(p => p.State is "lost" or "cancelled"),
+                    OpenTotal = mine.Where(Open).Sum(p => p.LatestRev?.Offer ?? 0), OpenUsd = mine.Where(Open).Sum(Usd),
+                    Next = next is null ? null : new { next.Id, next.Name, Due = next.LatestRev!.ResponseDue }
+                };
+            }).ToList();
+            var open = all.Where(Open).OrderBy(p => p.State == "us" ? 0 : 1).ThenBy(p => p.LatestRev?.ResponseDue ?? p.LatestRev?.SentOn).ToList();
+            return Results.Ok(new
+            {
+                Totals = new
+                {
+                    Open = open.Sum(p => p.LatestRev?.Offer ?? 0), OpenUsd = open.Sum(Usd), Us = all.Count(p => p.State == "us"), Them = all.Count(p => p.State == "them"),
+                    Closed = all.Count(p => p.State is "won" or "lost" or "cancelled"), WonCount = all.Count(p => p.State == "won"), WonTotal = all.Where(p => p.State == "won").Sum(p => p.LatestRev?.Offer ?? 0)
+                },
+                Pms = perPm, Projects = all
+            });
+        }).RequireAuthorization(Auth.Policies.TeamLead);
+
         app.MapGet("/api/people/project-managers", async (ProjectService svc, CancellationToken ct) => Results.Ok(await svc.ProjectManagersAsync(ct)));
 
         // "linked": already used by a CostCast project (any PM's), so it isn't picked twice by mistake.

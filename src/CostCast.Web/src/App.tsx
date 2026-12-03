@@ -7,6 +7,7 @@ import { api } from './api';
 import { UsersPage } from './pages/admin/UsersPage';
 import { TitleCostsPage } from './pages/TitleCostsPage';
 import { ProjectsPage } from './projects/ProjectsPage';
+import { TeamPage } from './projects/TeamPage';
 import { NewProjectPage } from './projects/NewProjectPage';
 import { ProjectPage } from './projects/ProjectPage';
 import { RevLayout } from './revs/RevLayout';
@@ -53,7 +54,7 @@ export function App() {
           <Route path="varsayimlar" element={<AssumptionsTab />} />
           <Route path="teklif" element={<OfferTab />} />
         </Route>
-        <Route path="/ekip" element={<Placeholder title="Ekip görünümü" />} />
+        {lead && <Route path="/ekip" element={<TeamPage />} />}
         <Route path="/unvanlar" element={<TitleCostsPage />} />
         {me.roles.includes('Admin') && <Route path="/yonetim/kullanicilar" element={<UsersPage />} />}
         <Route path="*" element={<Placeholder title="Sayfa bulunamadı" />} />
