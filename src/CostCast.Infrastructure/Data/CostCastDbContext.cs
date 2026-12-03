@@ -88,6 +88,7 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
         b.Entity<Rev>(e =>
         {
             e.HasIndex(x => new { x.ProjectId, x.Number }).IsUnique();
+            e.Property(x => x.Version).IsRowVersion();
             e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Reason).HasMaxLength(2000);
@@ -147,7 +148,9 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
             e.Property(x => x.ContentType).HasMaxLength(120);
             e.Property(x => x.Sha256).HasMaxLength(64);
             e.Property(x => x.OfferAmount).HasPrecision(18, 2);
+            e.HasOne(x => x.Content).WithOne().HasForeignKey<DocumentContent>(c => c.DocumentId).OnDelete(DeleteBehavior.Cascade);
         });
+        b.Entity<DocumentContent>(e => { e.ToTable("DocumentContents"); e.HasKey(x => x.DocumentId); });
         b.Entity<PaymentPlanItem>(e =>
         {
             e.ToTable("PaymentPlanItems");

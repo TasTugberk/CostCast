@@ -117,6 +117,8 @@ public class Rev
     public int? CopiedFromRevId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public int CreatedById { get; set; }
+    /// <summary>Concurrency token (PostgreSQL xmin): two PMs saving the same Rev at once get a clear conflict instead of overwriting each other.</summary>
+    public uint Version { get; set; }
     public DateOnly? SentOn { get; set; }
     public int? SentById { get; set; }
     /// <summary>Decision on new title costs: null = not decided yet (blocks marking as sent).</summary>
@@ -225,13 +227,20 @@ public class Document
     public required string ContentType { get; set; }
     public long Size { get; set; }
     public required string Sha256 { get; set; }
-    public byte[] Content { get; set; } = [];
+    /// <summary>File bytes live in their own table so listing a Rev never loads them.</summary>
+    public DocumentContent? Content { get; set; }
     /// <summary>A replaced file is kept with Replaced = true (history).</summary>
     public bool Replaced { get; set; }
     /// <summary>For offer letters: the offer amount the document was generated with (stale when it differs).</summary>
     public decimal? OfferAmount { get; set; }
     public DateTimeOffset UploadedAt { get; set; }
     public int UploadedById { get; set; }
+}
+
+public class DocumentContent
+{
+    public int DocumentId { get; set; }
+    public byte[] Bytes { get; set; } = [];
 }
 
 public class PaymentPlanItem
@@ -256,6 +265,14 @@ public class OfferLetterSettings
     public bool ShowAmountInWords { get; set; } = true;
     public bool ShowUsd { get; set; } = true;
     public bool ShowVatNote { get; set; } = true;
+
+    /// <summary>Copy for a new Rev; the intro paragraph follows the new Rev's kind.</summary>
+    public OfferLetterSettings Clone(string intro)
+    {
+        var copy = (OfferLetterSettings)MemberwiseClone();
+        copy.Intro = intro;
+        return copy;
+    }
 }
 
 /// <summary>Who did what and when (marking as sent, unlocking with a reason, closing a project …).</summary>
