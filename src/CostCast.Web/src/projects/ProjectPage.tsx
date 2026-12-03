@@ -185,8 +185,9 @@ function CloseProject({ p, onDone, onError }: { p: ProjectDetail; onDone: (m: st
 
 function AzureLink({ p, act }: { p: ProjectDetail; act: (fn: () => Promise<unknown>, ok: string) => void }) {
   const [list, setList] = useState<AzureProject[]>([]);
+  const [listError, setListError] = useState('');
   const [pick, setPick] = useState('');
-  useEffect(() => { if (!p.azureDevOpsProject) api<AzureProject[]>('/api/azure/projects').then((l) => { setList(l); setPick(l[0]?.name ?? ''); }).catch(() => {}); }, [p.azureDevOpsProject]);
+  useEffect(() => { if (!p.azureDevOpsProject) api<AzureProject[]>('/api/azure/projects').then((l) => { setList(l); setPick(l[0]?.name ?? ''); }).catch((e) => setListError(e.message)); }, [p.azureDevOpsProject]);
   const set = (v: string | null, ok: string) => act(() => api(`/api/projects/${p.id}/azure`, { method: 'PUT', body: JSON.stringify({ project: v }) }), ok);
   return (
     <section className="card pad stack">
@@ -200,10 +201,11 @@ function AzureLink({ p, act }: { p: ProjectDetail; act: (fn: () => Promise<unkno
       ) : (
         <>
           <span className="muted small">Bağlı değil. Notlar yalnızca CostCast'te kalır.</span>
-          <span className="row">
+          {listError && <span className="alert-warn small">{listError} Bağlamayı daha sonra tekrar deneyin; notlar bu arada CostCast'te kalır.</span>}
+          {!listError && <span className="row">
             <select aria-label="Azure DevOps projesi" className="grow" value={pick} onChange={(e) => setPick(e.target.value)}>{list.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}</select>
             <button className="btn-sec" type="button" disabled={!pick} onClick={() => set(pick, pick + ' projesine bağlandı.')}>Bağla</button>
-          </span>
+          </span>}
         </>
       )}
     </section>
