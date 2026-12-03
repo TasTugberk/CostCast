@@ -68,4 +68,14 @@ public class OfferLetterTests
         Assert.Contains("Dr. A. Yılmaz", text);
         Assert.Contains("Fiyatlara KDV dahil değildir.", text);
     }
+
+    [Fact]
+    public void Amount_in_words_can_be_left_out_of_the_word_file()
+    {
+        var bytes = OfferLetterDocx.Build(Make(new OfferLetterSettings { ShowAmountInWords = false }));
+        using var doc = WordprocessingDocument.Open(new MemoryStream(bytes), false);
+        var text = doc.MainDocumentPart!.Document!.Body!.InnerText;
+        Assert.Contains("Toplam teklif bedeli: 36.879.866 ₺.", text);
+        Assert.DoesNotContain("Türk lirası", text);
+    }
 }

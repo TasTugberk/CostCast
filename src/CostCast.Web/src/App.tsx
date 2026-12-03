@@ -14,6 +14,7 @@ import { RevSummaryTab } from './revs/RevSummaryTab';
 import { NewRevPage } from './revs/NewRevPage';
 import { EstimateTab } from './revs/EstimateTab';
 import { AssumptionsTab } from './revs/AssumptionsTab';
+import { OfferTab } from './revs/OfferTab';
 
 export function App() {
   const { me, loading, logout } = useAuth();
@@ -50,7 +51,7 @@ export function App() {
           <Route index element={<RevSummaryTab />} />
           <Route path="maliyet" element={<EstimateTab />} />
           <Route path="varsayimlar" element={<AssumptionsTab />} />
-          <Route path="teklif" element={<Placeholder title="Teklif belgesi" inner />} />
+          <Route path="teklif" element={<OfferTab />} />
         </Route>
         <Route path="/ekip" element={<Placeholder title="Ekip görünümü" />} />
         <Route path="/unvanlar" element={<TitleCostsPage />} />
