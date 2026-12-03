@@ -1,0 +1,93 @@
+using System.Security.Claims;
+using CostCast.Domain.Model;
+using CostCast.Infrastructure.Auth;
+using CostCast.Infrastructure.Data;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace CostCast.Api.Auth;
+
+public sealed record LoginRequest(string UserName, string Password);
+
+public sealed record MeResponse(int Id, string Account, string DisplayName, string? Email, string[] Roles);
+
+public sealed record WindowsIdentityResponse(string Account, string DisplayName, bool Registered);
+
+public static class AuthEndpoints
+{
+    public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
+    {
+        var g = app.MapGroup("/api/auth");
+
+        // Who is signed in (401 when nobody).
+        g.MapGet("/me", (ClaimsPrincipal user) => Results.Ok(Me(user)));
+
+        // Windows session the browser offers (used by the login page to show "KURUM\ekaya · …").
+        g.MapGet("/windows", async (ClaimsPrincipal win, CostCastDbContext db, CancellationToken ct) =>
+        {
+            var account = win.Identity?.Name;
+            if (string.IsNullOrEmpty(account)) return Results.Unauthorized();
+            var normalized = User.NormalizeAccount(account);
+            var known = await db.Users.Where(u => u.Account == normalized).Select(u => new { u.DisplayName, u.Active }).FirstOrDefaultAsync(ct);
+            return Results.Ok(new WindowsIdentityResponse(account, known?.DisplayName ?? account, known is { Active: true }));
+        }).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AuthSetup.WindowsScheme });
+
+        // Sign in with the Windows session.
+        g.MapPost("/windows", async (HttpContext http, SignInService signIn, CancellationToken ct) =>
+        {
+            var account = http.User.Identity?.Name;
+            if (string.IsNullOrEmpty(account)) return Results.Unauthorized();
+            var result = await signIn.ResolveAsync(new DirectoryUser(account, account, null), ct);
+            return await Finish(http, result);
+        }).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AuthSetup.WindowsScheme });
+
+        // Sign in with the directory username and password.
+        g.MapPost("/login", async (LoginRequest req, HttpContext http, IDirectoryAuthenticator directory, SignInService signIn, ILoggerFactory lf, CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(req.UserName) || string.IsNullOrEmpty(req.Password))
+                return Problem(400, "Kullanıcı adı ve parolayı girin.");
+            DirectoryUser? who;
+            try { who = await directory.ValidateAsync(req.UserName, req.Password, ct); }
+            catch (DirectoryUnavailableException) { return Problem(503, "Kurum dizinine şu an ulaşılamıyor. Biraz sonra tekrar deneyin ya da sistem yöneticinize başvurun."); }
+            if (who is null)
+            {
+                lf.CreateLogger("Auth").LogWarning("Failed sign-in for {User}", AccountNames.SamAccountName(req.UserName));
+                return Problem(401, "Kullanıcı adı ya da parola hatalı. Art arda hatalı denemelerde hesabınız kurum kuralına göre kilitlenebilir.");
+            }
+            return await Finish(http, await signIn.ResolveAsync(who, ct));
+        }).AllowAnonymous();
+
+        g.MapPost("/logout", async (HttpContext http) =>
+        {
+            await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return Results.NoContent();
+        }).AllowAnonymous();
+
+        // Login page options (whether the Windows button is offered).
+        g.MapGet("/options", (IOptions<DirectoryOptions> o) => Results.Ok(new { domain = o.Value.Domain, windowsSignIn = true }))
+            .AllowAnonymous();
+    }
+
+    private static async Task<IResult> Finish(HttpContext http, SignInResult result)
+    {
+        switch (result.Outcome)
+        {
+            case SignInOutcome.NotRegistered:
+                return Problem(403, "Hesabınız CostCast'te tanımlı değil. Sistem yöneticinize başvurun.");
+            case SignInOutcome.Disabled:
+                return Problem(403, "Hesabınız kapatılmış. Sistem yöneticinize başvurun.");
+            default:
+                await AuthSetup.SignInAsync(http, result.User!);
+                return Results.Ok(Me(AuthSetup.ToPrincipal(result.User!)));
+        }
+    }
+
+    private static MeResponse Me(ClaimsPrincipal p) => new(
+        p.UserId(), p.FindFirstValue("account") ?? "", p.Identity?.Name ?? "", p.FindFirstValue(ClaimTypes.Email),
+        p.FindAll(ClaimTypes.Role).Select(c => c.Value).ToArray());
+
+    private static IResult Problem(int status, string message) => Results.Problem(detail: message, statusCode: status);
+}

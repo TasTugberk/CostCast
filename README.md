@@ -22,6 +22,15 @@ dotnet run --project src/CostCast.Api     # http://localhost:5050
 
 For frontend work, run `npm run dev` in `src/CostCast.Web` (http://localhost:5173, `/api` is proxied to the API).
 
+Development sign-in (test users from `appsettings.Development.json`, no real directory):
+
+| User | Password | Role |
+|---|---|---|
+| `admin` | `dev-admin` | Admin (created on first sign-in) |
+| `ekaya`, `sarslan`, `ademir` | `dev-pm`, `dev-pm`, `dev-lead` | must be added by the admin first |
+
+Directory (LDAP) settings for production live in one place: the `Directory` section of `src/CostCast.Api/appsettings.json` (placeholders until IT confirms; can be overridden on the server with environment variables such as `Directory__Server`).
+
 Tests: `dotnet test`
 
 ## Branching
