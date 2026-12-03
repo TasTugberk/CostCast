@@ -1,0 +1,271 @@
+namespace CostCast.Domain.Model;
+
+/// <summary>A person who can sign in. Identity comes from the institution directory; roles are assigned by an admin.</summary>
+public class User
+{
+    public int Id { get; set; }
+    /// <summary>Directory account, e.g. kurum\ekaya. Unique; always stored through <see cref="NormalizeAccount"/>.</summary>
+    public required string Account { get; set; }
+
+    public static string NormalizeAccount(string account) => account.Trim().ToLowerInvariant();
+    public required string DisplayName { get; set; }
+    public string? Email { get; set; }
+    public UserRoles Roles { get; set; }
+    public bool Active { get; set; } = true;
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? LastSignInAt { get; set; }
+}
+
+public class Unit
+{
+    public int Id { get; set; }
+    public required string Name { get; set; }
+    public bool Active { get; set; } = true;
+}
+
+public class Title
+{
+    public int Id { get; set; }
+    public required string Name { get; set; }
+    /// <summary>The five predefined titles cannot be deleted.</summary>
+    public bool Predefined { get; set; }
+    public int SortOrder { get; set; }
+}
+
+/// <summary>Unvan maliyetleri tablosu: monthly cost per title, valid from a month on.</summary>
+public class TitleCostTable
+{
+    public int Id { get; set; }
+    public DateOnly EffectiveFrom { get; set; }
+    public DateTimeOffset SavedAt { get; set; }
+    /// <summary>Null for tables loaded at installation.</summary>
+    public int? SavedById { get; set; }
+    public User? SavedBy { get; set; }
+    public List<TitleCostEntry> Entries { get; set; } = [];
+}
+
+public class TitleCostEntry
+{
+    public int Id { get; set; }
+    public int TableId { get; set; }
+    public int TitleId { get; set; }
+    public Title? Title { get; set; }
+    public decimal MonthlyCost { get; set; }
+}
+
+/// <summary>Defaults new Revs start with (Unvanlar ve Maliyetler › Varsayılan oranlar).</summary>
+public class AppSettings
+{
+    public int Id { get; set; } = 1;
+    public decimal SalaryRaisePercent { get; set; } = 12m;
+    public decimal PriceIncreasePercent { get; set; } = 30m;
+    public decimal KurumPayiPercent { get; set; } = 7m;
+    public decimal TolerancePercent { get; set; } = 15m;
+    public decimal UsdRate { get; set; } = 43m;
+    public DateOnly UsdRateDate { get; set; }
+}
+
+public class Project
+{
+    public int Id { get; set; }
+    public required string Name { get; set; }
+    public required string Client { get; set; }
+    public DateOnly PlannedStart { get; set; }
+    public int DurationMonths { get; set; }
+    public ProjectStatus Status { get; set; }
+    public string? OutcomeReason { get; set; }
+    public string? OutcomeNote { get; set; }
+    public DateTimeOffset? ClosedAt { get; set; }
+    /// <summary>Linked Azure DevOps project (name), optional; meeting notes are published there.</summary>
+    public string? AzureDevOpsProject { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public List<ProjectMember> Members { get; set; } = [];
+    public List<ProjectUnit> Units { get; set; } = [];
+    public List<Rev> Revs { get; set; } = [];
+    public List<Issue> Issues { get; set; } = [];
+}
+
+/// <summary>A project manager of a project. At most two per project.</summary>
+public class ProjectMember
+{
+    public int ProjectId { get; set; }
+    public int UserId { get; set; }
+    public User? User { get; set; }
+}
+
+public class ProjectUnit
+{
+    public int ProjectId { get; set; }
+    public int UnitId { get; set; }
+    public Unit? Unit { get; set; }
+}
+
+/// <summary>One negotiation round: the client's contract, our contract, the cost and the offer letter.</summary>
+public class Rev
+{
+    public int Id { get; set; }
+    public int ProjectId { get; set; }
+    public Project? Project { get; set; }
+    /// <summary>0, 1, 2 … shown as "Rev.3".</summary>
+    public int Number { get; set; }
+    public RevKind Kind { get; set; }
+    public RevStatus Status { get; set; }
+    /// <summary>Required for price-only Revs: what the client asked for.</summary>
+    public string? Reason { get; set; }
+    public DateOnly? ReceivedOn { get; set; }
+    public DateOnly? ResponseDue { get; set; }
+    public int? CopiedFromRevId { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public int CreatedById { get; set; }
+    public DateOnly? SentOn { get; set; }
+    public int? SentById { get; set; }
+    /// <summary>Decision on new title costs: null = not decided yet (blocks marking as sent).</summary>
+    public bool? UsesNewTitleCosts { get; set; }
+
+    public RevAssumptions Assumptions { get; set; } = new();
+    public List<PersonnelLine> PersonnelLines { get; set; } = [];
+    public List<OtherCostLine> OtherCostLines { get; set; } = [];
+    public List<ContractChange> ContractChanges { get; set; } = [];
+    public List<Note> Notes { get; set; } = [];
+    public List<Document> Documents { get; set; } = [];
+    public List<PaymentPlanItem> PaymentPlan { get; set; } = [];
+    public OfferLetterSettings OfferLetter { get; set; } = new();
+}
+
+/// <summary>Assumptions stored with each Rev and frozen when it is sent.</summary>
+public class RevAssumptions
+{
+    public DateOnly ProjectStart { get; set; }
+    public int DurationMonths { get; set; }
+    public DateOnly PriceDate { get; set; }
+    public decimal SalaryRaisePercent { get; set; }
+    public decimal PriceIncreasePercent { get; set; }
+    public decimal KurumPayiPercent { get; set; }
+    public decimal TolerancePercent { get; set; }
+    public decimal UsdRate { get; set; }
+    public DateOnly UsdRateDate { get; set; }
+    /// <summary>Latest title-cost table this Rev uses; later tables are ignored until the team decides to update.</summary>
+    public int TitleCostTableId { get; set; }
+}
+
+public class PersonnelLine
+{
+    public int Id { get; set; }
+    public int RevId { get; set; }
+    public int UnitId { get; set; }
+    public Unit? Unit { get; set; }
+    public int TitleId { get; set; }
+    public Title? Title { get; set; }
+    public int People { get; set; }
+    public int StartMonth { get; set; }
+    public int Months { get; set; }
+    public decimal WorkRatioPercent { get; set; } = 100m;
+    public int SortOrder { get; set; }
+    /// <summary>Line in the Rev this one was copied from, to highlight changes.</summary>
+    public int? CopiedFromLineId { get; set; }
+}
+
+public class OtherCostLine
+{
+    public int Id { get; set; }
+    public int RevId { get; set; }
+    public required string Name { get; set; }
+    public string? Hint { get; set; }
+    public decimal Price { get; set; }
+    public int PurchaseMonth { get; set; }
+    public int SortOrder { get; set; }
+    public int? CopiedFromLineId { get; set; }
+}
+
+public class ContractChange
+{
+    public int Id { get; set; }
+    public int RevId { get; set; }
+    public required string ArticleNo { get; set; }
+    public string? Title { get; set; }
+    public ContractChangeKind Kind { get; set; }
+    public string? Before { get; set; }
+    public string? After { get; set; }
+    public string? ClientComment { get; set; }
+    public CostImpact Impact { get; set; }
+    public string? CostLink { get; set; }
+}
+
+public class Note
+{
+    public int Id { get; set; }
+    public int RevId { get; set; }
+    public int AuthorId { get; set; }
+    public User? Author { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public required string Text { get; set; }
+    public PublishState PublishState { get; set; }
+    public int? AzureWorkItemId { get; set; }
+    public string? PublishError { get; set; }
+}
+
+/// <summary>Açık konu: tracked across Revs of a project.</summary>
+public class Issue
+{
+    public int Id { get; set; }
+    public int ProjectId { get; set; }
+    public int? RevId { get; set; }
+    public string? ArticleNo { get; set; }
+    public required string Text { get; set; }
+    public bool Done { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+public class Document
+{
+    public int Id { get; set; }
+    public int RevId { get; set; }
+    public DocumentKind Kind { get; set; }
+    public required string FileName { get; set; }
+    public required string ContentType { get; set; }
+    public long Size { get; set; }
+    public required string Sha256 { get; set; }
+    public byte[] Content { get; set; } = [];
+    /// <summary>A replaced file is kept with Replaced = true (history).</summary>
+    public bool Replaced { get; set; }
+    /// <summary>For offer letters: the offer amount the document was generated with (stale when it differs).</summary>
+    public decimal? OfferAmount { get; set; }
+    public DateTimeOffset UploadedAt { get; set; }
+    public int UploadedById { get; set; }
+}
+
+public class PaymentPlanItem
+{
+    public int Id { get; set; }
+    public int RevId { get; set; }
+    public required string Condition { get; set; }
+    public decimal Percent { get; set; }
+    public int SortOrder { get; set; }
+}
+
+public class OfferLetterSettings
+{
+    public string Template { get; set; } = "standard";
+    public int ValidityDays { get; set; } = 30;
+    public string Signer { get; set; } = "";
+    public string Intro { get; set; } = "contract";
+    public bool ShowTable { get; set; } = true;
+    public bool ShowPersonMonths { get; set; } = true;
+    public bool ShowSharesSeparately { get; set; }
+    public bool ShowPaymentPlan { get; set; } = true;
+    public bool ShowAmountInWords { get; set; } = true;
+    public bool ShowUsd { get; set; } = true;
+    public bool ShowVatNote { get; set; } = true;
+}
+
+/// <summary>Who did what and when (marking as sent, unlocking with a reason, closing a project …).</summary>
+public class AuditEntry
+{
+    public long Id { get; set; }
+    public DateTimeOffset At { get; set; }
+    public int? UserId { get; set; }
+    public required string Action { get; set; }
+    public string? Entity { get; set; }
+    public int? EntityId { get; set; }
+    public string? Details { get; set; }
+}
