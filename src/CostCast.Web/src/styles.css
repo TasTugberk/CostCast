@@ -248,4 +248,18 @@ mark { background: #fef3c7; padding: 0 4px; border-radius: 4px; }
 .half { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-bottom: 6px; }
 .stack-bar { width: 100%; max-width: 96px; display: flex; flex-direction: column; border-radius: 4px 4px 0 0; overflow: hidden; }
 
+.status-gold { background: #fffbeb; border-color: #fde68a; }
+.status-ok { background: #f0fdf4; border-color: #86efac; }
+.status-warn { background: #fff7ed; border-color: #fdba74; }
+.pay-row { padding: 10px 0; border-top: 1px solid #f1f5f9; gap: 6px; }
+.docwrap { background: #e2e8f0; border-radius: 12px; padding: 28px; display: flex; justify-content: center; }
+.doc { width: 100%; max-width: 760px; background: #fff; box-shadow: 0 2px 10px rgba(15,23,42,.12); padding: 56px 64px; font-family: Calibri, Carlito, var(--font-body); font-size: 15px; line-height: 1.55; color: #111827; }
+.doc p { margin: 0 0 12px; }
+.doc-head { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 2px solid #111827; }
+.doc-table { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 14px; }
+.doc-table th, .doc-table td { border: 1px solid #9ca3af; padding: 6px 8px; text-align: left; }
+.doc-table th { background: #f3f4f6; }
+.doc-table .r { text-align: right; }
+@media (max-width: 700px) { .docwrap { padding: 8px; } .doc { padding: 24px 18px; } }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

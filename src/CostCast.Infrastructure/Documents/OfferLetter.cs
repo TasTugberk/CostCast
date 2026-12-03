@@ -15,7 +15,7 @@ public sealed record OfferPayment(string Condition, decimal Percent, decimal Amo
 public sealed record OfferLetterContent(
     string Number, DateOnly Date, string Subject, string Addressee, string Intro,
     List<OfferLine> Lines, bool ShowPersonMonths, decimal Total, string TotalWords, string? UsdSentence, bool ShowVat,
-    string AssumptionSentence, List<OfferPayment>? Payments, int ValidityDays, string Signer, string Attachment);
+    string AssumptionSentence, List<OfferPayment>? Payments, int ValidityDays, string Signer, string Attachment, bool ShowWords = true);
 
 public static class OfferLetterComposer
 {
@@ -83,7 +83,7 @@ public static class OfferLetterComposer
         return new OfferLetterContent(
             $"TKF-{today.Year}-{projectId:000}-R{revNumber}", today, $"{projectName} projesi fiyat teklifi (Rev.{revNumber})", $"{client} yetkililerine,",
             intro, s.ShowTable ? lines : [], s.ShowPersonMonths, total, TurkishWords.Lira(total), usd, s.ShowVatNote, assumption, payments,
-            s.ValidityDays, string.IsNullOrWhiteSpace(s.Signer) ? "[İmzalayacak kişi]" : s.Signer, attachment);
+            s.ValidityDays, string.IsNullOrWhiteSpace(s.Signer) ? "[İmzalayacak kişi]" : s.Signer, attachment, s.ShowAmountInWords);
     }
 }
 
@@ -118,7 +118,7 @@ public static class OfferLetterDocx
                 body.Append(P(""));
             }
 
-            var total = $"Toplam teklif bedeli: {OfferLetterComposer.Tl(c.Total)} ₺ ({c.TotalWords}).";
+            var total = $"Toplam teklif bedeli: {OfferLetterComposer.Tl(c.Total)} ₺" + (c.ShowWords ? $" ({c.TotalWords})" : "") + ".";
             if (c.UsdSentence is not null) total += " " + c.UsdSentence;
             if (c.ShowVat) total += " Fiyatlara KDV dahil değildir.";
             body.Append(P(total, bold: false));
