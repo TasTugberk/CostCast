@@ -1,4 +1,4 @@
-# CostCast: technical plan (v1)
+# CostCast: technical plan (v1.1)
 
 Status: draft for approval · 3 Dec 2026
 Design prototype: `design/` (open `canvas.json` boards in the design canvas, or read the `.dc.html` files; all UI copy is final Turkish text).
@@ -7,14 +7,16 @@ Design prototype: `design/` (open `canvas.json` boards in the design canvas, or 
 
 | Topic | Decision |
 |---|---|
-| Backend | .NET 8, ASP.NET Core Web API, EF Core 8 + Npgsql |
+| Backend | .NET 10 (LTS, supported to Nov 2028), ASP.NET Core Web API, EF Core 10 + Npgsql. .NET 8 was dropped: its support ended on 10 Nov 2026. |
 | Frontend | React 18 + TypeScript, built with Vite, served by the same ASP.NET Core site (one IIS site, one deploy) |
 | Database | PostgreSQL (16 or the version IT already runs) |
-| Hosting | IIS on Windows Server with the ASP.NET Core Hosting Bundle (offline installer). Nothing is loaded from the internet at runtime: fonts (Lexend, Source Sans 3) and all JS/CSS are bundled. |
+| Hosting | IIS on Windows Server with the ASP.NET Core 10 Hosting Bundle (offline installer). Nothing is loaded from the internet at runtime: fonts (Lexend, Source Sans 3) and all JS/CSS are bundled. |
 | Sign-in | Windows sign-in (Negotiate/Kerberos via IIS) with a username/password fallback checked against the institution directory (LDAP bind). Passwords are never stored. |
 | Roles | Assigned by an admin inside CostCast: `Admin`, `TeamLead`, `PM`. A user can hold more than one. |
 | Source control | Git (this repo). Azure DevOps Server integration (server build `AzureDevOpsServer_20260729.4`) comes later; the code talks to it through an interface with a dummy address for now. |
 | Language | Turkish UI only; tr-TR formats (36.879.866 ₺, %7, 3 Ara 2026). |
+| Licences | Only free, open-source products and tools; no commercial products or commercially licensed libraries. Examples: Podman (not Docker Desktop), PostgreSQL, OpenXML SDK (MIT), xUnit. Not allowed: MediatR, AutoMapper, FluentAssertions 8+ (commercial licences since 2025). |
+| Local database | PostgreSQL 18 in Podman (`scripts/dev-db.ps1`, port 5433). |
 
 ## 2. Who can do what
 
@@ -116,7 +118,7 @@ Features: list my Azure DevOps projects (pick when creating a project, or link l
 
 - Packages: NuGet and npm packages must come from an internal feed (Azure Artifacts on the Azure DevOps Server can host both) or from an offline cache prepared once. To check with IT.
 - Build: `dotnet publish` + `npm run build` → one folder → copied to the IIS site. A PowerShell deploy script is part of phase 1; the pipeline comes with phase 3.
-- Server prerequisites: ASP.NET Core 8 Hosting Bundle, IIS Windows Authentication feature, PostgreSQL, a service account with read access to the directory.
+- Server prerequisites: ASP.NET Core 10 Hosting Bundle, IIS Windows Authentication feature, PostgreSQL, a service account with read access to the directory.
 - Operations: Serilog file logs, nightly `pg_dump` backup, health endpoint.
 
 ## 10. Open items

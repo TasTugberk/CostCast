@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Turkish formatting (36.879.866 ₺) needs full ICU culture data. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <Company>CostCast</Company>
+  </PropertyGroup>
+</Project>
