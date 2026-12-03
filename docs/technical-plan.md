@@ -118,14 +118,17 @@ Features: list my Azure DevOps projects (pick when creating a project, or link l
 ## 9. Air-gapped build and deploy
 
 - Packages: NuGet and npm packages must come from an internal feed (Azure Artifacts on the Azure DevOps Server can host both) or from an offline cache prepared once. To check with IT.
-- Build: `dotnet publish` + `npm run build` → one folder → copied to the IIS site. A PowerShell deploy script is part of phase 1; the pipeline comes with phase 3.
-- IIS site: enable both Anonymous and Windows Authentication (the app decides per endpoint; only /api/auth/windows asks for the Windows sign-in). Directory settings: `Directory` section of appsettings.json (single place).
-- Server prerequisites: ASP.NET Core 10 Hosting Bundle, IIS Windows Authentication feature, PostgreSQL, a service account with read access to the directory.
-- Operations: Serilog file logs, nightly `pg_dump` backup, health endpoint.
+- Build: `scripts/build-release.ps1` runs the tests and makes one zip: the published site, a self-contained migration tool (`efbundle.exe`) and the deploy script. The pipeline comes with phase 3 and can call the same script.
+- Deploy: `deploy-iis.ps1` on the server (details in [deployment.md](deployment.md)). It creates the app pool and the site, applies migrations, backs up the previous version, does a health check, and can roll back.
+- IIS site: enable both Anonymous and Windows Authentication (the app decides per endpoint; only /api/auth/windows asks for the Windows sign-in). The app pool is always running for the meeting-note publisher.
+- Server settings: one file, `appsettings.Production.json` next to the site. Deploys never overwrite it. Sign-in cookie keys are kept in a separate folder, so deploys don't sign users out.
+- Server prerequisites: ASP.NET Core 10 Hosting Bundle, IIS Windows Authentication (and Application Initialization), PostgreSQL. No directory service account: the password sign-in binds to LDAP as the user.
+- Operations: errors go to the Windows Application event log (IIS AspNetCore Module); `/api/health`; nightly `pg_dump` backup (to set up with IT).
 
 ## 10. Open items
 
 - Real offer-letter template and sample contracts (needed for phase 1 step 8 polish and phase 2).
 - Internal NuGet/npm feed availability.
-- Directory details: domain name, LDAP server, service account.
+- Directory details: domain name, LDAP server, base DN.
+- Server: IIS server name, HTTPS certificate, PostgreSQL connection.
 - PostgreSQL server OS and version.

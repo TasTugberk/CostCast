@@ -31,9 +31,17 @@ Development sign-in (test users from `appsettings.Development.json`, no real dir
 
 Shortcut for development only: `http://localhost:5050/api/auth/dev-login?user=admin&to=/unvanlar` signs in a test user (exists only in the Development environment with the test directory).
 
-Directory (LDAP) settings for production live in one place: the `Directory` section of `src/CostCast.Api/appsettings.json` (placeholders until IT confirms; can be overridden on the server with environment variables such as `Directory__Server`).
+Directory (LDAP) settings: the defaults are placeholders in the `Directory` section of `src/CostCast.Api/appsettings.json`. On the server, every setting (database, directory, Azure DevOps) is changed in one file only: `C:\CostCast\app\appsettings.Production.json`, which deploys never overwrite.
 
 Tests: `dotnet test`
+
+## Release and deploy
+
+```powershell
+./scripts/build-release.ps1      # tests + one zip in out/
+```
+
+On the server, run `deploy-iis.ps1` from the unzipped package as administrator. See [docs/deployment.md](docs/deployment.md).
 
 ## Branching
 
