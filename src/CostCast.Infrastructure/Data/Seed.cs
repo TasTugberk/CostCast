@@ -6,7 +6,8 @@ namespace CostCast.Infrastructure.Data;
 /// <summary>Reference data every installation starts with: the five predefined titles, units, the current title-cost table and defaults.</summary>
 internal static class Seed
 {
-    private static readonly DateTimeOffset At = new(2026, 12, 3, 0, 0, 0, TimeSpan.FromHours(3));
+    // 3 Aralık 2026 00:00 Türkiye saati, stored in UTC.
+    private static readonly DateTimeOffset At = new(2026, 12, 2, 21, 0, 0, TimeSpan.Zero);
 
     public static void Apply(ModelBuilder b)
     {

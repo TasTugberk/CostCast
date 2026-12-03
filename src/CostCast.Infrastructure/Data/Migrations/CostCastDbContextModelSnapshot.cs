@@ -708,7 +708,7 @@ namespace CostCast.Infrastructure.Data.Migrations
                         {
                             Id = 1,
                             EffectiveFrom = new DateOnly(2026, 7, 1),
-                            SavedAt = new DateTimeOffset(new DateTime(2026, 12, 3, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 3, 0, 0, 0))
+                            SavedAt = new DateTimeOffset(new DateTime(2026, 12, 2, 21, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
                         });
                 });
 

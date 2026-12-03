@@ -17,6 +17,16 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
+    /// <summary>PostgreSQL "timestamp with time zone" only accepts UTC; convert every DateTimeOffset on save.</summary>
+    protected override void ConfigureConventions(ModelConfigurationBuilder c)
+    {
+        c.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>();
+        c.Properties<DateTimeOffset?>().HaveConversion<UtcDateTimeOffsetConverter>();
+    }
+
+    private sealed class UtcDateTimeOffsetConverter() : Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTimeOffset, DateTimeOffset>(
+        v => v.ToUniversalTime(), v => v);
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         // Decimals without an explicit precision map to PostgreSQL "numeric" (exact, unconstrained).
