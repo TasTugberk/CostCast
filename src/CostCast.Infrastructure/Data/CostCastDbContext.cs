@@ -181,6 +181,8 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
             e.Property(x => x.Action).HasMaxLength(80);
             e.Property(x => x.Entity).HasMaxLength(80);
             e.HasIndex(x => x.At);
+            e.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(x => new { x.ProjectId, x.At });
         });
 
         Seed.Apply(b);

@@ -3,6 +3,7 @@ using CostCast.Api.Auth;
 using CostCast.Api.Catalog;
 using CostCast.Api.Projects;
 using CostCast.Api.Revs;
+using CostCast.Api.Reports;
 using System.Text.Json.Serialization;
 using CostCast.Infrastructure;
 using CostCast.Infrastructure.Data;
@@ -114,6 +115,7 @@ try
     }).AllowAnonymous();
     app.MapAuthEndpoints();
     app.MapAccountEndpoints();
+    app.MapReportEndpoints();
     app.MapUserEndpoints();
     app.MapCatalogEndpoints();
     app.MapProjectEndpoints();
