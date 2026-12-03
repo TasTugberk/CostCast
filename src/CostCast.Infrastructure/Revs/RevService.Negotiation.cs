@@ -218,7 +218,7 @@ public sealed partial class RevService
         public Dictionary<int, string> Units => units;
         public Dictionary<int, string> Titles => titles;
 
-        private List<(int, PersonnelRow)> Rows => lines.Select(l => (l.Id, new PersonnelRow(units.GetValueOrDefault(l.UnitId, "?"), l.TitleId, l.People, l.StartMonth, l.Months, l.WorkRatioPercent))).ToList();
+        private List<(int, PersonnelRow)> Rows => lines.Select(l => (l.Id, RevCalculator.Row(l, units, assumptions.TitleCostTables))).ToList();
         private List<(int, OtherCost)> Items => others.Select(o => (o.Id, new OtherCost(o.Name, o.Price, o.PurchaseMonth))).ToList();
 
         public (ScenarioLines Lines, CostResult Cost) Calculate(ScenarioChanges changes)

@@ -148,8 +148,8 @@ public static class Csv
 
     private static string Cell(string s)
     {
-        // Formula injection guard: a cell starting with = + - @ is shown as text in Excel.
-        if (s.Length > 0 && "=+-@".Contains(s[0]) && !decimal.TryParse(s, System.Globalization.NumberStyles.Number, Domain.Formatting.Tr.Culture, out _)) s = "'" + s;
+        // Formula injection guard (OWASP): a cell starting with = + - @ tab or CR is shown as text in Excel.
+        if (s.Length > 0 && "=+-@\t\r".Contains(s[0]) && !decimal.TryParse(s, System.Globalization.NumberStyles.Number, Domain.Formatting.Tr.Culture, out _)) s = "'" + s;
         return s.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
     }
 

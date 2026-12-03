@@ -81,6 +81,7 @@ public sealed class ProjectService(CostCastDbContext db, RevCalculator calc, Tim
         var client = (req.Client ?? "").Trim();
         if (name.Length == 0) throw new ProjectException("Proje adını girin.");
         if (client.Length == 0) throw new ProjectException("Müşteriyi girin.");
+        if (name.Length > 200 || client.Length > 200) throw new ProjectException("Proje adı ve müşteri en fazla 200 karakter olabilir.");
         if (req.DurationMonths is < 1 or > 120) throw new ProjectException("Süre 1 ile 120 ay arasında olmalı.");
         if (req.FirstRevKind == RevKind.PriceOnly) throw new ProjectException("İlk Rev, sözleşme ya da şartnameyle başlar.");
         if (await db.Projects.AnyAsync(p => p.Name == name && p.Client == client && p.Status == ProjectStatus.Open, ct))
@@ -154,7 +155,9 @@ public sealed class ProjectService(CostCastDbContext db, RevCalculator calc, Tim
     {
         var p = await Load(actor, id, ct, track: true);
         p.AzureDevOpsProject = string.IsNullOrWhiteSpace(azureProject) ? null : azureProject.Trim();
+        if (p.AzureDevOpsProject is { Length: > 200 }) throw new ProjectException("Azure DevOps proje adı çok uzun.");
         Audit(actor, "project.azure", p, p.AzureDevOpsProject ?? "(bağlantı kaldırıldı)");
+        await AzureDevOps.NotePublisher.RetryProjectAsync(db, id, ct); // notes refused for the old link are tried again
         await db.SaveChangesAsync(ct);
     }
 

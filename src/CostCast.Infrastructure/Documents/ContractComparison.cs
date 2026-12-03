@@ -32,8 +32,14 @@ public static partial class ContractText
     [GeneratedRegex(@"\d+(?:\.\d+)*")]
     private static partial Regex Number();
 
+    /// <summary>Largest unpacked size read from a .docx (a small file that unpacks to gigabytes would exhaust memory).</summary>
+    public const long MaxUnpackedBytes = 100L * 1024 * 1024;
+
     public static List<Article> Extract(byte[] docx)
     {
+        using (var zip = new System.IO.Compression.ZipArchive(new MemoryStream(docx), System.IO.Compression.ZipArchiveMode.Read))
+            if (zip.Entries.Sum(e => e.Length) > MaxUnpackedBytes)
+                throw new InvalidDataException("Word dosyası açıldığında çok büyük; karşılaştırma yapılmadı.");
         using var ms = new MemoryStream(docx);
         using var doc = WordprocessingDocument.Open(ms, false);
         var body = doc.MainDocumentPart?.Document?.Body ?? throw new InvalidDataException("Word belgesinin gövdesi yok.");

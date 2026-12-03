@@ -59,7 +59,7 @@ try
     if (httpsOnly)
     {
         builder.Services.AddHttpsRedirection(o => o.HttpsPort = builder.Configuration.GetValue("Security:HttpsPort", 443));
-        builder.Services.AddHsts(o => o.MaxAge = TimeSpan.FromDays(180));
+        builder.Services.AddHsts(o => o.MaxAge = TimeSpan.FromDays(30));
         builder.Services.PostConfigure<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>(
             Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme,
             o => o.Cookie.SecurePolicy = CookieSecurePolicy.Always);

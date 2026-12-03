@@ -563,6 +563,12 @@ namespace CostCast.Infrastructure.Data.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<int?>("TitleCostBaseTableId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TitleCostDecisionTableId")
+                        .HasColumnType("integer");
+
                     b.Property<bool?>("UsesNewTitleCosts")
                         .HasColumnType("boolean");
 

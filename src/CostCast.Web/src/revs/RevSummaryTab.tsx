@@ -180,7 +180,7 @@ function Readiness() {
           <span>Rev dondurulur: sözleşme, maliyet, unvan maliyetleri ve varsayımlar değiştirilemez. Toplantı notları ve açık konular eklenmeye devam eder. Daha yeni bir Rev açılmadıkça kilidi açabilirsiniz.</span>
           <label className="field">Gönderim tarihi<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
           <span className="row">
-            <button className="btn-pri small-btn" type="button" onClick={async () => { if (await run(() => api(`${base}/send`, { method: 'POST', body: JSON.stringify({ sentOn: date }) }), `Rev.${rev.number} gönderildi olarak işaretlendi ve donduruldu.`)) setConfirm(false); }}>İşaretle ve dondur</button>
+            <button className="btn-pri small-btn" type="button" onClick={async () => { if (await run(() => api(`${base}/send`, { method: 'POST', body: JSON.stringify({ sentOn: date, version: rev.version }) }), `Rev.${rev.number} gönderildi olarak işaretlendi ve donduruldu.`)) setConfirm(false); }}>İşaretle ve dondur</button>
             <button className="btn-sec" type="button" onClick={() => setConfirm(false)}>Vazgeç</button>
           </span>
         </div>
@@ -275,6 +275,7 @@ function Notes() {
             <span className="muted small">{new Date(n.createdAt).toLocaleString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} · {n.author}</span>
             <span style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>{n.text}</span>
             {n.publishState === 'Published' && n.azureUrl && <a className="file" href={n.azureUrl} target="_blank" rel="noreferrer">Azure DevOps · Toplantı görevi #{n.azureWorkItemId}</a>}
+            {n.publishState === 'Failed' && <span className="alert-warn small">Azure DevOps'a yayımlanamadı: {n.publishError}</span>}
             {n.publishState === 'Pending' && <span className="muted small">{rev.azureDevOpsProject ? 'Azure DevOps\'a yayımlanıyor…' : 'Proje Azure DevOps\'a bağlanınca yayımlanacak.'}{n.publishError ? ' ' + n.publishError : ''}</span>}
           </li>
         ))}
