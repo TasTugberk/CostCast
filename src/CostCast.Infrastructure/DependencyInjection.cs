@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<ProjectService>();
         services.AddScoped<RevService>();
         services.AddScoped<NotePublisher>();
+        services.AddScoped<AzureTokenService>();
 
         // Azure DevOps Server: the fake client is used until the integration is switched on (AzureDevOps:Enabled).
         services.Configure<AzureDevOpsOptions>(config.GetSection(AzureDevOpsOptions.Section));

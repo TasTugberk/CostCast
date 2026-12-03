@@ -41,6 +41,7 @@ try
     builder.Services.AddCostCastInfrastructure(builder.Configuration);
     builder.Services.AddCostCastAuth();
     builder.Services.AddHostedService<NotePublisherService>();
+    builder.Services.AddSingleton<CostCast.Infrastructure.AzureDevOps.ISecretProtector, DataProtectionSecretProtector>();
     builder.Services.AddProblemDetails();
     // Sign-in cookies are encrypted with Data Protection keys. On the server they are kept in a folder outside the
     // app (set by the deploy script), so app pool recycles and deploys don't sign everyone out.
@@ -112,6 +113,7 @@ try
         return Results.Ok(new { status = dbOk ? "ok" : "database unavailable", database = dbOk, time = DateTimeOffset.Now });
     }).AllowAnonymous();
     app.MapAuthEndpoints();
+    app.MapAccountEndpoints();
     app.MapUserEndpoints();
     app.MapCatalogEndpoints();
     app.MapProjectEndpoints();

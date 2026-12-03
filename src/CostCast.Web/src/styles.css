@@ -334,3 +334,9 @@ fieldset.plain { border: 0; margin: 0; padding: 0; min-width: 0; }
 @media (max-width: 900px) {
   .neg-mini { display: flex; position: sticky; bottom: 0; z-index: 10; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; margin: 0 -16px; background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -4px 12px rgba(15, 23, 42, .08); }
 }
+
+/* Hesabım */
+.howto { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }
+a.me { text-decoration: none; border-radius: 8px; padding: 0 8px; }
+a.me:hover { background: #1e293b; }
+a.me:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

@@ -75,7 +75,7 @@ export function NewProjectPage() {
           <fieldset className="plain stack" style={{ gap: 10 }}>
             <legend className="lbl">Azure DevOps projesi</legend>
             <span className="muted small">Azure DevOps'ta üyesi olduğunuz projeler. Birini seçerseniz toplantı notları o projeye görev olarak yayımlanır. İsterseniz bağlamadan başlayıp sonra bağlayabilirsiniz.</span>
-            {azureError && <span className="alert-warn small">{azureError} Projeyi şimdi bağlamadan oluşturup sonra bağlayabilirsiniz.</span>}
+            {azureError && <span className="alert-warn small">{azureError} {azureError.includes('Hesabım') ? <Link to="/hesabim">Hesabım'a git</Link> : 'Projeyi şimdi bağlamadan oluşturup sonra bağlayabilirsiniz.'}</span>}
             {azure.map((p) => (
               <label key={p.name} className={'opt' + (az === p.name ? ' on' : '')}>
                 <input type="radio" name="az" checked={az === p.name} onChange={() => pickAzure(p)} />

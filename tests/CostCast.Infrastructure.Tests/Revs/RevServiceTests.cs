@@ -429,7 +429,9 @@ public class RevServiceTests
         await _revs.AddNoteAsync(_kaya, _pid, 0, "Rev.0 değerlendirme toplantısı", publish: true);
         await _revs.AddNoteAsync(_kaya, _pid, 0, "Yalnızca CostCast'te kalsın", publish: false);
 
-        var published = await new NotePublisher(_db, _azure, NullLogger<NotePublisher>.Instance).PublishPendingAsync();
+        var options = Options.Create(new AzureDevOpsOptions()); // connection off: the fake client, no tokens needed
+        var tokens = new AzureTokenService(_db, new AzureDevOps.PlainProtector(), _azure, options, TimeProvider.System);
+        var published = await new NotePublisher(_db, _azure, tokens, options, NullLogger<NotePublisher>.Instance).PublishPendingAsync();
         Assert.Equal(1, published);
         var notes = (await Rev0()).Notes;
         var n = notes.Single(x => x.PublishState == PublishState.Published);

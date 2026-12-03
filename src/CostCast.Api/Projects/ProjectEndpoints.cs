@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using CostCast.Api.Auth;
 using CostCast.Domain.Model;
@@ -74,13 +75,27 @@ public static class ProjectEndpoints
         app.MapGet("/api/people/project-managers", async (ProjectService svc, CancellationToken ct) => Results.Ok(await svc.ProjectManagersAsync(ct)));
 
         // "linked": already used by a CostCast project (any PM's), so it isn't picked twice by mistake.
-        app.MapGet("/api/azure/projects", async (IAzureDevOpsClient az, CostCastDbContext db, CancellationToken ct) =>
+        app.MapGet("/api/azure/projects", async (ClaimsPrincipal me, IAzureDevOpsClient az, AzureTokenService tokens, IOptions<AzureDevOpsOptions> o, CostCastDbContext db, CancellationToken ct) =>
         {
             var linked = (await db.Projects.Where(p => p.AzureDevOpsProject != null).Select(p => p.AzureDevOpsProject!).ToListAsync(ct)).ToHashSet();
+            // "UserPat" mode: the user's own token, so the list is the projects this user can see.
+            string? token = null;
+            if (o.Value.Enabled && o.Value.PerUser)
+            {
+                token = await tokens.TokenAsync(me.UserId(), ct);
+                if (token is null)
+                    return Results.Problem(detail: "Azure DevOps projelerinizi görmek için Hesabım sayfasından Azure DevOps anahtarınızı girin.", statusCode: 409,
+                        extensions: new Dictionary<string, object?> { ["code"] = "azure-token-missing" });
+            }
             IReadOnlyList<AzureProject> projects;
             // The server being down must not break creating a CostCast project: the picker shows the message instead.
-            try { projects = await az.ListProjectsAsync(ct); }
-            catch (AzureDevOpsException ex) { return Results.Problem(detail: ex.Message, statusCode: 503); }
+            try { projects = await az.ListProjectsAsync(token, ct); }
+            catch (AzureDevOpsException ex)
+            {
+                if (ex.TokenRejected && token is not null) await tokens.MarkRejectedAsync(me.UserId(), ex.Message, ct);
+                return Results.Problem(detail: ex.Message, statusCode: ex.TokenRejected ? 409 : 503,
+                    extensions: new Dictionary<string, object?> { ["code"] = ex.TokenRejected ? "azure-token-invalid" : "azure-unavailable" });
+            }
             return Results.Ok(projects.Select(p => new { p.Name, p.Description, p.LastUpdated, url = az.ProjectUrl(p.Name), linked = linked.Contains(p.Name) }));
         });
     }

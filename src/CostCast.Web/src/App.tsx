@@ -6,6 +6,7 @@ import { LoginPage } from './pages/LoginPage';
 import { api } from './api';
 import { UsersPage } from './pages/admin/UsersPage';
 import { TitleCostsPage } from './pages/TitleCostsPage';
+import { AccountPage } from './pages/AccountPage';
 import { ProjectsPage } from './projects/ProjectsPage';
 import { TeamPage } from './projects/TeamPage';
 import { NewProjectPage } from './projects/NewProjectPage';
@@ -39,10 +40,10 @@ export function App() {
           <NavLink to="/unvanlar" className={nav}>Unvanlar ve Maliyetler</NavLink>
           {me.roles.includes('Admin') && <NavLink to="/yonetim/kullanicilar" className={nav}>Kullanıcılar</NavLink>}
         </nav>
-        <span className="me">
+        <NavLink to="/hesabim" className="me" title="Hesabım">
           <span className="avatar sm" aria-hidden="true">{initials(me.displayName)}</span>
           <span><b>{me.displayName}</b> · {roleLabel(me.roles)}</span>
-        </span>
+        </NavLink>
         <button className="tnav" type="button" onClick={logout}>Çıkış</button>
       </header>
       <Routes>
@@ -60,6 +61,7 @@ export function App() {
         </Route>
         {lead && <Route path="/ekip" element={<TeamPage />} />}
         <Route path="/unvanlar" element={<TitleCostsPage />} />
+        <Route path="/hesabim" element={<AccountPage />} />
         {me.roles.includes('Admin') && <Route path="/yonetim/kullanicilar" element={<UsersPage />} />}
         <Route path="*" element={<Placeholder title="Sayfa bulunamadı" />} />
       </Routes>
