@@ -66,6 +66,23 @@ public static class AuthEndpoints
             return Results.NoContent();
         }).AllowAnonymous();
 
+        // Development only (Development environment AND Development directory): sign in a test user via a link,
+        // e.g. /api/auth/dev-login?user=admin&to=/unvanlar. Used for screenshots and quick manual testing.
+        var env = app.ServiceProvider.GetRequiredService<IWebHostEnvironment>();
+        var dirMode = app.ServiceProvider.GetRequiredService<IOptions<DirectoryOptions>>().Value.Mode;
+        if (env.IsDevelopment() && string.Equals(dirMode, "Development", StringComparison.OrdinalIgnoreCase))
+        {
+            g.MapGet("/dev-login", async (string user, string? to, HttpContext http, IOptions<DirectoryOptions> o, SignInService signIn, CancellationToken ct) =>
+            {
+                var dev = o.Value.DevUsers.FirstOrDefault(u => string.Equals(u.Account, user, StringComparison.OrdinalIgnoreCase));
+                if (dev is null) return Results.NotFound();
+                var result = await signIn.ResolveAsync(new DirectoryUser(AccountNames.Qualified(o.Value.Domain, dev.Account), dev.DisplayName, dev.Email), ct);
+                if (result.Outcome != SignInOutcome.Ok) return Results.Problem(detail: result.Outcome.ToString(), statusCode: 403);
+                await AuthSetup.SignInAsync(http, result.User!);
+                return Results.Redirect(to is { Length: > 0 } && to.StartsWith('/') && !to.StartsWith("//") ? to : "/");
+            }).AllowAnonymous();
+        }
+
         // Login page options (whether the Windows button is offered).
         g.MapGet("/options", (IOptions<DirectoryOptions> o) => Results.Ok(new { domain = o.Value.Domain, windowsSignIn = true }))
             .AllowAnonymous();
