@@ -11,7 +11,7 @@ public sealed record ImpactRequest(CostImpact Impact, string? CostLink);
 public sealed record NoteRequest(string Text, bool Publish);
 public sealed record IssueRequest(string Text, string? ArticleNo);
 public sealed record IssueDoneRequest(bool Done);
-public sealed record SendRequest(DateOnly SentOn);
+public sealed record SendRequest(DateOnly SentOn, uint? Version = null);
 public sealed record UnlockRequest(string Reason);
 
 public static class RevEndpoints
@@ -93,7 +93,7 @@ public static class RevEndpoints
             RunRev(async () => { await s.SetTargetAsync(Actor(me), pid, n, req.TargetOffer, ct); return Results.NoContent(); }));
 
         g.MapPost("/send", (int pid, int n, SendRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
-            RunRev(async () => { await s.SendAsync(Actor(me), pid, n, req.SentOn, ct); return Results.NoContent(); }));
+            RunRev(async () => { await s.SendAsync(Actor(me), pid, n, req.SentOn, req.Version, ct); return Results.NoContent(); }));
         g.MapPost("/unlock", (int pid, int n, UnlockRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => { await s.UnlockAsync(Actor(me), pid, n, req.Reason, ct); return Results.NoContent(); }));
     }

@@ -129,6 +129,21 @@ public class ContractComparisonTests
     }
 
     [Fact]
+    public void A_small_file_that_unpacks_to_a_huge_one_is_refused()
+    {
+        using var ms = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        using (var s = zip.CreateEntry("word/document.xml", System.IO.Compression.CompressionLevel.SmallestSize).Open())
+        {
+            var zeros = new byte[1024 * 1024];
+            for (var i = 0; i < 101; i++) s.Write(zeros); // 101 MB of zeros, a few hundred KB packed
+        }
+        Assert.True(ms.Length < 2 * 1024 * 1024);
+        var ex = Assert.Throws<InvalidDataException>(() => ContractText.Extract(ms.ToArray()));
+        Assert.Contains("çok büyük", ex.Message);
+    }
+
+    [Fact]
     public void A_file_that_is_not_word_is_refused()
     {
         Assert.ThrowsAny<Exception>(() => ContractText.Extract([(byte)'P', (byte)'K', 3, 4]));

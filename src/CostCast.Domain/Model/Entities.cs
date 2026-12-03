@@ -131,6 +131,10 @@ public class Rev
     public int? SentById { get; set; }
     /// <summary>Decision on new title costs: null = not decided yet (blocks marking as sent).</summary>
     public bool? UsesNewTitleCosts { get; set; }
+    /// <summary>The newest title-cost table the decision was made against; a newer table asks for the decision again.</summary>
+    public int? TitleCostDecisionTableId { get; set; }
+    /// <summary>The table the Rev used before switching to new title costs, so "keep the old costs" can go back to it.</summary>
+    public int? TitleCostBaseTableId { get; set; }
 
     public RevAssumptions Assumptions { get; set; } = new();
     public List<PersonnelLine> PersonnelLines { get; set; } = [];

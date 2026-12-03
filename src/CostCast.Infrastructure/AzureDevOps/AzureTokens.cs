@@ -47,6 +47,7 @@ public sealed class AzureTokenService(CostCastDbContext db, ISecretProtector pro
         u.AzureTokenSetAt = clock.GetUtcNow();
         u.AzureTokenExpiresOn = expiresOn;
         u.AzureTokenError = null;
+        await NotePublisher.RetryAuthorAsync(db, userId, ct); // notes refused with the old token are tried again
         await db.SaveChangesAsync(ct);
     }
 

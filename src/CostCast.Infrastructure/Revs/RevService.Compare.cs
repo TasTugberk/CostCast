@@ -148,7 +148,7 @@ public sealed partial class RevService
         var usable = tables.Where(t => t.EffectiveFrom <= pinned.EffectiveFrom)
             .Select(t => new DomainTable(RevCalculator.ToMonth(t.EffectiveFrom), t.Costs)).ToList();
         return (new CompareInput(RevCalculator.ToAssumptions(rev.Assumptions, usable),
-            rows.Select(l => new PersonnelRow(units.GetValueOrDefault(l.UnitId, "?"), l.TitleId, l.People, l.StartMonth, l.Months, l.WorkRatioPercent)).ToList(),
+            rows.Select(l => RevCalculator.Row(l, units, usable)).ToList(),
             others.Select(o => new OtherCost(o.Name, o.Price, o.PurchaseMonth)).ToList()), pinned);
     }
 

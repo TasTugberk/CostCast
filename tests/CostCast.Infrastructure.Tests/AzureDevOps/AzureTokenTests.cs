@@ -42,6 +42,7 @@ public sealed class RecordingAzure : IAzureDevOpsClient
     public Task<int> CreateWorkItemAsync(string project, string title, string description, string? userToken = null, CancellationToken ct = default)
     {
         Check("create", userToken);
+        if (project == "SILINMIS") throw new AzureDevOpsException("\"SILINMIS\" projesi Azure DevOps'ta bulunamadı.", HttpStatusCode.NotFound);
         return Task.FromResult(++_next);
     }
 
@@ -139,6 +140,44 @@ public class AzureTokenTests
 
         await _tokens.SetAsync(_kaya.Id, Token, null);
         Assert.Null((await _tokens.StatusAsync(_kaya.Id)).Error);
+        Assert.Equal(1, await Publisher().PublishPendingAsync());
+    }
+
+    [Fact]
+    public async Task Notes_waiting_for_a_token_dont_block_other_peoples_notes()
+    {
+        // 25 notes of E. Kaya (no token) are older than S. Arslan's note; the queue takes 20 per run.
+        var actor = new Actor(_kaya.Id, UserRoles.ProjectManager);
+        for (var i = 0; i < 25; i++) await _revs.AddNoteAsync(actor, _pid, 0, "Not " + i, publish: true);
+        var arslan = new User { Account = "kurum\\sarslan", DisplayName = "S. Arslan", Roles = UserRoles.ProjectManager };
+        _db.Users.Add(arslan);
+        await _db.SaveChangesAsync();
+        await new ProjectService(_db, new RevCalculator(_db), TimeProvider.System).SetPmsAsync(actor, _pid, [_kaya.Id, arslan.Id]);
+        await _tokens.SetAsync(arslan.Id, Token, null);
+        await _revs.AddNoteAsync(new Actor(arslan.Id, UserRoles.ProjectManager), _pid, 0, "Arslan'ın notu", publish: true);
+
+        Assert.Equal(1, await Publisher().PublishPendingAsync(max: 20));
+        Assert.Equal(PublishState.Published, _db.Notes.AsNoTracking().Single(n => n.Text == "Arslan'ın notu").PublishState);
+        Assert.All(_db.Notes.AsNoTracking().Where(n => n.AuthorId == _kaya.Id).ToList(), n => Assert.Contains("anahtarı yok", n.PublishError));
+    }
+
+    [Fact]
+    public async Task A_permanently_refused_note_fails_and_is_retried_when_the_link_changes()
+    {
+        await _tokens.SetAsync(_kaya.Id, Token, null);
+        var p = _db.Projects.Single();
+        p.AzureDevOpsProject = "SILINMIS";
+        await _db.SaveChangesAsync();
+
+        await Publisher().PublishPendingAsync();
+        var note = _db.Notes.AsNoTracking().Single();
+        Assert.Equal(PublishState.Failed, note.PublishState);
+        Assert.Contains("bulunamadı", note.PublishError);
+        var calls = _azure.Calls.Count;
+        await Publisher().PublishPendingAsync();
+        Assert.Equal(calls, _azure.Calls.Count); // not hammered every 15 seconds
+
+        await new ProjectService(_db, new RevCalculator(_db), TimeProvider.System).SetAzureProjectAsync(new Actor(_kaya.Id, UserRoles.ProjectManager), p.Id, "SENSOR-PLATFORM");
         Assert.Equal(1, await Publisher().PublishPendingAsync());
     }
 

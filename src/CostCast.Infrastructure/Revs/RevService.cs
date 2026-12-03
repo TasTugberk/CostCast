@@ -30,10 +30,12 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
 
         TitleCostUpdateDto? update = null;
         var newest = tables.Last();
+        // A decision counts only for the table it was made against: a newer table asks again.
+        var decided = rev.TitleCostDecisionTableId == newest.Id ? rev.UsesNewTitleCosts : null;
         if (rev.Status == RevStatus.Draft && newest.EffectiveFrom > pinned.EffectiveFrom)
-            update = new TitleCostUpdateDto(newest.Id, newest.EffectiveFrom, rev.UsesNewTitleCosts, cost.Offer, Calculate(rev, tables, newest, units).Offer);
-        else if (rev.UsesNewTitleCosts is not null && rev.Status == RevStatus.Draft)
-            update = new TitleCostUpdateDto(pinned.Id, pinned.EffectiveFrom, rev.UsesNewTitleCosts, cost.Offer, cost.Offer);
+            update = new TitleCostUpdateDto(newest.Id, newest.EffectiveFrom, decided, cost.Offer, Calculate(rev, tables, newest, units).Offer);
+        else if (decided == true && rev.Status == RevStatus.Draft)
+            update = new TitleCostUpdateDto(pinned.Id, pinned.EffectiveFrom, true, cost.Offer, cost.Offer);
 
         var latestNumber = project.Revs.Max(r => r.Number);
         var previous = rev.CopiedFromRevId is { } fromId ? await PreviousAsync(fromId, tables, units, ct) : null;
@@ -79,7 +81,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         {
             Id = l.Id ?? -(i + 1), UnitId = l.UnitId, TitleId = l.TitleId, People = Math.Clamp(l.People, 0, 99),
             StartMonth = Math.Clamp(l.StartMonth, 0, dur - 1), Months = Math.Max(0, l.Months), WorkRatioPercent = Math.Clamp(l.WorkRatioPercent, 0, 100), SortOrder = i
-        }).Where(l => pinned.Costs.ContainsKey(l.TitleId)).ToList();
+        }).ToList(); // lines with a title that has no cost in the Rev's tables are left out by Calculate
         rev.OtherCostLines = (req.Others ?? []).Select((o, i) => new OtherCostLine
         {
             Id = o.Id ?? -(i + 1), Name = o.Name ?? "", Price = Math.Max(0, o.Price), PurchaseMonth = Math.Clamp(o.PurchaseMonth, 0, dur - 1), SortOrder = i
@@ -90,13 +92,19 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
     public async Task SaveCostAsync(Actor actor, int projectId, int number, SaveCostRequest req, CancellationToken ct = default)
     {
         var (project, rev) = await LoadForEdit(actor, projectId, number, req.Version, ct);
-        var titleIds = await db.Titles.Select(t => t.Id).ToListAsync(ct);
+        var titles = await db.Titles.AsNoTracking().ToDictionaryAsync(t => t.Id, t => t.Name, ct);
         var unitIds = await db.Units.Select(u => u.Id).ToListAsync(ct);
         var dur = rev.Assumptions.DurationMonths;
+        // A title added after the Rev's title-cost table has no cost in it: it can only be used after switching tables.
+        var tables = await Tables(ct);
+        var pinned = tables.FirstOrDefault(t => t.Id == rev.Assumptions.TitleCostTableId) ?? tables.Last();
+        var priced = UsableTables(tables, pinned).SelectMany(t => t.Costs.Keys).ToHashSet();
 
         foreach (var l in req.Personnel ?? [])
         {
-            if (!titleIds.Contains(l.TitleId)) throw new RevException("Tanımlı olmayan bir unvan seçildi.");
+            if (!titles.TryGetValue(l.TitleId, out var titleName)) throw new RevException("Tanımlı olmayan bir unvan seçildi.");
+            if (!priced.Contains(l.TitleId))
+                throw new RevException($"\"{titleName}\" unvanının bu Rev'in unvan maliyetlerinde ({pinned.EffectiveFrom.ToString("d MMMM yyyy", Domain.Formatting.Tr.Culture)} tablosu) tutarı yok. Rev özetinden güncel unvan maliyetlerine geçin ya da başka bir unvan seçin.");
             if (!unitIds.Contains(l.UnitId)) throw new RevException("Tanımlı olmayan bir birim seçildi.");
             if (l.People is < 1 or > 99) throw new RevException("Kişi sayısı 1 ile 99 arasında olmalı.");
             if (l.StartMonth < 0 || l.StartMonth >= dur) throw new RevException("Başlangıç ayı proje süresinin içinde olmalı.");
@@ -106,6 +114,8 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         foreach (var o in req.Others ?? [])
         {
             if (string.IsNullOrWhiteSpace(o.Name)) throw new RevException("Her gider kaleminin bir adı olmalı.");
+            MaxLength(o.Name.Trim(), 200, "Gider adı");
+            MaxLength(o.Hint, 400, "Gider açıklaması");
             if (o.Price < 0) throw new RevException("Fiyat negatif olamaz.");
             if (o.PurchaseMonth < 0 || o.PurchaseMonth >= dur) throw new RevException("Alım ayı proje süresinin içinde olmalı.");
         }
@@ -170,8 +180,15 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
     {
         var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
         var newest = await db.TitleCostTables.OrderByDescending(t => t.EffectiveFrom).FirstAsync(ct);
-        if (useNew) rev.Assumptions.TitleCostTableId = newest.Id;
+        if (useNew && rev.Assumptions.TitleCostTableId != newest.Id)
+        {
+            rev.TitleCostBaseTableId = rev.Assumptions.TitleCostTableId;
+            rev.Assumptions.TitleCostTableId = newest.Id;
+        }
+        else if (!useNew && rev.Assumptions.TitleCostTableId == newest.Id && rev.TitleCostBaseTableId is { } kept)
+            rev.Assumptions.TitleCostTableId = kept; // back to the costs the Rev had before switching
         rev.UsesNewTitleCosts = useNew;
+        rev.TitleCostDecisionTableId = newest.Id;
         Audit(actor, "rev.title-costs", rev, useNew ? "yeni tutarlar " + newest.EffectiveFrom.ToString("yyyy-MM-dd") : "eski tutarlarla devam");
         Touch(rev);
         await Save(ct);
@@ -182,6 +199,8 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
         var no = (req.ArticleNo ?? "").Trim();
         if (no.Length == 0) throw new RevException("Madde numarasını girin.");
+        MaxLength(no, 20, "Madde numarası");
+        MaxLength(req.Title?.Trim(), 200, "Madde başlığı");
         if (string.IsNullOrWhiteSpace(req.After)) throw new RevException("Maddenin yeni metnini girin.");
         var c = new ContractChange
         {
@@ -230,6 +249,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
         if (s.ValidityDays is < 1 or > 365) throw new RevException("Geçerlilik 1 ile 365 gün arasında olmalı.");
         if (s.Intro is not ("contract" or "price" or "spec")) throw new RevException("Giriş paragrafı seçin.");
+        MaxLength(s.Signer, 200, "İmzalayan");
         rev.OfferLetter = s;
         Touch(rev);
         await Save(ct);
@@ -264,7 +284,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         }
         var doc = new Document
         {
-            RevId = rev.Id, Kind = kind, FileName = Path.GetFileName(fileName), ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType,
+            RevId = rev.Id, Kind = kind, FileName = ShortFileName(Path.GetFileName(fileName)), ContentType = string.IsNullOrWhiteSpace(contentType) || contentType.Length > 120 ? "application/octet-stream" : contentType,
             Size = content.Length, Sha256 = Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant(), Content = new DocumentContent { Bytes = content },
             UploadedAt = clock.GetUtcNow(), UploadedById = actor.Id, OfferAmount = offerAmount
         };
@@ -361,6 +381,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
     {
         var (project, rev) = await Load(actor, projectId, number, ct);
         if (string.IsNullOrWhiteSpace(text)) throw new RevException("Konu boş olamaz.");
+        MaxLength(articleNo?.Trim(), 20, "Madde numarası");
         var issue = new Issue { ProjectId = project.Id, RevId = rev.Id, ArticleNo = string.IsNullOrWhiteSpace(articleNo) ? null : articleNo.Trim(), Text = text.Trim(), CreatedAt = clock.GetUtcNow() };
         db.Issues.Add(issue);
         await Save(ct);
@@ -377,13 +398,17 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
 
     // ---------------------------------------------------------------- lifecycle
 
-    public async Task SendAsync(Actor actor, int projectId, int number, DateOnly sentOn, CancellationToken ct = default)
+    /// <param name="version">The version the user was looking at: the Rev is frozen exactly as they checked it.</param>
+    public async Task SendAsync(Actor actor, int projectId, int number, DateOnly sentOn, uint? version = null, CancellationToken ct = default)
     {
         var detail = await GetAsync(actor, projectId, number, ct);
         if (!detail.Editable) throw new RevException("Bu Rev zaten gönderildi ya da proje sonuçlandırıldı.", 409);
+        if (version is { } v && v != detail.Version)
+            throw new RevException("Bu Rev'i siz bakarken başka biri değiştirdi. Sayfayı yenileyip kontrol edin, sonra gönderin.", 409);
         var missing = detail.Checklist.Where(s => !s.Done).Select(s => s.Label).ToList();
         if (missing.Count > 0) throw new RevException("Önce tamamlayın: " + string.Join(", ", missing) + ".");
-        var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
+        // Freeze the state that was checked: a change after the check makes the save fail instead of being sent.
+        var (_, rev) = await LoadForEdit(actor, projectId, number, detail.Version, ct);
         rev.Status = RevStatus.Sent;
         rev.SentOn = sentOn;
         rev.SentById = actor.Id;
@@ -415,6 +440,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         if (latest.Status != RevStatus.Sent)
             throw new RevException($"Rev.{latest.Number} henüz gönderilmedi. Müşteri düzeltilmiş dosya gönderdiyse Rev.{latest.Number} içinde dosyayı değiştirin.", 409);
         if (req.Kind == RevKind.PriceOnly && string.IsNullOrWhiteSpace(req.Reason)) throw new RevException("Müşterinin ne istediğini yazın.");
+        MaxLength(req.Reason?.Trim(), 2000, "Müşterinin isteği");
         if (req.Kind == RevKind.Specification) throw new RevException("Şartname yalnızca ilk teklifte kullanılır.");
 
         var baseRev = await db.Revs.Include(r => r.PersonnelLines).Include(r => r.OtherCostLines).Include(r => r.PaymentPlan).AsSplitQuery()
@@ -433,6 +459,8 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             CopiedFromRevId = baseRev.Id, CreatedAt = now, CreatedById = actor.Id,
             // The choice made when opening counts as the title-cost decision.
             UsesNewTitleCosts = newest.Id != a.TitleCostTableId ? useNew : null,
+            TitleCostDecisionTableId = newest.Id != a.TitleCostTableId ? newest.Id : null,
+            TitleCostBaseTableId = useNew ? a.TitleCostTableId : null,
             Assumptions = new RevAssumptions
             {
                 ProjectStart = a.ProjectStart, DurationMonths = a.DurationMonths, PriceDate = a.PriceDate,
@@ -571,12 +599,16 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         (await db.TitleCostTables.AsNoTracking().Include(t => t.Entries).OrderBy(t => t.EffectiveFrom).ToListAsync(ct))
             .Select(t => new TitleCostTableRef(t.Id, t.EffectiveFrom, t.Entries.ToDictionary(e => e.TitleId, e => e.MonthlyCost))).ToList();
 
+    /// <summary>The tables a Rev may use: its pinned table and the ones before it.</summary>
+    private static List<TitleCostTableRef> UsableTables(List<TitleCostTableRef> tables, TitleCostTableRef pinned) =>
+        tables.Where(t => t.EffectiveFrom <= pinned.EffectiveFrom).ToList();
+
     private static CostResult Calculate(Rev rev, List<TitleCostTableRef> tables, TitleCostTableRef pinned, Dictionary<int, string> units)
     {
         var usable = tables.Where(t => t.EffectiveFrom <= pinned.EffectiveFrom)
             .Select(t => new DomainTable(RevCalculator.ToMonth(t.EffectiveFrom), t.Costs)).ToList();
         return CostEngine.Calculate(RevCalculator.ToAssumptions(rev.Assumptions, usable),
-            rev.PersonnelLines.OrderBy(l => l.SortOrder).Select(l => new PersonnelRow(units.GetValueOrDefault(l.UnitId, "?"), l.TitleId, l.People, l.StartMonth, l.Months, l.WorkRatioPercent)),
+            rev.PersonnelLines.OrderBy(l => l.SortOrder).Select(l => RevCalculator.Row(l, units, usable)),
             rev.OtherCostLines.OrderBy(o => o.SortOrder).Select(o => new OtherCost(o.Name, o.Price, o.PurchaseMonth)));
     }
 
@@ -627,9 +659,31 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
 
     private void Touch(Rev rev) => db.Entry(rev).State = db.Entry(rev).State == EntityState.Unchanged ? EntityState.Modified : db.Entry(rev).State;
 
+    private static void MaxLength(string? value, int max, string label)
+    {
+        if (value is not null && value.Length > max) throw new RevException($"{label} en fazla {max} karakter olabilir.");
+    }
+
+    /// <summary>File names are kept up to 260 characters, shortening the name but keeping the extension.</summary>
+    private static string ShortFileName(string name)
+    {
+        if (name.Length <= 260) return name;
+        var ext = Path.GetExtension(name);
+        return name[..(260 - ext.Length)] + ext;
+    }
+
     private async Task Save(CancellationToken ct)
     {
         try { await db.SaveChangesAsync(ct); }
+        // Safety net for limits the checks above don't cover, and for two people doing the same thing at once.
+        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: "22001" })
+        {
+            throw new RevException("Girilen metinlerden biri izin verilen uzunluğu aşıyor; kısaltıp tekrar deneyin.");
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: "23505" })
+        {
+            throw new RevException("Bu işlem az önce başka biri tarafından yapıldı. Sayfayı yenileyin.", 409);
+        }
         catch (DbUpdateConcurrencyException)
         {
             throw new RevException("Bu Rev'i az önce başka biri değiştirdi. Sayfayı yenileyip değişikliğinizi tekrar yapın.", 409);

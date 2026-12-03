@@ -230,11 +230,17 @@ if ($CertificateThumbprint) {
         New-WebBinding -Name $SiteName -Protocol https -Port $HttpsPort -HostHeader $HostName -SslFlags $(if ($HostName) { 1 } else { 0 }) | Out-Null
         $https = Get-WebBinding -Name $SiteName -Protocol https
     }
-    $https.AddSslCertificate($thumb, 'My')
+    # A binding that already has a certificate (re-run, or a renewed certificate) must release it first.
+    $current = "$($https.certificateHash)"
+    if ($current -ne $thumb) {
+        if ($current) { $https.RemoveSslCertificate() }
+        $https.AddSslCertificate($thumb, 'My')
+    }
     Set-PoolVariable 'Security__HttpsOnly' 'true'
     Set-PoolVariable 'Security__HttpsPort' "$HttpsPort"
 } elseif ($DisableHttps) {
     Write-Step 'Back to HTTP only'
+    Write-Warning 'Browsers that opened the site over HTTPS remember it (HSTS, 30 days) and refuse plain HTTP until then. Prefer keeping HTTPS; a renewed certificate only needs -CertificateThumbprint again.'
     Get-WebBinding -Name $SiteName -Protocol https | Remove-WebBinding
     Set-PoolVariable 'Security__HttpsOnly' ''
     Set-PoolVariable 'Security__HttpsPort' ''
@@ -258,6 +264,8 @@ Protect-Path $backups -Folder
 # ---- Deploy ---------------------------------------------------------------------------------------------------
 
 $hasCurrent = Test-Path (Join-Path $app 'CostCast.Api.dll')
+$backup = $null
+$copyFailed = $false
 Set-Offline
 try {
     if ($hasCurrent) {
@@ -269,14 +277,33 @@ try {
 
     if (-not $SkipMigrations) {
         Write-Step 'Applying database migrations'
-        & (Join-Path $Package 'migrate\efbundle.exe') --connection $connection
+        # The connection (with its password) goes to the tool as an environment variable of this process only,
+        # not on its command line, where other users of the server could read it in the process list.
+        $env:ConnectionStrings__CostCast = $connection
+        try { & (Join-Path $Package 'migrate\efbundle.exe') } finally { Remove-Item Env:ConnectionStrings__CostCast -ErrorAction SilentlyContinue }
         if ($LASTEXITCODE -ne 0) { throw "Database migrations failed (exit code $LASTEXITCODE). The previous version is still in place." }
     }
 
     Write-Step "Copying the new version to $app"
-    Sync-Folder (Join-Path $Package 'app') $app
+    try { Sync-Folder (Join-Path $Package 'app') $app }
+    catch {
+        # A half-copied site must not go online: put the backup back and stay offline for the operator to decide.
+        $copyFailed = $true
+        if ($backup) {
+            Write-Warning "Copy failed: $($_.Exception.Message) Restoring $backup ..."
+            try { Sync-Folder $backup $app } catch { Write-Warning "Restoring the backup failed too: $($_.Exception.Message)" }
+        }
+        throw
+    }
 } finally {
-    Set-Online
+    if ($copyFailed) {
+        Write-Host ''
+        Write-Host 'The site stays OFFLINE (app_offline.htm): the copy failed and the previous version was put back.' -ForegroundColor Red
+        Write-Host 'Database migrations of the new version are already applied. Fix the cause (locked file, disk space) and run' -ForegroundColor Red
+        Write-Host 'this script again, or bring the previous version online with: .\deploy-iis.ps1 -Rollback' -ForegroundColor Red
+    } else {
+        Set-Online
+    }
 }
 
 if ((Get-WebAppPoolState -Name $AppPool).Value -ne 'Started') { Start-WebAppPool -Name $AppPool }

@@ -26,14 +26,21 @@ public sealed class RevCalculator(CostCastDbContext db)
                 .Select(t => new DomainTable(ToMonth(t.EffectiveFrom), t.Entries.ToDictionary(e => e.TitleId, e => e.MonthlyCost)))
                 .ToList();
             result[rev.Id] = CostEngine.Calculate(ToAssumptions(rev.Assumptions, usable),
-                rev.PersonnelLines.OrderBy(l => l.SortOrder).Select(l =>
-                    new PersonnelRow(units.GetValueOrDefault(l.UnitId, "?"), l.TitleId, l.People, l.StartMonth, l.Months, l.WorkRatioPercent)),
+                rev.PersonnelLines.OrderBy(l => l.SortOrder).Select(l => Row(l, units, usable)),
                 rev.OtherCostLines.OrderBy(o => o.SortOrder).Select(o => new OtherCost(o.Name, o.Price, o.PurchaseMonth)));
         }
         return result;
     }
 
     public static YearMonth ToMonth(DateOnly d) => new(d.Year, d.Month);
+
+    /// <summary>
+    /// A stored line as an engine row. A title with no cost in the Rev's tables (should not happen: saving refuses it)
+    /// becomes a row with no months, so a bad line costs nothing instead of breaking every list that shows the Rev.
+    /// </summary>
+    public static PersonnelRow Row(PersonnelLine l, Dictionary<int, string> units, IReadOnlyList<DomainTable> usable) =>
+        new(units.GetValueOrDefault(l.UnitId, "?"), l.TitleId, l.People, l.StartMonth,
+            usable.Any(t => t.MonthlyCost.ContainsKey(l.TitleId)) ? l.Months : 0, l.WorkRatioPercent);
 
     public static CostAssumptions ToAssumptions(RevAssumptions a, IReadOnlyList<DomainTable> tables) => new(
         ToMonth(a.ProjectStart), a.DurationMonths, ToMonth(a.PriceDate),

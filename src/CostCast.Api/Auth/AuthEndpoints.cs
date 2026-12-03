@@ -45,18 +45,27 @@ public static class AuthEndpoints
         }).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AuthSetup.WindowsScheme });
 
         // Sign in with the directory username and password.
-        g.MapPost("/login", async (LoginRequest req, HttpContext http, IDirectoryAuthenticator directory, SignInService signIn, ILoggerFactory lf, CancellationToken ct) =>
+        g.MapPost("/login", async (LoginRequest req, HttpContext http, IDirectoryAuthenticator directory, SignInService signIn, LoginThrottle throttle, ILoggerFactory lf, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(req.UserName) || string.IsNullOrEmpty(req.Password))
                 return Problem(400, "Kullanıcı adı ve parolayı girin.");
+            var account = AccountNames.SamAccountName(req.UserName);
+            var ip = http.Connection.RemoteIpAddress?.ToString() ?? "?";
+            if (throttle.WaitFor(account, ip) is { } wait)
+            {
+                lf.CreateLogger("Auth").LogWarning("Sign-in throttled (password): {Account} from {Ip}", account, ip);
+                return Problem(429, $"Çok fazla hatalı deneme. {Math.Max(1, (int)Math.Ceiling(wait.TotalMinutes))} dakika sonra tekrar deneyin ya da Windows oturumuyla girin.");
+            }
             DirectoryUser? who;
             try { who = await directory.ValidateAsync(req.UserName, req.Password, ct); }
             catch (DirectoryUnavailableException) { return Problem(503, "Kurum dizinine şu an ulaşılamıyor. Biraz sonra tekrar deneyin ya da sistem yöneticinize başvurun."); }
             if (who is null)
             {
-                lf.CreateLogger("Auth").LogWarning("Failed sign-in (password): {Account}", AccountNames.SamAccountName(req.UserName));
+                throttle.Failed(account, ip);
+                lf.CreateLogger("Auth").LogWarning("Failed sign-in (password): {Account} from {Ip}", account, ip);
                 return Problem(401, "Kullanıcı adı ya da parola hatalı. Art arda hatalı denemelerde hesabınız kurum kuralına göre kilitlenebilir.");
             }
+            throttle.Succeeded(account, ip);
             return await Finish(http, await signIn.ResolveAsync(who, ct), "password", who.Account);
         }).AllowAnonymous();
 
@@ -82,7 +91,9 @@ public static class AuthEndpoints
                 if (result.Outcome != SignInOutcome.Ok) return Results.Problem(detail: result.Outcome.ToString(), statusCode: 403);
                 http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Auth").LogInformation("Signed in (development link): {Account}", result.User!.Account);
                 await AuthSetup.SignInAsync(http, result.User!);
-                return Results.Redirect(to is { Length: > 0 } && to.StartsWith('/') && !to.StartsWith("//") ? to : "/");
+                // Only paths on this site: "//host" and "/\host" are treated by browsers as other sites.
+                var local = to is { Length: > 0 } && to[0] == '/' && (to.Length == 1 || (to[1] != '/' && to[1] != '\\'));
+                return Results.Redirect(local ? to! : "/");
             }).AllowAnonymous();
         }
 
