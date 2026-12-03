@@ -1,0 +1,239 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { api, ApiError } from '../api';
+import { useAuth } from '../auth/AuthContext';
+import { tl, usd } from '../format';
+import { PmChip } from './ProjectsPage';
+import { period, revLine, revWith, shortDate, STATE, type AzureProject, type PersonRef, type ProjectDetail, type RevSummary } from './types';
+
+const OUTCOMES = [
+  { v: 'Won', label: 'Kabul edildi', bg: '#DCFCE7', fg: '#166534', bd: '#16A34A' },
+  { v: 'Lost', label: 'Kaybedildi', bg: '#FEE2E2', fg: '#991B1B', bd: '#DC2626' },
+  { v: 'Cancelled', label: 'İptal edildi', bg: '#F1F5F9', fg: '#334155', bd: '#64748B' }
+] as const;
+const WHY = ['Fiyat', 'Kapsam', 'Süre', 'Rakip kurum seçildi', 'Müşteri projeden vazgeçti', 'Diğer'];
+const KIND: Record<RevSummary['kind'], string> = { Contract: 'Müşterinin sözleşmesi', PriceOnly: 'Sözleşme değişmedi', Specification: 'Şartname' };
+
+/** Proje sayfası (design/Project.dc.html). */
+export function ProjectPage() {
+  const { id } = useParams();
+  const [p, setP] = useState<ProjectDetail | null>(null);
+  const [error, setError] = useState('');
+  const [msg, setMsg] = useState('');
+
+  const load = useCallback(() => api<ProjectDetail>('/api/projects/' + id).then(setP), [id]);
+  useEffect(() => { load().catch((e) => setError(e.message)); }, [load]);
+
+  const act = async (fn: () => Promise<unknown>, ok: string) => {
+    setError(''); setMsg('');
+    try { await fn(); await load(); setMsg(ok); } catch (e) { setError(e instanceof ApiError ? e.message : 'İşlem tamamlanamadı.'); }
+  };
+
+  if (!p) return <main className="page">{error ? <div role="alert" className="alert-error">{error}</div> : <p className="muted">Yükleniyor…</p>}</main>;
+
+  const st = STATE[p.state];
+  const latest = p.revs[0];
+  const first = p.revs[p.revs.length - 1];
+  const open = p.status === 'Open';
+  const diff = latest && first && latest !== first && first.offer > 0 && latest.offer > 0 ? latest.offer - first.offer : null;
+
+  return (
+    <main className="page wide">
+      <div className="stack" style={{ gap: 10 }}>
+        <Link to="/" className="back">← Projelere dön</Link>
+        <div className="head-row">
+          <div className="stack" style={{ gap: 6 }}>
+            <span className="row" style={{ alignItems: 'center' }}>
+              <h1 className="h page-title">{p.name}</h1>
+              <span className="pill lg" style={{ background: st.bg, color: st.fg }}>{st.label}{latest && open ? ' · Rev.' + latest.number : ''}</span>
+            </span>
+            <span className="muted">Müşteri: <b className="ink">{p.client}</b> · Proje yöneticileri: <b className="ink">{p.pms.map((m) => m.name).join(', ')}</b></span>
+          </div>
+          {open && latest && <span className="row"><Link className="btn-pri link-btn" to={'/projeler/' + p.id + '/rev/' + latest.number}>{revWith(latest.number, 'dat')} devam et →</Link></span>}
+        </div>
+      </div>
+
+      {error && <div role="alert" className="alert-error">{error}</div>}
+      {msg && <div role="status" className="alert-ok">{msg}</div>}
+
+      {!open && (
+        <div role="status" className="banner" style={{ background: st.bg, color: st.fg }}>
+          <b>Proje sonuçlandı: {st.label}{p.closedAt ? ' · ' + shortDate(p.closedAt) : ''}</b>
+          <span className="ink">{p.outcomeReason ?? ''}{p.outcomeNote ? ' · ' + p.outcomeNote : ''}</span>
+          <button className="btn-sec" type="button" onClick={() => act(() => api(`/api/projects/${p.id}/reopen`, { method: 'POST' }), 'Proje yeniden açıldı.')}>Sonucu geri al</button>
+        </div>
+      )}
+      {open && latest && latest.status === 'Draft' && (
+        <div className="banner gold">
+          <span className="grow">{revLine(latest)}. Yeni Rev, Rev.{latest.number} gönderildi olarak işaretlenince açılır; müşteri düzeltilmiş dosya gönderdiyse {revWith(latest.number, 'loc')} dosyayı değiştirin.</span>
+        </div>
+      )}
+
+      <section aria-label="Teklif özeti" className="kpis">
+        <div className="card kpi">
+          <span className="lbl">Güncel teklif{latest ? ` (Rev.${latest.number}${latest.status === 'Draft' ? ', taslak' : ''})` : ''}</span>
+          {latest && latest.offer > 0 ? (
+            <>
+              <span className="h num kpi-v gold">{tl(latest.offer)}</span>
+              <span className="muted small num">{usd(latest.offer, latest.usdRate)} · Kurum payı ve tolerans dahil</span>
+            </>
+          ) : <span className="muted">Maliyet henüz girilmedi</span>}
+        </div>
+        <div className="card kpi">
+          <span className="lbl">İlk teklif (Rev.0)</span>
+          <span className="h num kpi-v">{first && first.offer > 0 ? tl(first.offer) : '—'}</span>
+          <span className="muted small">{first?.sentOn ? shortDate(first.sentOn) + "'da gönderildi" : 'Henüz gönderilmedi'}</span>
+        </div>
+        <div className="card kpi">
+          <span className="lbl">İlk tekliften bu yana</span>
+          <span className="h num kpi-v" style={{ color: diff === null ? undefined : diff > 0 ? 'var(--up)' : 'var(--down)' }}>
+            {diff === null ? '—' : (diff > 0 ? '+' : '−') + tl(Math.abs(Math.round(latest!.offer) - Math.round(first!.offer)))}
+          </span>
+          <span className="muted small">{diff === null ? 'İki teklif olunca görünür' : '%' + Math.abs((diff / first!.offer) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + (diff > 0 ? ' arttı' : ' azaldı')}</span>
+        </div>
+      </section>
+
+      <div className="cols">
+        <div className="stack" style={{ flex: '999 1 640px', minWidth: 0, gap: 12 }}>
+          <div className="head-row"><h2 className="h section-title">Rev geçmişi</h2><span className="muted small">Her Rev: müşteriden gelen ve bizim yanıtımız. Gönderilen Rev'ler kilitlidir.</span></div>
+          {p.revs.map((r) => <RevCard key={r.id} r={r} projectId={p.id} current={r === latest && open} />)}
+        </div>
+        <aside className="side">
+          {open && <CloseProject p={p} onDone={(m) => act(async () => {}, m)} onError={setError} />}
+          <AzureLink p={p} act={act} />
+          <Pms p={p} act={act} />
+          <section className="card pad stack">
+            <h2 className="h side-title">Proje bilgileri</h2>
+            <div className="kv"><span className="muted">Planlanan süre</span><span className="num">{period(p.plannedStart, p.durationMonths)}</span></div>
+            <div className="stack" style={{ gap: 6 }}><span className="muted">Birimler</span><span className="chips">{p.units.map((u) => <span key={u.id} className="chip sm">{u.name}</span>)}</span></div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  );
+}
+
+function RevCard({ r, projectId, current }: { r: RevSummary; projectId: number; current: boolean }) {
+  const sent = r.status === 'Sent';
+  return (
+    <article className="card rev-card" style={current ? { borderColor: 'var(--gold)', borderWidth: 2 } : undefined}>
+      <div className="rev-head" style={current ? { background: '#FFFBEB' } : undefined}>
+        <span className="row" style={{ alignItems: 'center' }}>
+          <span className="h rev-no">Rev.{r.number}</span>
+          <span className="pill" style={sent ? { background: '#DBEAFE', color: '#1E40AF' } : { background: '#FEF3C7', color: '#854D0E' }}>{sent && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>}{sent ? 'Gönderildi' : 'Taslak'}</span>
+          <span className="muted small">{KIND[r.kind]}</span>
+        </span>
+        <Link to={`/projeler/${projectId}/rev/${r.number}`} className="strong-link">{current ? 'Devam et' : "Rev'i aç"}</Link>
+      </div>
+      <div className="rev-body">
+        <span className="stack" style={{ gap: 2 }}><span className="lbl">Gelen · müşteriden</span><span>{r.receivedOn ? shortDate(r.receivedOn) : '—'}</span></span>
+        <span className="stack" style={{ gap: 2 }}><span className="lbl">Giden · bizden</span><span>{sent && r.sentOn ? shortDate(r.sentOn) : r.responseDue ? 'son yanıt ' + shortDate(r.responseDue) : 'taslak'}</span></span>
+        <span className="stack right" style={{ gap: 2 }}>
+          <span className="lbl">Teklif tutarı</span>
+          <span className="h num" style={{ fontSize: 20, fontWeight: 600, color: current ? 'var(--gold-ink)' : undefined }}>{r.offer > 0 ? tl(r.offer) : '—'}</span>
+          {r.offer > 0 && <span className="muted small num">{usd(r.offer, r.usdRate)}</span>}
+        </span>
+      </div>
+    </article>
+  );
+}
+
+function CloseProject({ p, onDone, onError }: { p: ProjectDetail; onDone: (m: string) => void; onError: (e: string) => void }) {
+  const [openForm, setOpenForm] = useState(false);
+  const [pick, setPick] = useState<'' | 'Won' | 'Lost' | 'Cancelled'>('');
+  const [why, setWhy] = useState(WHY[0]);
+  const [note, setNote] = useState('');
+  const lastSent = p.revs.find((r) => r.status === 'Sent');
+
+  async function close() {
+    try {
+      await api(`/api/projects/${p.id}/close`, { method: 'POST', body: JSON.stringify({ outcome: pick, reason: pick === 'Won' ? null : why, note }) });
+      setOpenForm(false);
+      onDone('Proje sonuçlandırıldı.');
+    } catch (e) { onError(e instanceof ApiError ? e.message : 'Sonuçlandırılamadı.'); }
+  }
+
+  if (!openForm) return <button className="btn-sec" type="button" onClick={() => setOpenForm(true)}>Sonuçlandır</button>;
+  return (
+    <section className="card pad stack" role="dialog" aria-labelledby="cl-h" style={{ borderColor: 'var(--navy)' }}>
+      <h2 id="cl-h" className="h side-title">Proje nasıl sonuçlandı?</h2>
+      <span role="group" aria-label="Sonuç" className="chips">
+        {OUTCOMES.map((o) => (
+          <button key={o.v} type="button" className="seg" aria-pressed={pick === o.v} onClick={() => setPick(o.v)}
+            style={pick === o.v ? { background: o.bg, color: o.fg, borderColor: o.bd } : undefined}>{o.label}</button>
+        ))}
+      </span>
+      {pick === 'Won' && (
+        <p className="note">{lastSent ? `Kabul edilen teklif: Rev.${lastSent.number} (${tl(lastSent.offer)}, son gönderilen).` : 'Henüz gönderilmiş Rev yok. Kabul edilen Rev\'i önce gönderildi olarak işaretleyin.'}</p>
+      )}
+      {(pick === 'Lost' || pick === 'Cancelled') && (
+        <>
+          <label className="field">Neden<select value={why} onChange={(e) => setWhy(e.target.value)}>{WHY.map((w) => <option key={w}>{w}</option>)}</select></label>
+          <label className="field">Kısa açıklama<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Örn. rakip teklif %18 daha düşüktü" /></label>
+        </>
+      )}
+      <span className="row">
+        <button className="btn-pri small-btn" type="button" disabled={!pick || (pick === 'Won' && !lastSent)} onClick={close}>Sonuçlandır</button>
+        <button className="btn-sec" type="button" onClick={() => setOpenForm(false)}>Vazgeç</button>
+      </span>
+    </section>
+  );
+}
+
+function AzureLink({ p, act }: { p: ProjectDetail; act: (fn: () => Promise<unknown>, ok: string) => void }) {
+  const [list, setList] = useState<AzureProject[]>([]);
+  const [pick, setPick] = useState('');
+  useEffect(() => { if (!p.azureDevOpsProject) api<AzureProject[]>('/api/azure/projects').then((l) => { setList(l); setPick(l[0]?.name ?? ''); }).catch(() => {}); }, [p.azureDevOpsProject]);
+  const set = (v: string | null, ok: string) => act(() => api(`/api/projects/${p.id}/azure`, { method: 'PUT', body: JSON.stringify({ project: v }) }), ok);
+  return (
+    <section className="card pad stack">
+      <h2 className="h side-title">Azure DevOps projesi</h2>
+      {p.azureDevOpsProject ? (
+        <>
+          <span className="row" style={{ alignItems: 'center' }}><b>{p.azureDevOpsProject}</b><span className="pill" style={{ background: '#DCFCE7', color: '#166534' }}>Bağlı</span></span>
+          <span className="muted small">Toplantı notları bu projeye görev olarak yayımlanır.</span>
+          <button className="btn-sec" type="button" onClick={() => set(null, 'Azure DevOps bağlantısı kaldırıldı.')}>Bağlantıyı kaldır</button>
+        </>
+      ) : (
+        <>
+          <span className="muted small">Bağlı değil. Notlar yalnızca CostCast'te kalır.</span>
+          <span className="row">
+            <select aria-label="Azure DevOps projesi" className="grow" value={pick} onChange={(e) => setPick(e.target.value)}>{list.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}</select>
+            <button className="btn-sec" type="button" disabled={!pick} onClick={() => set(pick, pick + ' projesine bağlandı.')}>Bağla</button>
+          </span>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Pms({ p, act }: { p: ProjectDetail; act: (fn: () => Promise<unknown>, ok: string) => void }) {
+  const { me } = useAuth();
+  const lead = !!me && (me.roles.includes('TeamLead') || me.roles.includes('Admin'));
+  const [all, setAll] = useState<PersonRef[]>([]);
+  const [pick, setPick] = useState('');
+  useEffect(() => { api<PersonRef[]>('/api/people/project-managers').then(setAll).catch(() => {}); }, []);
+  const free = all.filter((a) => !p.pms.some((m) => m.id === a.id));
+  const save = (ids: number[], ok: string) => act(() => api(`/api/projects/${p.id}/pms`, { method: 'PUT', body: JSON.stringify({ pmIds: ids }) }), ok);
+  return (
+    <section className="card pad stack">
+      <h2 className="h side-title">Proje yöneticileri <span className="muted small" style={{ display: 'inline' }}>(en fazla 2)</span></h2>
+      {p.pms.map((m) => (
+        <span key={m.id} className="row" style={{ alignItems: 'center' }}>
+          <span className="grow"><PmChip p={m} /></span>
+          {p.pms.length > 1 && (lead || m.id !== me?.id) && <button className="btn-sec" type="button" onClick={() => save(p.pms.filter((x) => x.id !== m.id).map((x) => x.id), m.name + ' projeden çıkarıldı.')}>Çıkar</button>}
+        </span>
+      ))}
+      {p.pms.length < 2 && free.length > 0 && (
+        <span className="row">
+          <select aria-label="Eklenecek proje yöneticisi" className="grow" value={pick} onChange={(e) => setPick(e.target.value)}>
+            <option value="">Seçin</option>
+            {free.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+          <button className="btn-sec" type="button" disabled={!pick} onClick={() => save([...p.pms.map((x) => x.id), Number(pick)], 'Proje yöneticisi eklendi.')}>PM ekle</button>
+        </span>
+      )}
+      <span className="muted small">İki PM de Rev açabilir, not ekleyebilir ve gönderildi olarak işaretleyebilir. Her işlem yapanın adıyla kaydedilir.</span>
+    </section>
+  );
+}

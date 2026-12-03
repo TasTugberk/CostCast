@@ -18,7 +18,7 @@ public sealed record Actor(int Id, UserRoles Roles)
 
 public sealed record PersonRef(int Id, string Name);
 
-public sealed record RevSummary(int Id, int Number, RevKind Kind, RevStatus Status, DateOnly? ReceivedOn, DateOnly? ResponseDue, DateOnly? SentOn, decimal Offer, int People, decimal PersonMonths);
+public sealed record RevSummary(int Id, int Number, RevKind Kind, RevStatus Status, DateOnly? ReceivedOn, DateOnly? ResponseDue, DateOnly? SentOn, decimal Offer, int People, decimal PersonMonths, decimal UsdRate);
 
 /// <summary>"Sıra bizde" (us), "Müşteride" (them), or the outcome (won, lost, cancelled).</summary>
 public sealed record ProjectListItem(int Id, string Name, string Client, string State, List<PersonRef> Pms, List<string> Units,
@@ -220,7 +220,7 @@ public sealed class ProjectService(CostCastDbContext db, RevCalculator calc, Tim
     {
         var c = costs.GetValueOrDefault(r.Id);
         return new RevSummary(r.Id, r.Number, r.Kind, r.Status, r.ReceivedOn, r.ResponseDue, r.SentOn,
-            c?.Offer ?? 0, c?.People ?? 0, c?.PersonMonths ?? 0);
+            c?.Offer ?? 0, c?.People ?? 0, c?.PersonMonths ?? 0, r.Assumptions.UsdRate);
     }
 
     private void Audit(Actor actor, string action, Project p, string details) =>

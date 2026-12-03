@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Route, Routes } from 'react-router-dom';
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { Logo } from './components/Logo';
 import { initials, roleLabel, useAuth } from './auth/AuthContext';
 import { LoginPage } from './pages/LoginPage';
 import { api } from './api';
 import { UsersPage } from './pages/admin/UsersPage';
 import { TitleCostsPage } from './pages/TitleCostsPage';
+import { ProjectsPage } from './projects/ProjectsPage';
+import { NewProjectPage } from './projects/NewProjectPage';
+import { ProjectPage } from './projects/ProjectPage';
 
 export function App() {
   const { me, loading, logout } = useAuth();
 
+  const location = useLocation();
   if (loading) return <div className="splash" aria-busy="true"><Logo size={44} /></div>;
   if (!me) return <LoginPage />;
 
@@ -21,7 +25,7 @@ export function App() {
       <header className="topbar">
         <NavLink to="/" className="brand"><Logo /><span className="h">CostCast</span></NavLink>
         <nav aria-label="Ana menü" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-          <NavLink to="/" end className={nav}>Projeler</NavLink>
+          <NavLink to="/" className={({ isActive }) => nav({ isActive: isActive && !location.pathname.startsWith('/unvanlar') && !location.pathname.startsWith('/ekip') && !location.pathname.startsWith('/yonetim') })}>Projeler</NavLink>
           {lead && <NavLink to="/ekip" className={nav}>Ekip</NavLink>}
           <NavLink to="/unvanlar" className={nav}>Unvanlar ve Maliyetler</NavLink>
           {me.roles.includes('Admin') && <NavLink to="/yonetim/kullanicilar" className={nav}>Kullanıcılar</NavLink>}
@@ -33,7 +37,10 @@ export function App() {
         <button className="tnav" type="button" onClick={logout}>Çıkış</button>
       </header>
       <Routes>
-        <Route path="/" element={<Placeholder title={lead ? 'Ekibin projeleri' : 'Projelerim'} />} />
+        <Route path="/" element={<ProjectsPage />} />
+        <Route path="/projeler/yeni" element={<NewProjectPage />} />
+        <Route path="/projeler/:id" element={<ProjectPage />} />
+        <Route path="/projeler/:id/rev/:n" element={<Placeholder title="Rev sayfası (sıradaki adım)" />} />
         <Route path="/ekip" element={<Placeholder title="Ekip görünümü" />} />
         <Route path="/unvanlar" element={<TitleCostsPage />} />
         {me.roles.includes('Admin') && <Route path="/yonetim/kullanicilar" element={<UsersPage />} />}
