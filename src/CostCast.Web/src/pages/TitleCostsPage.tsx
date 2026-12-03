@@ -1,0 +1,256 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { api, ApiError } from '../api';
+import { useAuth } from '../auth/AuthContext';
+import { dateTr, num, parseTr, pct } from '../format';
+
+interface Title { id: number; name: string; predefined: boolean; sortOrder: number }
+interface Unit { id: number; name: string }
+interface Table { id: number; effectiveFrom: string; savedAt: string; savedBy: string | null; entries: { titleId: number; monthlyCost: number }[] }
+interface Rates { salaryRaisePercent: number; priceIncreasePercent: number; kurumPayiPercent: number; tolerancePercent: number; usdRate: number; usdRateDate: string }
+interface Catalog { titles: Title[]; units: Unit[]; tables: Table[]; rates: Rates }
+
+const PAL = [['#1E3A8A', '#FFFFFF', '#1E3A8A'], ['#1D4ED8', '#FFFFFF', '#1D4ED8'], ['#DBEAFE', '#1E3A8A', '#3B82F6'], ['#EFF6FF', '#1E3A8A', '#60A5FA'], ['#F1F5F9', '#334155', '#93C5FD']];
+
+/** Unvanlar ve Maliyetler (design/Roles.dc.html). Saved tables are read-only; new amounts become a new table. */
+export function TitleCostsPage() {
+  const { me } = useAuth();
+  const canEdit = !!me && (me.roles.includes('TeamLead') || me.roles.includes('Admin'));
+  const [cat, setCat] = useState<Catalog | null>(null);
+  const [error, setError] = useState('');
+  const [msg, setMsg] = useState('');
+  const [viewId, setViewId] = useState<number | null>(null);
+  const [draft, setDraft] = useState<Record<number, string> | null>(null); // edit mode when not null
+  const [draftDate, setDraftDate] = useState('');
+  const [confirm, setConfirm] = useState(false);
+
+  const load = () => api<Catalog>('/api/catalog').then((c) => { setCat(c); setViewId((v) => v ?? c.tables[c.tables.length - 1]?.id ?? null); });
+  useEffect(() => { load().catch((e) => setError(e.message)); }, []);
+
+  const tables = cat?.tables ?? [];
+  const latest = tables[tables.length - 1];
+  const shown = tables.find((t) => t.id === viewId) ?? latest;
+  const prev = shown ? tables[tables.indexOf(shown) - 1] : undefined;
+  const costOf = (t: Table | undefined, titleId: number) => t?.entries.find((e) => e.titleId === titleId)?.monthlyCost;
+
+  const rows = useMemo(() => {
+    if (!cat || !shown) return [];
+    const value = (id: number) => (draft ? parseTr(draft[id] ?? '') : costOf(shown, id) ?? 0);
+    const list = cat.titles.map((t) => ({ t, v: value(t.id) })).sort((a, b) => (b.v || 0) - (a.v || 0));
+    const max = Math.max(...list.map((x) => x.v || 0), 1);
+    const ref = value(cat.titles.find((t) => t.name === 'Araştırmacı')?.id ?? 1) || 1;
+    return list.map((x, i) => ({ ...x, lvl: list.length - i, pal: PAL[Math.min(4, Math.round((i / Math.max(1, list.length - 1)) * 4))], w: ((x.v || 0) / max) * 100, ratio: x.v / ref }));
+  }, [cat, shown, draft]);
+
+  function startNew() {
+    if (!cat || !latest) return;
+    const d = latest.effectiveFrom.slice(0, 10).split('-').map(Number);
+    const next = new Date(Date.UTC(d[0], d[1] - 1 + 6, 1)); // suggest six months after the latest table
+    setDraft(Object.fromEntries(cat.titles.map((t) => [t.id, num(costOf(latest, t.id) ?? 0)])));
+    setDraftDate(next.toISOString().slice(0, 7));
+    setViewId(latest.id);
+    setMsg('');
+    setError('');
+  }
+
+  const changed = draft && latest ? cat!.titles.filter((t) => parseTr(draft[t.id] ?? '') !== costOf(latest, t.id)) : [];
+
+  async function save() {
+    if (!draft || !cat) return;
+    setError('');
+    try {
+      const t = await api<Table>('/api/catalog/title-costs', {
+        method: 'POST',
+        body: JSON.stringify({ effectiveFrom: draftDate + '-01', entries: cat.titles.map((x) => ({ titleId: x.id, monthlyCost: parseTr(draft[x.id] ?? '') })) })
+      });
+      setDraft(null);
+      setConfirm(false);
+      await load();
+      setViewId(t.id);
+      setMsg(dateTr(t.effectiveFrom) + ' tablosu kaydedildi. Taslak Rev\'lerde güncelleme uyarısı çıkar.');
+    } catch (e) {
+      setConfirm(false);
+      setError(e instanceof ApiError ? e.message : 'Kaydedilemedi.');
+    }
+  }
+
+  if (!cat) return <main className="page">{error ? <div className="alert-error">{error}</div> : <p className="muted">Yükleniyor…</p>}</main>;
+
+  return (
+    <main className="page wide">
+      <div className="stack" style={{ gap: 6, maxWidth: 760 }}>
+        <h1 className="h page-title">Unvanlar ve Maliyetler</h1>
+        <p className="muted">Her unvanın aylık maliyeti tablolar hâlinde tutulur; her tablo bir tarihten itibaren geçerlidir. Yeni tablo, o ay için varsayılan maaş artışının yerine geçer. Gönderilmiş Rev'ler dondurulduğu için değişmez.</p>
+      </div>
+      {error && <div role="alert" className="alert-error">{error}</div>}
+      {msg && <div role="status" className="alert-ok">{msg}</div>}
+
+      <section className="card bar" aria-label="Gösterilen tablo" style={{ borderColor: draft ? 'var(--gold)' : undefined }}>
+        {!draft ? (
+          <>
+            <span className="lbl">Gösterilen tablo</span>
+            <span role="group" aria-label="Gösterilen tablo" className="segs">
+              {tables.map((t) => (
+                <button key={t.id} type="button" className={'seg' + (t.id === shown?.id ? ' on' : '')} aria-pressed={t.id === shown?.id} onClick={() => setViewId(t.id)}>
+                  {dateTr(t.effectiveFrom, true)}{t.id === latest?.id ? ' · son kayıt' : ''}
+                </button>
+              ))}
+            </span>
+            <span className="muted small grow">
+              {shown && (shown.savedBy ? dateTr(shown.savedAt) + ' tarihinde ' + shown.savedBy + ' kaydetti.' : 'Kurulumla gelen tablo.')}
+            </span>
+            {canEdit && <button className="btn-pri small-btn" type="button" onClick={startNew}>Yeni tutarlar gir</button>}
+          </>
+        ) : (
+          <>
+            <span className="grow stack" style={{ gap: 2 }}>
+              <b>Yeni tablo hazırlanıyor</b>
+              <span className="muted small">Son kayıttan ({dateTr(latest!.effectiveFrom)}) kopyalandı. Değiştirdiğiniz tutarlar sarı görünür.</span>
+            </span>
+            <label className="field">
+              Geçerlilik başlangıcı
+              <input type="month" value={draftDate} onChange={(e) => setDraftDate(e.target.value)} />
+            </label>
+            <button className="btn-pri small-btn" type="button" disabled={changed.length === 0} onClick={() => setConfirm(true)}>Kaydet</button>
+            <button className="btn-sec" type="button" onClick={() => { setDraft(null); setConfirm(false); }}>Vazgeç</button>
+            {confirm && (
+              <div role="alertdialog" aria-labelledby="sv-h" className="confirm">
+                <b id="sv-h">{dateTr(draftDate + '-01')} tablosu kaydedilsin mi?</b>
+                <span>{changed.length} unvanın tutarı değişti. Kaydedilen tablo sonradan değiştirilemez; gerekirse daha ileri tarihli yeni bir tablo girilir. Gönderilmiş Rev'ler değişmez.</span>
+                <span className="row"><button className="btn-pri small-btn" type="button" onClick={save}>Kaydet</button><button className="btn-sec" type="button" onClick={() => setConfirm(false)}>Vazgeç</button></span>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      <div className="cols">
+        <section className="card" aria-label="Unvanlar" style={{ flex: '999 1 620px', minWidth: 0, overflow: 'hidden' }}>
+          <div className="list-head"><span>Unvan</span><span>Aylık maliyet (kişi başı)</span></div>
+          {rows.map(({ t, v, lvl, pal, w, ratio }) => {
+            const base = draft ? costOf(latest, t.id) : costOf(prev, t.id);
+            const isChanged = !!draft && v !== base;
+            return (
+              <div key={t.id} className="lvl">
+                <span className="h lvl-badge" aria-hidden="true" style={{ background: pal[0], color: pal[1] }}>{lvl}</span>
+                <div className="lvl-main">
+                  <span className="lvl-name"><span className="h">{t.name}</span>{!t.predefined && <span className="tag gold">Sonradan eklendi</span>}</span>
+                  <div className="meter"><div style={{ width: w + '%', background: pal[2] }} /></div>
+                </div>
+                <div className="lvl-cost">
+                  <label className="money" style={{ borderColor: isChanged ? 'var(--gold)' : undefined, background: isChanged ? '#FFFBEB' : draft ? '#fff' : 'var(--ground)' }}>
+                    <span className="sr">{t.name} aylık maliyeti</span>
+                    <input className="num" inputMode="numeric" readOnly={!draft} value={draft ? draft[t.id] ?? '' : num(v)}
+                      onChange={(e) => setDraft({ ...draft!, [t.id]: e.target.value })}
+                      onBlur={(e) => { const n = parseTr(e.target.value); if (!isNaN(n)) setDraft({ ...draft!, [t.id]: num(n) }); }} />
+                    <span>₺</span>
+                  </label>
+                  <span className="muted small num">{t.name === 'Araştırmacı' ? 'Başlangıç seviyesi' : 'Araştırmacının ' + ratio.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' katı'}</span>
+                  {base !== undefined && base !== v && v > 0 && (
+                    <span className="small num" style={{ color: isChanged ? 'var(--gold-ink)' : 'var(--muted)' }}>
+                      {(draft ? 'Son kayıt: ' : dateTr(prev!.effectiveFrom, true) + ': ') + num(base) + ' ₺ · ' + (v > base ? '+' : '') + pct(Math.round(((v - base) / base) * 1000) / 10)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          {canEdit && !draft && <AddTitle onAdded={async (m) => { await load(); setMsg(m); }} onError={setError} />}
+          <p className="list-foot muted small">Unvanlar aylık maliyete göre sıralanır. Yeni unvan tüm projelerde seçilebilir hale gelir; tutarı son kayıtlı tabloya eklenir.</p>
+        </section>
+
+        <aside className="side">
+          <Rates rates={cat.rates} canEdit={canEdit} onSaved={async (m) => { await load(); setMsg(m); }} onError={setError} />
+          <section className="card pad stack">
+            <h2 className="h side-title">Bu değişiklik neyi etkiler?</h2>
+            <p className="muted">Yeni bir tablo kaydedildiğinde taslak Rev'lerde uyarı çıkar; teklif ekibi yeni tutarları kullanıp kullanmamaya karar verir. Taslak Rev'lere etkisi, Rev ekranları eklendiğinde burada listelenecek.</p>
+            <p className="muted small">Gönderilmiş Rev'ler ve kabul edilen projeler etkilenmez; o tutarlar dondurulmuştur.</p>
+          </section>
+          <Units units={cat.units} canEdit={canEdit} onAdded={async (m) => { await load(); setMsg(m); }} onError={setError} />
+          <section className="card pad stack">
+            <h2 className="h side-title">Aylık maliyete neler dahil?</h2>
+            <ul className="checks"><li>Brüt maaş</li><li>İşveren SGK ve işsizlik sigortası payı</li><li>Yemek, ulaşım gibi yan ödemeler</li></ul>
+            <p className="muted small">Kısacası: bir kişinin kuruma bir aylık toplam maliyeti.</p>
+          </section>
+        </aside>
+      </div>
+    </main>
+  );
+}
+
+function AddTitle({ onAdded, onError }: { onAdded: (msg: string) => void; onError: (e: string) => void }) {
+  const [name, setName] = useState('');
+  const [cost, setCost] = useState('');
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    try {
+      await api('/api/catalog/titles', { method: 'POST', body: JSON.stringify({ name, monthlyCost: parseTr(cost) }) });
+      setName(''); setCost('');
+      onAdded(name.trim() + ' unvanı eklendi.');
+    } catch (err) { onError(err instanceof ApiError ? err.message : 'Eklenemedi.'); }
+  }
+  return (
+    <form className="add-row" onSubmit={submit} aria-label="Yeni unvan ekle">
+      <label className="field grow">Yeni unvan adı<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Proje Asistanı" /></label>
+      <label className="field" style={{ width: 200 }}>Aylık maliyet<input className="num" inputMode="numeric" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" style={{ textAlign: 'right' }} /></label>
+      <button className="btn-pri small-btn" type="submit" disabled={!name.trim() || !(parseTr(cost) > 0)}>Unvan ekle</button>
+    </form>
+  );
+}
+
+function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: boolean; onSaved: (m: string) => void; onError: (e: string) => void }) {
+  const fmt = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 4 });
+  const [f, setF] = useState({ raise: fmt(rates.salaryRaisePercent), infl: fmt(rates.priceIncreasePercent), kp: fmt(rates.kurumPayiPercent), tol: fmt(rates.tolerancePercent), usd: rates.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }), date: rates.usdRateDate.slice(0, 10) });
+  const dirty = parseTr(f.raise) !== rates.salaryRaisePercent || parseTr(f.infl) !== rates.priceIncreasePercent || parseTr(f.kp) !== rates.kurumPayiPercent || parseTr(f.tol) !== rates.tolerancePercent || parseTr(f.usd) !== rates.usdRate || f.date !== rates.usdRateDate.slice(0, 10);
+  async function save() {
+    try {
+      await api('/api/catalog/rates', { method: 'PUT', body: JSON.stringify({ salaryRaisePercent: parseTr(f.raise), priceIncreasePercent: parseTr(f.infl), kurumPayiPercent: parseTr(f.kp), tolerancePercent: parseTr(f.tol), usdRate: parseTr(f.usd), usdRateDate: f.date }) });
+      onSaved('Varsayılan oranlar kaydedildi. Yeni açılan Rev\'ler bu değerlerle başlar.');
+    } catch (err) { onError(err instanceof ApiError ? err.message : 'Kaydedilemedi.'); }
+  }
+  const field = (k: keyof typeof f, label: string, hint: string, unit: string) => (
+    <div className="rate">
+      <label htmlFor={'r-' + k}><b>{label}</b><span className="muted small">{hint}</span></label>
+      <span className="money small-money">{unit === '%' && <span>%</span>}<input id={'r-' + k} className="num" inputMode="decimal" readOnly={!canEdit} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />{unit === '₺' && <span>₺</span>}</span>
+    </div>
+  );
+  return (
+    <section className="card pad stack" aria-labelledby="rt-h">
+      <h2 id="rt-h" className="h side-title">Varsayılan oranlar</h2>
+      <p className="muted small">Yeni açılan Rev'ler bu oranlarla başlar. Bir Rev'in kendi oranları o Rev'in "Varsayımlar ve dönemler" sekmesinden değiştirilir; Rev gönderilince dondurulur.</p>
+      {field('raise', 'Maaş güncellemesi', 'Her Ocak ve Temmuz, tüm unvanlara', '%')}
+      {field('infl', 'Fiyat artışı (yıllık)', 'Diğer giderler, alım ayına kadar', '%')}
+      {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir', '%')}
+      {field('tol', 'Tolerans', 'Öngörülemeyen giderler için', '%')}
+      {field('usd', 'Döviz kuru (1 USD)', 'Kapalı ağ: kuru siz girersiniz', '₺')}
+      <label className="field">Kur tarihi<input type="date" readOnly={!canEdit} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+      {canEdit && <button className="btn-pri small-btn" type="button" disabled={!dirty} onClick={save}>Oranları kaydet</button>}
+    </section>
+  );
+}
+
+function Units({ units, canEdit, onAdded, onError }: { units: Unit[]; canEdit: boolean; onAdded: (m: string) => void; onError: (e: string) => void }) {
+  const [name, setName] = useState('');
+  const [open, setOpen] = useState(false);
+  async function add() {
+    try {
+      await api('/api/catalog/units', { method: 'POST', body: JSON.stringify({ name }) });
+      onAdded(name.trim() + ' birimi eklendi.');
+      setName(''); setOpen(false);
+    } catch (err) { onError(err instanceof ApiError ? err.message : 'Eklenemedi.'); }
+  }
+  return (
+    <section className="card pad stack" aria-labelledby="un-h">
+      <h2 id="un-h" className="h side-title">Birimler</h2>
+      <p className="muted small">Projelerde seçilebilen birimler.</p>
+      <div className="chips">{units.map((u) => <span key={u.id} className="chip">{u.name}</span>)}</div>
+      {canEdit && !open && <button className="btn-ghost" type="button" onClick={() => setOpen(true)}>+ Birim ekle</button>}
+      {canEdit && open && (
+        <div className="row">
+          <label className="field grow">Birim adı<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Sistem Mühendisliği" /></label>
+          <button className="btn-pri small-btn" type="button" disabled={!name.trim()} onClick={add}>Ekle</button>
+          <button className="btn-sec" type="button" onClick={() => setOpen(false)}>Vazgeç</button>
+        </div>
+      )}
+    </section>
+  );
+}

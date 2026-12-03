@@ -5,6 +5,7 @@ import { initials, roleLabel, useAuth } from './auth/AuthContext';
 import { LoginPage } from './pages/LoginPage';
 import { api } from './api';
 import { UsersPage } from './pages/admin/UsersPage';
+import { TitleCostsPage } from './pages/TitleCostsPage';
 
 export function App() {
   const { me, loading, logout } = useAuth();
@@ -34,7 +35,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Placeholder title={lead ? 'Ekibin projeleri' : 'Projelerim'} />} />
         <Route path="/ekip" element={<Placeholder title="Ekip görünümü" />} />
-        <Route path="/unvanlar" element={<Placeholder title="Unvanlar ve Maliyetler" />} />
+        <Route path="/unvanlar" element={<TitleCostsPage />} />
         {me.roles.includes('Admin') && <Route path="/yonetim/kullanicilar" element={<UsersPage />} />}
         <Route path="*" element={<Placeholder title="Sayfa bulunamadı" />} />
       </Routes>

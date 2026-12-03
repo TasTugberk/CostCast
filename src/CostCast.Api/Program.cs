@@ -1,5 +1,6 @@
 using CostCast.Api.Admin;
 using CostCast.Api.Auth;
+using CostCast.Api.Catalog;
 using CostCast.Infrastructure;
 using CostCast.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -36,6 +37,7 @@ app.MapGet("/api/health", async (CostCastDbContext db) =>
 }).AllowAnonymous();
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
+app.MapCatalogEndpoints();
 
 // React routes fall back to index.html (public; the app shows the login page when /api/auth/me says 401).
 app.MapFallbackToFile("index.html").AllowAnonymous();
