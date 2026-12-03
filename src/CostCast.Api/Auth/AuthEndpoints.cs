@@ -41,7 +41,7 @@ public static class AuthEndpoints
             var account = http.User.Identity?.Name;
             if (string.IsNullOrEmpty(account)) return Results.Unauthorized();
             var result = await signIn.ResolveAsync(new DirectoryUser(account, account, null), ct);
-            return await Finish(http, result);
+            return await Finish(http, result, "Windows", account);
         }).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AuthSetup.WindowsScheme });
 
         // Sign in with the directory username and password.
@@ -54,14 +54,16 @@ public static class AuthEndpoints
             catch (DirectoryUnavailableException) { return Problem(503, "Kurum dizinine şu an ulaşılamıyor. Biraz sonra tekrar deneyin ya da sistem yöneticinize başvurun."); }
             if (who is null)
             {
-                lf.CreateLogger("Auth").LogWarning("Failed sign-in for {User}", AccountNames.SamAccountName(req.UserName));
+                lf.CreateLogger("Auth").LogWarning("Failed sign-in (password): {Account}", AccountNames.SamAccountName(req.UserName));
                 return Problem(401, "Kullanıcı adı ya da parola hatalı. Art arda hatalı denemelerde hesabınız kurum kuralına göre kilitlenebilir.");
             }
-            return await Finish(http, await signIn.ResolveAsync(who, ct));
+            return await Finish(http, await signIn.ResolveAsync(who, ct), "password", who.Account);
         }).AllowAnonymous();
 
         g.MapPost("/logout", async (HttpContext http) =>
         {
+            if (http.User.Identity?.IsAuthenticated == true)
+                http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Auth").LogInformation("Signed out: {Account}", http.User.FindFirst("account")?.Value ?? http.User.Identity.Name);
             await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Results.NoContent();
         }).AllowAnonymous();
@@ -78,6 +80,7 @@ public static class AuthEndpoints
                 if (dev is null) return Results.NotFound();
                 var result = await signIn.ResolveAsync(new DirectoryUser(AccountNames.Qualified(o.Value.Domain, dev.Account), dev.DisplayName, dev.Email), ct);
                 if (result.Outcome != SignInOutcome.Ok) return Results.Problem(detail: result.Outcome.ToString(), statusCode: 403);
+                http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Auth").LogInformation("Signed in (development link): {Account}", result.User!.Account);
                 await AuthSetup.SignInAsync(http, result.User!);
                 return Results.Redirect(to is { Length: > 0 } && to.StartsWith('/') && !to.StartsWith("//") ? to : "/");
             }).AllowAnonymous();
@@ -88,15 +91,19 @@ public static class AuthEndpoints
             .AllowAnonymous();
     }
 
-    private static async Task<IResult> Finish(HttpContext http, SignInResult result)
+    private static async Task<IResult> Finish(HttpContext http, SignInResult result, string method, string account)
     {
+        var log = http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Auth");
         switch (result.Outcome)
         {
             case SignInOutcome.NotRegistered:
+                log.LogWarning("Sign-in refused ({Method}): {Account} is not registered in CostCast", method, account);
                 return Problem(403, "Hesabınız CostCast'te tanımlı değil. Sistem yöneticinize başvurun.");
             case SignInOutcome.Disabled:
+                log.LogWarning("Sign-in refused ({Method}): {Account} is disabled", method, account);
                 return Problem(403, "Hesabınız kapatılmış. Sistem yöneticinize başvurun.");
             default:
+                log.LogInformation("Signed in ({Method}): {Account}", method, result.User!.Account);
                 await AuthSetup.SignInAsync(http, result.User!);
                 return Results.Ok(Me(AuthSetup.ToPrincipal(result.User!)));
         }

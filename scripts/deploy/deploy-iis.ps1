@@ -13,6 +13,7 @@
   Folders (under -Root, default C:\CostCast):
     app\       the site; appsettings.Production.json in here is never overwritten
     keys\      sign-in cookie keys (kept across deploys so nobody is signed out)
+    logs\      daily log files (costcast-YYYYMMDD.log, last 30 days)
     backups\   previous versions (the newest -KeepBackups are kept)
 
   -Rollback puts the newest backup back. Database migrations are not undone, so roll back only to a version
@@ -46,6 +47,7 @@ if (-not $Package) { $Package = $PSScriptRoot }
 $settingsName = 'appsettings.Production.json'
 $app = Join-Path $Root 'app'
 $keys = Join-Path $Root 'keys'
+$logs = Join-Path $Root 'logs'
 $backups = Join-Path $Root 'backups'
 $settings = Join-Path $app $settingsName
 $offline = Join-Path $app 'app_offline.htm'
@@ -154,11 +156,11 @@ Write-Host "Package version: $version"
 
 # ---- Folders and the server settings file ---------------------------------------------------------------------
 
-foreach ($d in $app, $keys, $backups) { New-Item -ItemType Directory -Force $d | Out-Null }
+foreach ($d in $app, $keys, $logs, $backups) { New-Item -ItemType Directory -Force $d | Out-Null }
 
 if (-not (Test-Path $settings)) {
     $json = Get-Content (Join-Path $Package 'appsettings.Production.template.json') -Raw -Encoding UTF8
-    $json = $json.Replace('__KEYS_PATH__', $keys.Replace('\', '\\'))
+    $json = $json.Replace('__KEYS_PATH__', $keys.Replace('\', '\\')).Replace('__LOGS_PATH__', $logs.Replace('\', '\\'))
     [IO.File]::WriteAllText($settings, $json, (New-Object Text.UTF8Encoding $false))
     Protect-Path $settings
     Protect-Path $backups -Folder
@@ -212,6 +214,7 @@ $identity = "IIS AppPool\$AppPool"
 icacls $app /grant "${identity}:(OI)(CI)RX" /Q | Out-Null
 Protect-Path $settings -PoolRights 'R'
 Protect-Path $keys -PoolRights 'M' -Folder
+Protect-Path $logs -PoolRights 'M' -Folder
 Protect-Path $backups -Folder
 
 # ---- Deploy ---------------------------------------------------------------------------------------------------
