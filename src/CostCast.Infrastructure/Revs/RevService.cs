@@ -503,7 +503,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             OfferAmount = content.Total, UploadedAt = clock.GetUtcNow(), UploadedById = actor.Id
         };
         rev.Documents.Add(doc);
-        Audit(actor, "rev.offer-letter", rev, content.Number + " · " + content.Total);
+        Audit(actor, "rev.offer-letter", rev, content.Number + " · " + Domain.Formatting.Tr.Tl(content.Total));
         Touch(rev);
         await Save(ct);
         return doc.Id;
@@ -637,5 +637,5 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
     }
 
     private void Audit(Actor actor, string action, Rev rev, string details) =>
-        db.AuditEntries.Add(new AuditEntry { At = clock.GetUtcNow(), UserId = actor.Id, Action = action, Entity = "Rev", EntityId = rev.Id == 0 ? null : rev.Id, Details = details });
+        db.AuditEntries.Add(new AuditEntry { At = clock.GetUtcNow(), UserId = actor.Id, Action = action, Entity = "Rev", EntityId = rev.Id == 0 ? null : rev.Id, Details = details, ProjectId = rev.ProjectId == 0 ? null : rev.ProjectId, RevNumber = rev.Number });
 }

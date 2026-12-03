@@ -224,5 +224,5 @@ public sealed class ProjectService(CostCastDbContext db, RevCalculator calc, Tim
     }
 
     private void Audit(Actor actor, string action, Project p, string details) =>
-        db.AuditEntries.Add(new AuditEntry { At = clock.GetUtcNow(), UserId = actor.Id, Action = action, Entity = "Project", EntityId = p.Id == 0 ? null : p.Id, Details = details });
+        db.AuditEntries.Add(new AuditEntry { At = clock.GetUtcNow(), UserId = actor.Id, Action = action, Entity = "Project", EntityId = p.Id == 0 ? null : p.Id, Details = details, Project = p });
 }

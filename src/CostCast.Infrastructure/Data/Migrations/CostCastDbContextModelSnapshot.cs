@@ -95,12 +95,20 @@ namespace CostCast.Infrastructure.Data.Migrations
                     b.Property<int?>("EntityId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RevNumber")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("UserId")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
                     b.HasIndex("At");
+
+                    b.HasIndex("ProjectId", "At");
 
                     b.ToTable("AuditEntries", (string)null);
                 });
@@ -873,6 +881,16 @@ namespace CostCast.Infrastructure.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("CostCast.Domain.Model.AuditEntry", b =>
+                {
+                    b.HasOne("CostCast.Domain.Model.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("CostCast.Domain.Model.ContractChange", b =>

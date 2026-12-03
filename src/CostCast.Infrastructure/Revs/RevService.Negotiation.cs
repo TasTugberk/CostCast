@@ -161,9 +161,11 @@ public sealed partial class RevService
         if (ctx.IsEmpty(changes)) throw new RevException($"Senaryo Rev.{rev.Number} ile aynı; uygulanacak bir değişiklik yok.");
         var before = Math.Round(ctx.Calculate(ScenarioChanges.None).Cost.Offer);
         var (lines, cost) = ctx.Calculate(changes);
+        // Describe before the lines change: afterwards the Rev already equals the scenario ("ile aynı").
+        var description = ctx.Describe(changes, rev.Number);
         ApplyLines(rev, lines);
         Touch(rev);
-        Audit(actor, "rev.scenario", rev, $"Rev.{rev.Number}: {ctx.Describe(changes, rev.Number)} · {Tr.Tl(before)} → {Tr.Tl(cost.Offer)}");
+        Audit(actor, "rev.scenario", rev, $"Rev.{rev.Number}: {description} · {Tr.Tl(before)} → {Tr.Tl(cost.Offer)}");
         await Save(ct);
     }
 

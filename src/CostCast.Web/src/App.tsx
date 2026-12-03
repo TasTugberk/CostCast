@@ -7,6 +7,8 @@ import { api } from './api';
 import { UsersPage } from './pages/admin/UsersPage';
 import { TitleCostsPage } from './pages/TitleCostsPage';
 import { AccountPage } from './pages/AccountPage';
+import { AuditPage } from './pages/AuditPage';
+import { ReportsPage } from './pages/ReportsPage';
 import { ProjectsPage } from './projects/ProjectsPage';
 import { TeamPage } from './projects/TeamPage';
 import { NewProjectPage } from './projects/NewProjectPage';
@@ -35,9 +37,11 @@ export function App() {
       <header className="topbar">
         <NavLink to="/" className="brand"><Logo /><span className="h">CostCast</span></NavLink>
         <nav aria-label="Ana menü" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-          <NavLink to="/" className={({ isActive }) => nav({ isActive: isActive && !location.pathname.startsWith('/unvanlar') && !location.pathname.startsWith('/ekip') && !location.pathname.startsWith('/yonetim') })}>Projeler</NavLink>
+          <NavLink to="/" className={({ isActive }) => nav({ isActive: isActive && !location.pathname.startsWith('/unvanlar') && !location.pathname.startsWith('/ekip') && !location.pathname.startsWith('/yonetim') && !location.pathname.startsWith('/raporlar') && !location.pathname.startsWith('/degisiklik-kaydi') && !location.pathname.startsWith('/hesabim') })}>Projeler</NavLink>
           {lead && <NavLink to="/ekip" className={nav}>Ekip</NavLink>}
+          <NavLink to="/raporlar" className={nav}>Raporlar</NavLink>
           <NavLink to="/unvanlar" className={nav}>Unvanlar ve Maliyetler</NavLink>
+          {lead && <NavLink to="/degisiklik-kaydi" className={nav}>Değişiklik kaydı</NavLink>}
           {me.roles.includes('Admin') && <NavLink to="/yonetim/kullanicilar" className={nav}>Kullanıcılar</NavLink>}
         </nav>
         <NavLink to="/hesabim" className="me" title="Hesabım">
@@ -62,6 +66,8 @@ export function App() {
         {lead && <Route path="/ekip" element={<TeamPage />} />}
         <Route path="/unvanlar" element={<TitleCostsPage />} />
         <Route path="/hesabim" element={<AccountPage />} />
+        <Route path="/raporlar" element={<ReportsPage />} />
+        <Route path="/degisiklik-kaydi" element={<AuditPage />} />
         {me.roles.includes('Admin') && <Route path="/yonetim/kullanicilar" element={<UsersPage />} />}
         <Route path="*" element={<Placeholder title="Sayfa bulunamadı" />} />
       </Routes>

@@ -309,4 +309,8 @@ public class AuditEntry
     public string? Entity { get; set; }
     public int? EntityId { get; set; }
     public string? Details { get; set; }
+    /// <summary>Project the action belongs to (filled in on save, also for a project created in the same action).</summary>
+    public int? ProjectId { get; set; }
+    public Project? Project { get; set; }
+    public int? RevNumber { get; set; }
 }

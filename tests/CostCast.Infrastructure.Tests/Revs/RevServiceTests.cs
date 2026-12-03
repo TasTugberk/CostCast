@@ -201,6 +201,8 @@ public class RevServiceTests
         Assert.Equal(20, applied.Assumptions.DurationMonths);
         Assert.Equal(1, applied.Personnel.Single(p => p.Id == yazilimArastirmaci).People);
         Assert.Equal(600_000m, applied.Others.Single(o => o.Id == hizmet).Price);
+        // The change log says what the scenario changed (it once said "Rev.0 ile aynı", described after applying).
+        Assert.StartsWith("Rev.0: 20 ay · Yazılım 5 → 4 kişi · hizmet alımı 600 bin · 36.879.866 ₺ → ", _db.AuditEntries.Single(a => a.Action == "rev.scenario").Details);
 
         await _revs.DeleteScenarioAsync(_kaya, _pid, 0, sid);
         Assert.Empty((await _revs.GetNegotiationAsync(_kaya, _pid, 0)).Scenarios);

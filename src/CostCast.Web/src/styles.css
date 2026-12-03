@@ -340,3 +340,27 @@ fieldset.plain { border: 0; margin: 0; padding: 0; min-width: 0; }
 a.me { text-decoration: none; border-radius: 8px; padding: 0 8px; }
 a.me:hover { background: #1e293b; }
 a.me:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Değişiklik kaydı and Raporlar */
+.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+.filters .field { min-width: 160px; }
+.filters .field.grow { flex: 1 1 260px; }
+.months { display: flex; align-items: flex-end; gap: 10px; height: 220px; overflow-x: auto; padding-bottom: 2px; }
+.month { flex: 1 0 44px; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.month-bars { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 4px; border-bottom: 1px solid var(--line); }
+.month-bars > span { width: 40%; max-width: 22px; min-height: 0; border-radius: 3px 3px 0 0; }
+.reason-bar { display: block; height: 8px; background: var(--ground); border-radius: 4px; overflow: hidden; }
+.reason-bar > span { display: block; height: 100%; background: #64748b; border-radius: 4px; }
+.table-toggle > summary { cursor: pointer; padding: 12px 22px; font-weight: 600; color: var(--navy); min-height: 44px; display: flex; align-items: center; border-top: 1px solid var(--line); }
+.table-toggle > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+/* Password-style fields with a Göster button: keep text clear of the button (beats .field input padding). */
+.field .pw input { padding-right: 84px; }
+
+/* Değişiklik kaydı on phones: each entry as a card instead of a wide table. */
+@media (max-width: 700px) {
+  .tbl.stacked { min-width: 0; }
+  .tbl.stacked thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .tbl.stacked tr { display: block; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .tbl.stacked td { display: block; padding: 2px 0; border: 0; max-width: none !important; white-space: normal !important; }
+  .tbl.stacked td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font-weight: 600; font-size: 13px; }
+}

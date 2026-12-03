@@ -108,7 +108,7 @@ export function AccountPage() {
               <form className="stack" onSubmit={save} style={{ gap: 12, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
                 <label className="field">{s.hasToken ? 'Yeni anahtar' : 'Anahtar'}
                   <span className="pw">
-                    <input type={show ? 'text' : 'password'} autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} placeholder="Azure DevOps'tan kopyaladığınız anahtar" />
+                    <input type={show ? 'text' : 'password'} autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} placeholder="Kopyaladığınız anahtar" />
                     <button className="lnk" type="button" onClick={() => setShow(!show)} aria-label={show ? 'Anahtarı gizle' : 'Anahtarı göster'}>{show ? 'Gizle' : 'Göster'}</button>
                   </span>
                 </label>

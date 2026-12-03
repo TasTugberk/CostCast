@@ -106,6 +106,7 @@ export function ProjectPage() {
             <h2 className="h side-title">Proje bilgileri</h2>
             <div className="kv"><span className="muted">Planlanan süre</span><span className="num">{period(p.plannedStart, p.durationMonths)}</span></div>
             <div className="stack" style={{ gap: 6 }}><span className="muted">Birimler</span><span className="chips">{p.units.map((u) => <span key={u.id} className="chip sm">{u.name}</span>)}</span></div>
+            <Link to={`/degisiklik-kaydi?proje=${p.id}`} className="strong-link" style={{ alignSelf: 'flex-start' }}>Bu projenin değişiklik kaydı</Link>
           </section>
         </aside>
       </div>
