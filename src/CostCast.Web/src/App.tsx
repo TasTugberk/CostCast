@@ -12,6 +12,8 @@ import { ProjectPage } from './projects/ProjectPage';
 import { RevLayout } from './revs/RevLayout';
 import { RevSummaryTab } from './revs/RevSummaryTab';
 import { NewRevPage } from './revs/NewRevPage';
+import { EstimateTab } from './revs/EstimateTab';
+import { AssumptionsTab } from './revs/AssumptionsTab';
 
 export function App() {
   const { me, loading, logout } = useAuth();
@@ -46,8 +48,8 @@ export function App() {
         <Route path="/projeler/:id/rev/yeni" element={<NewRevPage />} />
         <Route path="/projeler/:id/rev/:n" element={<RevLayout />}>
           <Route index element={<RevSummaryTab />} />
-          <Route path="maliyet" element={<Placeholder title="Maliyet hesabı" inner />} />
-          <Route path="varsayimlar" element={<Placeholder title="Varsayımlar ve dönemler" inner />} />
+          <Route path="maliyet" element={<EstimateTab />} />
+          <Route path="varsayimlar" element={<AssumptionsTab />} />
           <Route path="teklif" element={<Placeholder title="Teklif belgesi" inner />} />
         </Route>
         <Route path="/ekip" element={<Placeholder title="Ekip görünümü" />} />

@@ -27,6 +27,8 @@ public static class RevEndpoints
 
         g.MapGet("", (int pid, int n, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => Results.Ok(await s.GetAsync(Actor(me), pid, n, ct))));
+        g.MapPost("/cost/preview", (int pid, int n, SaveCostRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => Results.Ok(await s.PreviewCostAsync(Actor(me), pid, n, req, ct))));
         g.MapPut("/cost", (int pid, int n, SaveCostRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => { await s.SaveCostAsync(Actor(me), pid, n, req, ct); return Results.Ok(await s.GetAsync(Actor(me), pid, n, ct)); }));
         g.MapPut("/assumptions", (int pid, int n, SaveAssumptionsRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>

@@ -66,6 +66,27 @@ public sealed class RevService(CostCastDbContext db, IAzureDevOpsClient azure, T
 
     // ---------------------------------------------------------------- edit (draft only)
 
+    /// <summary>Calculates unsaved lines (live totals while editing). Nothing is stored.</summary>
+    public async Task<CostDto> PreviewCostAsync(Actor actor, int projectId, int number, SaveCostRequest req, CancellationToken ct = default)
+    {
+        var (_, rev) = await Load(actor, projectId, number, ct);
+        var tables = await Tables(ct);
+        var units = await db.Units.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name, ct);
+        var pinned = tables.FirstOrDefault(t => t.Id == rev.Assumptions.TitleCostTableId) ?? tables.Last();
+        var dur = rev.Assumptions.DurationMonths;
+        // Lines being typed may be incomplete; clamp them so the preview never fails.
+        rev.PersonnelLines = (req.Personnel ?? []).Select((l, i) => new PersonnelLine
+        {
+            Id = l.Id ?? -(i + 1), UnitId = l.UnitId, TitleId = l.TitleId, People = Math.Clamp(l.People, 0, 99),
+            StartMonth = Math.Clamp(l.StartMonth, 0, dur - 1), Months = Math.Max(0, l.Months), WorkRatioPercent = Math.Clamp(l.WorkRatioPercent, 0, 100), SortOrder = i
+        }).Where(l => pinned.Costs.ContainsKey(l.TitleId)).ToList();
+        rev.OtherCostLines = (req.Others ?? []).Select((o, i) => new OtherCostLine
+        {
+            Id = o.Id ?? -(i + 1), Name = o.Name ?? "", Price = Math.Max(0, o.Price), PurchaseMonth = Math.Clamp(o.PurchaseMonth, 0, dur - 1), SortOrder = i
+        }).ToList();
+        return ToDto(Calculate(rev, tables, pinned, units), rev);
+    }
+
     public async Task SaveCostAsync(Actor actor, int projectId, int number, SaveCostRequest req, CancellationToken ct = default)
     {
         var (project, rev) = await LoadForEdit(actor, projectId, number, req.Version, ct);
