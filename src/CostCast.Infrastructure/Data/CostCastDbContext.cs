@@ -148,6 +148,7 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
             e.Property(x => x.FileName).HasMaxLength(260);
             e.Property(x => x.ContentType).HasMaxLength(120);
             e.Property(x => x.Sha256).HasMaxLength(64);
+            e.Property(x => x.ComparisonNote).HasMaxLength(400);
             e.Property(x => x.OfferAmount).HasPrecision(18, 2);
             e.HasOne(x => x.Content).WithOne().HasForeignKey<DocumentContent>(c => c.DocumentId).OnDelete(DeleteBehavior.Cascade);
         });

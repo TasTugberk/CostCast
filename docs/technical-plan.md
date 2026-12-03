@@ -112,7 +112,21 @@ Features: list my Azure DevOps projects (pick when creating a project, or link l
 8. Teklif belgesi: settings, payment plan, generate .docx, "current / stale" status.
 9. Ekip view.
 
-**Phase 2**: automatic Word contract comparison, Rev karşılaştırması (done), Pazarlık (done), sensitivity on Varsayımlar.
+**Phase 2**: automatic Word contract comparison (done, first version), Rev karşılaştırması (done), Pazarlık (done), sensitivity on Varsayımlar (done).
+
+**Word contract comparison** (`ContractText`, `ContractComparer`):
+- When the client's .docx is uploaded to a Contract Rev, it is compared with the previous Rev's contract: ours, or the client's when ours is missing. The changed, added and removed articles are filled in automatically.
+- **Headings recognised:**
+  - "MADDE 5 – KAPSAM" and "Madde 5.3"
+  - "5.3 …" (sub-levels with 1–2 digits, so amounts like "1.500.000 TL" are not taken)
+  - Word's automatic decimal numbering, including "Madde %1"-style labels
+  - Plain "1." / "1)" only when the contract has no "Madde" headings
+- **Matching rules:**
+  - Tracked changes are read as accepted.
+  - Whitespace and quote/dash differences are ignored.
+  - A renumbered article with the same text is not a change.
+- **On re-upload:** hand-entered articles stay, and the cost assessment of an unchanged article is kept. When no articles are recognised, nothing is guessed and the PM enters them by hand.
+- **Still to do:** tune it with real sample contracts from the institution.
 
 **Pazarlık** (Rev tab):
 - The client's target amount is stored on the Rev and can be set after sending.
