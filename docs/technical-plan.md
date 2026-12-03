@@ -112,7 +112,14 @@ Features: list my Azure DevOps projects (pick when creating a project, or link l
 8. Teklif belgesi: settings, payment plan, generate .docx, "current / stale" status.
 9. Ekip view.
 
-**Phase 2**: automatic Word contract comparison, Rev karşılaştırması (done), Pazarlık (scenarios), sensitivity on Varsayımlar.
+**Phase 2**: automatic Word contract comparison, Rev karşılaştırması (done), Pazarlık (done), sensitivity on Varsayımlar.
+
+**Pazarlık** (Rev tab):
+- The client's target amount is stored on the Rev and can be set after sending.
+- A scenario stores only its changes, keyed by the Rev's line ids: project duration, head count per personnel line, price per other cost; 0 removes a line. Saving the cost keeps line ids, so saved scenarios stay valid.
+- A different duration keeps the same team: every start month, line length and purchase month scales in proportion.
+- Saved scenarios are recalculated against the Rev's current lines, title costs and assumptions each time.
+- A scenario can be applied to a draft Rev (lines, months and duration change; optimistic concurrency applies). Or a sent latest Rev can open the next Rev from it: the new Rev's copied lines get the changes, and a note records which scenario was used.
 
 Rev karşılaştırması explains the offer difference step by step, so the items always add up to it (`RevComparer`):
 1. Each changed personnel or other-cost line, priced with the earlier Rev's assumptions. Lines are matched through the copy chain, even across several Revs.

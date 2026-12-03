@@ -78,6 +78,7 @@ export function RevLayout() {
             <NavLink to={root} end className={tab}>Rev özeti</NavLink>
             <NavLink to={root + '/maliyet'} className={tab}>Maliyet hesabı</NavLink>
             <NavLink to={root + '/varsayimlar'} className={tab}>Varsayımlar ve dönemler</NavLink>
+            <NavLink to={root + '/pazarlik'} className={tab}>Pazarlık</NavLink>
             <NavLink to={root + '/teklif'} className={tab}>Teklif belgesi</NavLink>
           </nav>
         </div>
