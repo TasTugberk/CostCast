@@ -77,7 +77,11 @@ public static class ProjectEndpoints
         app.MapGet("/api/azure/projects", async (IAzureDevOpsClient az, CostCastDbContext db, CancellationToken ct) =>
         {
             var linked = (await db.Projects.Where(p => p.AzureDevOpsProject != null).Select(p => p.AzureDevOpsProject!).ToListAsync(ct)).ToHashSet();
-            return Results.Ok((await az.ListProjectsAsync(ct)).Select(p => new { p.Name, p.Description, p.LastUpdated, url = az.ProjectUrl(p.Name), linked = linked.Contains(p.Name) }));
+            IReadOnlyList<AzureProject> projects;
+            // The server being down must not break creating a CostCast project: the picker shows the message instead.
+            try { projects = await az.ListProjectsAsync(ct); }
+            catch (AzureDevOpsException ex) { return Results.Problem(detail: ex.Message, statusCode: 503); }
+            return Results.Ok(projects.Select(p => new { p.Name, p.Description, p.LastUpdated, url = az.ProjectUrl(p.Name), linked = linked.Contains(p.Name) }));
         });
     }
 

@@ -15,6 +15,7 @@ export function NewProjectPage() {
   const [units, setUnits] = useState<Unit[]>([]);
   const [pms, setPms] = useState<PersonRef[]>([]);
   const [azure, setAzure] = useState<AzureProject[]>([]);
+  const [azureError, setAzureError] = useState('');
   const [az, setAz] = useState('');
   const [name, setName] = useState('');
   const [client, setClient] = useState('');
@@ -31,7 +32,7 @@ export function NewProjectPage() {
   useEffect(() => {
     api<{ units: Unit[] }>('/api/catalog').then((c) => setUnits(c.units)).catch((e) => setError(e.message));
     api<PersonRef[]>('/api/people/project-managers').then(setPms).catch(() => {});
-    api<AzureProject[]>('/api/azure/projects').then(setAzure).catch(() => {});
+    api<AzureProject[]>('/api/azure/projects').then(setAzure).catch((e) => setAzureError(e.message));
   }, []);
 
   const dur = Number(months);
@@ -74,6 +75,7 @@ export function NewProjectPage() {
           <fieldset className="plain stack" style={{ gap: 10 }}>
             <legend className="lbl">Azure DevOps projesi</legend>
             <span className="muted small">Azure DevOps'ta üyesi olduğunuz projeler. Birini seçerseniz toplantı notları o projeye görev olarak yayımlanır. İsterseniz bağlamadan başlayıp sonra bağlayabilirsiniz.</span>
+            {azureError && <span className="alert-warn small">{azureError} Projeyi şimdi bağlamadan oluşturup sonra bağlayabilirsiniz.</span>}
             {azure.map((p) => (
               <label key={p.name} className={'opt' + (az === p.name ? ' on' : '')}>
                 <input type="radio" name="az" checked={az === p.name} onChange={() => pickAzure(p)} />

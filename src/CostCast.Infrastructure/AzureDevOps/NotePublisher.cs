@@ -38,7 +38,7 @@ public sealed class NotePublisher(CostCastDbContext db, IAzureDevOpsClient azure
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 log.LogWarning(ex, "Publishing note {NoteId} to Azure DevOps failed", x.Note.Id);
-                x.Note.PublishError = "Azure DevOps'a ulaşılamadı; tekrar denenecek.";
+                x.Note.PublishError = (ex is AzureDevOpsException a ? a.Message : "Azure DevOps'a ulaşılamadı.") + " Tekrar denenecek.";
             }
         }
         await db.SaveChangesAsync(ct);

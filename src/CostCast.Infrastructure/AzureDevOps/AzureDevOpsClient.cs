@@ -10,6 +10,11 @@ public sealed class AzureDevOpsOptions
     public string BaseUrl { get; set; } = "https://azuredevops.kurum.local/KurumKoleksiyonu";
     public string ApiVersion { get; set; } = "7.1";
     public string WorkItemType { get; set; } = "Task";
+    /// <summary>"Windows": the app pool's Windows account. "Pat": a personal access token of a CostCast service user.</summary>
+    public string Auth { get; set; } = "Windows";
+    /// <summary>Only for Auth = "Pat". Keep it out of the repo: set it on the server (appsettings.Production.json or AzureDevOps__PersonalAccessToken).</summary>
+    public string? PersonalAccessToken { get; set; }
+    public int TimeoutSeconds { get; set; } = 20;
 }
 
 public sealed record AzureProject(string Name, string? Description, DateTimeOffset? LastUpdated);

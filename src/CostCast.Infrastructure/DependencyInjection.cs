@@ -38,7 +38,10 @@ public static class DependencyInjection
 
         // Azure DevOps Server: the fake client is used until the integration is switched on (AzureDevOps:Enabled).
         services.Configure<AzureDevOpsOptions>(config.GetSection(AzureDevOpsOptions.Section));
-        services.AddSingleton<IAzureDevOpsClient, FakeAzureDevOpsClient>();
+        if (config.GetSection(AzureDevOpsOptions.Section).GetValue<bool>("Enabled"))
+            services.AddSingleton<IAzureDevOpsClient, HttpAzureDevOpsClient>();
+        else
+            services.AddSingleton<IAzureDevOpsClient, FakeAzureDevOpsClient>();
         return services;
     }
 }

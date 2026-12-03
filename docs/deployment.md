@@ -57,7 +57,7 @@ script again.
 |---|---|
 | `ConnectionStrings:CostCast` | The PostgreSQL connection |
 | `Directory` | Domain, LDAP server, base DN, and the first administrator account(s) as `DOMAIN\user`. These people become admins on their first sign-in and give everyone else their roles. |
-| `AzureDevOps` | Leave `Enabled: false` until the integration is built |
+| `AzureDevOps` | Leave `Enabled: false` until IT is ready. To connect, see "Connecting Azure DevOps Server" below. |
 
 **This file is the only place to change server settings.** Deploys never overwrite it, and every value in it
 overrides the defaults in `appsettings.json`.
@@ -90,6 +90,26 @@ pg_dump -Fc -f costcast-<date>.dump costcast
 
 This puts the newest backup back. **Database migrations are not undone.** If the failed version changed the
 database, restore the database backup as well.
+
+## Connecting Azure DevOps Server
+
+CostCast lists Azure DevOps projects, so a CostCast project can be linked to one. It also turns meeting notes into work items. It signs in to Azure DevOps as itself, not as each user, so the project list shows what CostCast's account can see.
+
+In `appsettings.Production.json`, set `AzureDevOps:BaseUrl` to the collection address, for example `https://azuredevops.kurum.local/KurumKoleksiyonu`. Then choose how CostCast signs in.
+
+**Windows sign-in** (`"Auth": "Windows"`, recommended)
+
+The app pool's account signs in.
+- With the default `IIS AppPool\CostCast` identity, the server appears on the network as its computer account (`KURUM\SUNUCU$`). Add that account to the Azure DevOps projects, or run the app pool as a domain service account.
+- The account needs to see projects and create work items (Contributor).
+
+**Personal access token** (`"Auth": "Pat"`)
+
+Create a token for a CostCast service user, with the "Work Items: Read & write" and "Project and Team: Read" scopes. Put it in `PersonalAccessToken`, or better in the app pool environment variable `AzureDevOps__PersonalAccessToken`.
+
+Then set `"Enabled": true`, run `iisreset` (or recycle the app pool), and check the result:
+- **Project page:** "Azure DevOps projesi" lists the real projects. If the server can't be reached, it says why, and projects can still be created without a link.
+- **Meeting notes:** notes marked for publishing become work items within 15 seconds. A failure shows its reason on the note, and the note is retried.
 
 ## Folders on the server
 
