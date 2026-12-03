@@ -1,0 +1,240 @@
+using CostCast.Domain.Costing;
+using CostCast.Domain.Formatting;
+using CostCast.Domain.Model;
+using CostCast.Infrastructure.Projects;
+using Microsoft.EntityFrameworkCore;
+using DomainTable = CostCast.Domain.Costing.TitleCostTable;
+
+namespace CostCast.Infrastructure.Revs;
+
+public sealed record NegotiationLineDto(int Id, int UnitId, string Unit, string Title, int People, int StartMonth, int Months, decimal WorkRatioPercent);
+public sealed record NegotiationOtherDto(int Id, string Name, decimal Price, int PurchaseMonth);
+
+/// <param name="StaleLines">Lines the scenario changes that are no longer in the Rev (ignored when calculating).</param>
+public sealed record ScenarioDto(int Id, string Note, DateTimeOffset CreatedAt, string CreatedBy, ScenarioChanges Changes,
+    string Name, decimal Offer, decimal PersonMonths, int StaleLines);
+
+public sealed record NegotiationDto(
+    int RevNumber, RevStatus Status, uint Version, bool ProjectOpen, bool Editable, bool CanOpenNext,
+    decimal Offer, decimal PersonMonths, decimal UsdRate, decimal KurumPayiPercent, decimal TolerancePercent,
+    int DurationMonths, DateOnly ProjectStart, DateOnly PriceDate, decimal? TargetOffer,
+    List<NegotiationLineDto> Lines, List<NegotiationOtherDto> Others, List<ScenarioDto> Scenarios);
+
+public sealed record ScenarioUnitDto(int UnitId, string Unit, int People, int BasePeople, decimal PersonMonths, decimal Offer);
+/// <param name="First">First month the line works ("Oca 27"), null when the scenario removes it.</param>
+public sealed record ScenarioRowDto(int Id, int People, string? First, string? Last);
+public sealed record ScenarioOtherResultDto(int Id, decimal Offer, string? Month);
+
+public sealed record ScenarioResultDto(
+    string Name, int DurationMonths, decimal Offer, decimal Personnel, decimal Other, decimal KurumPayi, decimal Tolerance,
+    decimal PersonMonths, int People, List<ScenarioUnitDto> Units, List<ScenarioRowDto> Rows, List<ScenarioOtherResultDto> Others);
+
+public sealed record SaveScenarioRequest(string? Note, ScenarioChanges Changes);
+public sealed record ApplyScenarioRequest(uint Version, ScenarioChanges Changes);
+public sealed record TargetRequest(decimal? TargetOffer);
+
+public sealed partial class RevService
+{
+    // ---------------------------------------------------------------- Pazarlık (negotiation scenarios)
+
+    public async Task<NegotiationDto> GetNegotiationAsync(Actor actor, int projectId, int number, CancellationToken ct = default)
+    {
+        var (project, rev) = await Load(actor, projectId, number, ct);
+        var ctx = await ScenarioContext(rev, ct);
+        var scenarios = await db.Set<Scenario>().AsNoTracking().Where(s => s.RevId == rev.Id).OrderBy(s => s.CreatedAt).ToListAsync(ct);
+        var users = await db.Users.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
+        var latest = project.Revs.Max(r => r.Number);
+        var open = project.Status == ProjectStatus.Open;
+        var baseResult = ctx.Calculate(ScenarioChanges.None).Cost;
+
+        return new NegotiationDto(rev.Number, rev.Status, rev.Version, open, Editable(project, rev),
+            open && rev.Status == RevStatus.Sent && rev.Number == latest,
+            baseResult.Offer, baseResult.PersonMonths, rev.Assumptions.UsdRate, rev.Assumptions.KurumPayiPercent, rev.Assumptions.TolerancePercent,
+            rev.Assumptions.DurationMonths, rev.Assumptions.ProjectStart, rev.Assumptions.PriceDate, rev.TargetOffer,
+            ctx.Lines.Select(l => new NegotiationLineDto(l.Id, l.UnitId, ctx.Units.GetValueOrDefault(l.UnitId, "?"), ctx.Titles.GetValueOrDefault(l.TitleId, "?"),
+                l.People, l.StartMonth, l.Months, l.WorkRatioPercent)).ToList(),
+            ctx.Others.Select(o => new NegotiationOtherDto(o.Id, o.Name, o.Price, o.PurchaseMonth)).ToList(),
+            scenarios.Select(s =>
+            {
+                var r = ctx.Calculate(s.Changes).Cost;
+                return new ScenarioDto(s.Id, s.Note, s.CreatedAt, users.GetValueOrDefault(s.CreatedById, "?"), s.Changes,
+                    ctx.Describe(s.Changes, rev.Number), r.Offer, r.PersonMonths, ctx.StaleLines(s.Changes));
+            }).ToList());
+    }
+
+    /// <summary>Calculates a scenario without storing anything (live totals while the PM tries changes).</summary>
+    public async Task<ScenarioResultDto> PreviewScenarioAsync(Actor actor, int projectId, int number, ScenarioChanges changes, CancellationToken ct = default)
+    {
+        var (_, rev) = await Load(actor, projectId, number, ct);
+        var ctx = await ScenarioContext(rev, ct);
+        var (lines, cost) = ctx.Calculate(Valid(changes));
+        var factor = 1m + (rev.Assumptions.KurumPayiPercent + rev.Assumptions.TolerancePercent) / 100m;
+
+        // The engine only sees kept lines; map its results back to the Rev's lines.
+        var rowResults = new Dictionary<int, PersonnelRowResult>();
+        var k = 0;
+        foreach (var r in lines.Rows) if (r.Row is not null) rowResults[r.Id] = cost.Rows[k++];
+        var otherResults = new Dictionary<int, OtherCostResult>();
+        k = 0;
+        foreach (var o in lines.Others) if (o.Item is not null) otherResults[o.Id] = cost.Others[k++];
+
+        var units = ctx.Lines.GroupBy(l => l.UnitId).Select(g => new ScenarioUnitDto(g.Key, ctx.Units.GetValueOrDefault(g.Key, "?"),
+            g.Sum(l => rowResults.TryGetValue(l.Id, out var rr) ? rr.Row.People : 0), g.Sum(l => l.People),
+            g.Sum(l => rowResults.TryGetValue(l.Id, out var rr) ? rr.PersonMonths : 0),
+            g.Sum(l => rowResults.TryGetValue(l.Id, out var rr) ? rr.Cost : 0) * factor)).ToList();
+
+        return new ScenarioResultDto(ctx.Describe(changes, rev.Number), lines.DurationMonths, cost.Offer, cost.Personnel, cost.Other, cost.KurumPayi, cost.Tolerance,
+            cost.PersonMonths, cost.People, units,
+            ctx.Lines.Select(l => rowResults.TryGetValue(l.Id, out var r)
+                ? new ScenarioRowDto(l.Id, r.Row.People, r.FirstMonth?.ShortLabel, r.LastMonth?.ShortLabel)
+                : new ScenarioRowDto(l.Id, 0, null, null)).ToList(),
+            ctx.Others.Select(o => otherResults.TryGetValue(o.Id, out var r)
+                ? new ScenarioOtherResultDto(o.Id, r.Cost * factor, r.PurchaseMonth.ShortLabel)
+                : new ScenarioOtherResultDto(o.Id, 0, null)).ToList());
+    }
+
+    public async Task<int> SaveScenarioAsync(Actor actor, int projectId, int number, SaveScenarioRequest req, CancellationToken ct = default)
+    {
+        var (project, rev) = await Load(actor, projectId, number, ct);
+        if (project.Status != ProjectStatus.Open) throw new RevException("Proje sonuçlandırılmış.", 409);
+        var ctx = await ScenarioContext(rev, ct);
+        var changes = Valid(req.Changes);
+        ctx.Calculate(changes); // validates
+        if (ctx.IsEmpty(changes)) throw new RevException($"Senaryo Rev.{rev.Number} ile aynı; kaydetmek için bir şey değiştirin.");
+        var note = (req.Note ?? "").Trim();
+        if (note.Length > 500) throw new RevException("Not en fazla 500 karakter olabilir.");
+        var s = new Scenario { RevId = rev.Id, Note = note, Changes = ctx.Compact(changes), CreatedAt = clock.GetUtcNow(), CreatedById = actor.Id };
+        db.Add(s);
+        await db.SaveChangesAsync(ct);
+        return s.Id;
+    }
+
+    public async Task DeleteScenarioAsync(Actor actor, int projectId, int number, int scenarioId, CancellationToken ct = default)
+    {
+        var (project, rev) = await Load(actor, projectId, number, ct);
+        if (project.Status != ProjectStatus.Open) throw new RevException("Proje sonuçlandırılmış.", 409);
+        var s = await db.Set<Scenario>().FirstOrDefaultAsync(x => x.Id == scenarioId && x.RevId == rev.Id, ct) ?? throw new RevException("Senaryo bulunamadı.", 404);
+        db.Remove(s);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>The client's target. Like notes, it can be set after the Rev is sent (the client answers a sent offer).</summary>
+    public async Task SetTargetAsync(Actor actor, int projectId, int number, decimal? target, CancellationToken ct = default)
+    {
+        var (project, rev) = await Load(actor, projectId, number, ct, track: true);
+        if (project.Status != ProjectStatus.Open) throw new RevException("Proje sonuçlandırılmış.", 409);
+        if (target is <= 0) throw new RevException("Hedef tutar sıfırdan büyük olmalı.");
+        rev.TargetOffer = target is { } t ? Math.Round(t, 0, MidpointRounding.AwayFromZero) : null;
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Applies a scenario to a draft Rev: head counts, line months, prices and the project duration change.</summary>
+    public async Task ApplyScenarioAsync(Actor actor, int projectId, int number, ApplyScenarioRequest req, CancellationToken ct = default)
+    {
+        var (_, rev) = await LoadForEdit(actor, projectId, number, req.Version, ct);
+        var ctx = await ScenarioContext(rev, ct);
+        var changes = Valid(req.Changes);
+        if (ctx.IsEmpty(changes)) throw new RevException($"Senaryo Rev.{rev.Number} ile aynı; uygulanacak bir değişiklik yok.");
+        var before = Math.Round(ctx.Calculate(ScenarioChanges.None).Cost.Offer);
+        var (lines, cost) = ctx.Calculate(changes);
+        ApplyLines(rev, lines);
+        Touch(rev);
+        Audit(actor, "rev.scenario", rev, $"Rev.{rev.Number}: {ctx.Describe(changes, rev.Number)} · {Tr.Tl(before)} → {Tr.Tl(cost.Offer)}");
+        await Save(ct);
+    }
+
+    /// <summary>Writes scenario lines into a Rev (also used when opening the next Rev from a scenario).</summary>
+    private void ApplyLines(Rev rev, ScenarioLines lines, Func<PersonnelLine, int>? personnelKey = null, Func<OtherCostLine, int>? otherKey = null)
+    {
+        personnelKey ??= l => l.Id;
+        otherKey ??= o => o.Id;
+        var rows = lines.Rows.ToDictionary(r => r.Id);
+        var others = lines.Others.ToDictionary(o => o.Id);
+        foreach (var l in rev.PersonnelLines.ToList())
+        {
+            if (!rows.TryGetValue(personnelKey(l), out var r)) continue;
+            if (r.Row is null) { rev.PersonnelLines.Remove(l); if (l.Id != 0) db.Remove(l); continue; }
+            (l.People, l.StartMonth, l.Months) = (r.Row.People, r.Row.StartMonth, r.Row.Months);
+        }
+        foreach (var o in rev.OtherCostLines.ToList())
+        {
+            if (!others.TryGetValue(otherKey(o), out var x)) continue;
+            if (x.Item is null) { rev.OtherCostLines.Remove(o); if (o.Id != 0) db.Remove(o); continue; }
+            (o.Price, o.PurchaseMonth) = (x.Item.Price, x.Item.PurchaseMonth);
+        }
+        rev.Assumptions.DurationMonths = lines.DurationMonths;
+    }
+
+    private static ScenarioChanges Valid(ScenarioChanges? c) =>
+        c is null ? ScenarioChanges.None : new ScenarioChanges(c.DurationMonths, c.People ?? new Dictionary<int, int>(), c.Prices ?? new Dictionary<int, decimal>());
+
+    private async Task<ScenarioCalc> ScenarioContext(Rev rev, CancellationToken ct)
+    {
+        var tables = await Tables(ct);
+        var pinned = tables.FirstOrDefault(t => t.Id == rev.Assumptions.TitleCostTableId) ?? tables.Last();
+        var usable = tables.Where(t => t.EffectiveFrom <= pinned.EffectiveFrom)
+            .Select(t => new DomainTable(RevCalculator.ToMonth(t.EffectiveFrom), t.Costs)).ToList();
+        var units = await db.Units.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name, ct);
+        var titles = await db.Titles.AsNoTracking().ToDictionaryAsync(t => t.Id, t => t.Name, ct);
+        return new ScenarioCalc(RevCalculator.ToAssumptions(rev.Assumptions, usable),
+            rev.PersonnelLines.OrderBy(l => l.SortOrder).ToList(), rev.OtherCostLines.OrderBy(o => o.SortOrder).ToList(), units, titles);
+    }
+
+    /// <summary>A Rev's lines and assumptions, ready to calculate scenarios against.</summary>
+    private sealed class ScenarioCalc(CostAssumptions assumptions, List<PersonnelLine> lines, List<OtherCostLine> others, Dictionary<int, string> units, Dictionary<int, string> titles)
+    {
+        public List<PersonnelLine> Lines => lines;
+        public List<OtherCostLine> Others => others;
+        public Dictionary<int, string> Units => units;
+        public Dictionary<int, string> Titles => titles;
+
+        private List<(int, PersonnelRow)> Rows => lines.Select(l => (l.Id, new PersonnelRow(units.GetValueOrDefault(l.UnitId, "?"), l.TitleId, l.People, l.StartMonth, l.Months, l.WorkRatioPercent))).ToList();
+        private List<(int, OtherCost)> Items => others.Select(o => (o.Id, new OtherCost(o.Name, o.Price, o.PurchaseMonth))).ToList();
+
+        public (ScenarioLines Lines, CostResult Cost) Calculate(ScenarioChanges changes)
+        {
+            ScenarioLines l;
+            try { l = ScenarioBuilder.Apply(assumptions.DurationMonths, Rows, Items, changes); }
+            catch (ArgumentOutOfRangeException ex) { throw new RevException(ex.Message.Split(" (Parameter")[0]); }
+            return (l, CostEngine.Calculate(assumptions with { DurationMonths = l.DurationMonths }, l.KeptRows, l.KeptOthers));
+        }
+
+        public bool IsEmpty(ScenarioChanges c) => c.IsEmptyFor(assumptions.DurationMonths, Rows, Items);
+
+        /// <summary>Keeps only real changes, so a saved scenario says what it changes and nothing else.</summary>
+        public ScenarioChanges Compact(ScenarioChanges c) => new(
+            c.DurationMonths is { } d && d != assumptions.DurationMonths ? d : null,
+            c.People.Where(p => lines.Any(l => l.Id == p.Key && l.People != p.Value)).ToDictionary(),
+            c.Prices.Where(p => others.Any(o => o.Id == p.Key && o.Price != p.Value)).ToDictionary());
+
+        public int StaleLines(ScenarioChanges c) =>
+            c.People.Keys.Count(id => lines.All(l => l.Id != id)) + c.Prices.Keys.Count(id => others.All(o => o.Id != id));
+
+        /// <summary>A short name from the changes: "20 ay · Yazılım 5 → 4 kişi · hizmet alımı 600 bin".</summary>
+        public string Describe(ScenarioChanges c, int revNumber)
+        {
+            var tr = Tr.Culture;
+            var parts = new List<string>();
+            if (c.DurationMonths is { } d && d != assumptions.DurationMonths) parts.Add($"{d} ay");
+            foreach (var g in lines.GroupBy(l => l.UnitId))
+            {
+                var before = g.Sum(l => l.People);
+                var after = g.Sum(l => c.People.TryGetValue(l.Id, out var n) ? n : l.People);
+                var name = units.GetValueOrDefault(g.Key, "?");
+                if (after == 0) parts.Add($"{name} yok");
+                else if (after != before) parts.Add($"{name.Split(' ')[0]} {before} → {after} kişi");
+            }
+            foreach (var o in others)
+            {
+                if (!c.Prices.TryGetValue(o.Id, out var p) || p == o.Price) continue;
+                var name = o.Name.ToLower(tr);
+                parts.Add(p == 0 ? $"{name} yok"
+                    : p % 1000 == 0 ? $"{name} {(p / 1000).ToString("#,0", tr)} bin"
+                    : $"{name} {Tr.Tl(p)}");
+            }
+            if (parts.Count == 0) return $"Rev.{revNumber} ile aynı";
+            var text = string.Join(" · ", parts);
+            return char.ToUpper(text[0], tr) + text[1..];
+        }
+    }
+}

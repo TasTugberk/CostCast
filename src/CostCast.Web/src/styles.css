@@ -300,3 +300,37 @@ mark { background: #fef3c7; padding: 0 4px; border-radius: 4px; }
 .tbl tr.sum td { background: #fffbeb; font-weight: 600; }
 .up { color: var(--up); }
 .down { color: var(--down); }
+
+/* Pazarlık (design/Negotiate.dc.html) */
+.text-btn { background: none; border: 0; padding: 0 4px; min-height: 44px; font: 600 14px var(--font-body); color: var(--navy); cursor: pointer; text-decoration: underline; }
+.text-btn.del { color: #991b1b; }
+.text-btn:disabled { color: #94a3b8; cursor: not-allowed; text-decoration: none; }
+.range { width: 100%; accent-color: var(--navy); min-height: 28px; cursor: pointer; }
+.neg-figs { flex: 1 1 520px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.neg-figs > div { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 2px; }
+.neg-figs > div .h { font-size: 20px; font-weight: 600; }
+.neg-figs > div.blue { border-color: #bfdbfe; background: #eff6ff; }
+.neg-figs > div.blue .h { color: var(--navy); }
+fieldset.plain { border: 0; margin: 0; padding: 0; min-width: 0; }
+.neg-unit { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; background: #fff; }
+.neg-line { display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid #f1f5f9; }
+.stepper { display: inline-flex; align-items: center; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; background: #fff; flex: none; }
+.stepper button { width: 44px; height: 44px; border: 0; background: transparent; font: 700 18px var(--font-body); color: var(--navy); cursor: pointer; }
+.stepper button:hover { background: #eff6ff; }
+.stepper button:disabled { color: #cbd5e1; cursor: not-allowed; background: transparent; }
+.stepper button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.stepper > span { min-width: 30px; text-align: center; font-weight: 700; }
+.neg-other { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 52px; border-top: 1px solid #f1f5f9; padding: 6px 0; }
+.neg-panel { flex: 1 1 420px; position: sticky; top: 16px; align-self: flex-start; display: flex; flex-direction: column; gap: 14px; padding: 20px; background: var(--ground); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+@media (max-width: 900px) { .neg-panel { position: static; } }
+.neg-box { padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.neg-confirm { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; }
+.goal { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; font-weight: 700; }
+.goal.none { background: #f1f5f9; color: var(--muted); }
+.goal.met { background: #f0fdf4; color: var(--down); }
+.goal.short { background: #fff7ed; color: var(--up); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.neg-mini { display: none; }
+@media (max-width: 900px) {
+  .neg-mini { display: flex; position: sticky; bottom: 0; z-index: 10; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; margin: 0 -16px; background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -4px 12px rgba(15, 23, 42, .08); }
+}

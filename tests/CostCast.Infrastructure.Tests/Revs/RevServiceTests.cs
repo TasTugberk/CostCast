@@ -151,6 +151,84 @@ public class RevServiceTests
         Assert.Equal(404, (await Assert.ThrowsAsync<RevException>(() => _revs.CompareAsync(new Actor(999, UserRoles.ProjectManager), _pid, 0, 2))).Status);
     }
 
+    private static ScenarioChanges Changes(int? duration = null, Dictionary<int, int>? people = null, Dictionary<int, decimal>? prices = null) =>
+        new(duration, people ?? [], prices ?? []);
+
+    [Fact]
+    public async Task Scenarios_preview_save_survive_cost_saves_and_apply_to_a_draft()
+    {
+        await _revs.SaveCostAsync(_kaya, _pid, 0, DesignRev3((await Rev0()).Version));
+        var neg = await _revs.GetNegotiationAsync(_kaya, _pid, 0);
+        Assert.Equal(36_879_866, R(neg.Offer));
+        Assert.True(neg.Editable);
+        var yazilimArastirmaci = neg.Lines[2].Id;     // Yazılım · Araştırmacı, 2 people
+        var hizmet = neg.Others.Single(o => o.Name == "Hizmet alımı").Id;
+
+        var ch = Changes(20, new() { [yazilimArastirmaci] = 1 }, new() { [hizmet] = 600_000m });
+        var preview = await _revs.PreviewScenarioAsync(_kaya, _pid, 0, ch);
+        Assert.Equal("20 ay · Yazılım 5 → 4 kişi · hizmet alımı 600 bin", preview.Name);
+        Assert.True(preview.Offer < neg.Offer);
+        Assert.Equal(4, preview.Units.Single(u => u.Unit == "Yazılım Geliştirme").People);
+        Assert.Equal(5, preview.Units.Single(u => u.Unit == "Yazılım Geliştirme").BasePeople);
+        Assert.Equal(R(preview.Personnel + preview.Other + preview.KurumPayi + preview.Tolerance), R(preview.Offer));
+
+        await Assert.ThrowsAsync<RevException>(() => _revs.SaveScenarioAsync(_kaya, _pid, 0, new SaveScenarioRequest("aynı", Changes(24))));
+        var sid = await _revs.SaveScenarioAsync(_kaya, _pid, 0, new SaveScenarioRequest("Müşteri 10 Ara toplantısında sordu",
+            Changes(20, new() { [yazilimArastirmaci] = 1, [neg.Lines[0].Id] = 1 }, new() { [hizmet] = 600_000m })));
+
+        // Saving the cost again keeps line ids, so the scenario still points at the right lines.
+        var rev = await Rev0();
+        await _revs.SaveCostAsync(_kaya, _pid, 0, new SaveCostRequest(rev.Version, rev.Personnel, rev.Others));
+        Assert.Equal(rev.Personnel.Select(p => p.Id), (await Rev0()).Personnel.Select(p => p.Id));
+
+        neg = await _revs.GetNegotiationAsync(_kaya, _pid, 0);
+        var saved = Assert.Single(neg.Scenarios);
+        Assert.Equal(sid, saved.Id);
+        Assert.Equal(0, saved.StaleLines);
+        Assert.Equal(R(preview.Offer), R(saved.Offer));
+        Assert.Equal([yazilimArastirmaci], saved.Changes.People.Keys); // unchanged head counts are not stored
+        Assert.Equal("E. Kaya", saved.CreatedBy);
+
+        await _revs.SetTargetAsync(_kaya, _pid, 0, 34_000_000.4m);
+        Assert.Equal(34_000_000m, (await _revs.GetNegotiationAsync(_kaya, _pid, 0)).TargetOffer);
+        await Assert.ThrowsAsync<RevException>(() => _revs.SetTargetAsync(_kaya, _pid, 0, -1));
+        await Assert.ThrowsAsync<RevException>(() => _revs.PreviewScenarioAsync(_kaya, _pid, 0, Changes(0)));
+
+        neg = await _revs.GetNegotiationAsync(_kaya, _pid, 0);
+        await _revs.ApplyScenarioAsync(_kaya, _pid, 0, new ApplyScenarioRequest(neg.Version, saved.Changes));
+        var applied = await Rev0();
+        Assert.Equal(R(preview.Offer), R(applied.Cost.Offer));
+        Assert.Equal(20, applied.Assumptions.DurationMonths);
+        Assert.Equal(1, applied.Personnel.Single(p => p.Id == yazilimArastirmaci).People);
+        Assert.Equal(600_000m, applied.Others.Single(o => o.Id == hizmet).Price);
+
+        await _revs.DeleteScenarioAsync(_kaya, _pid, 0, sid);
+        Assert.Empty((await _revs.GetNegotiationAsync(_kaya, _pid, 0)).Scenarios);
+    }
+
+    [Fact]
+    public async Task A_sent_rev_keeps_its_cost_and_the_next_rev_can_start_from_a_scenario()
+    {
+        await MakeReadyToSend();
+        await _revs.SendAsync(_kaya, _pid, 0, new DateOnly(2026, 12, 3));
+        var neg = await _revs.GetNegotiationAsync(_kaya, _pid, 0);
+        Assert.False(neg.Editable);
+        Assert.True(neg.CanOpenNext);
+
+        var saha = neg.Lines[7].Id;
+        var sid = await _revs.SaveScenarioAsync(_kaya, _pid, 0, new SaveScenarioRequest("Madde 9.3 kabul edilmezse", Changes(people: new() { [saha] = 0 })));
+        var offer = (await _revs.GetNegotiationAsync(_kaya, _pid, 0)).Scenarios.Single().Offer;
+        Assert.Equal(409, (await Assert.ThrowsAsync<RevException>(() =>
+            _revs.ApplyScenarioAsync(_kaya, _pid, 0, new ApplyScenarioRequest(neg.Version, Changes(people: new() { [saha] = 0 }))))).Status);
+
+        await _revs.OpenNextAsync(_kaya, _pid, new NewRevRequest(RevKind.PriceOnly, "Saha testi istenmiyor", 0, true, null, sid));
+        var rev1 = await _revs.GetAsync(_kaya, _pid, 1);
+        Assert.Equal(7, rev1.Personnel.Count);
+        Assert.Equal(R(offer), R(rev1.Cost.Offer));
+        Assert.Contains(rev1.Notes, n => n.Text.StartsWith("Rev.0 pazarlık senaryosuyla açıldı: Test 3 → 2 kişi"));
+        Assert.Equal(36_879_866, R((await Rev0()).Cost.Offer)); // the sent Rev did not change
+    }
+
     [Fact]
     public async Task Compare_needs_two_revs()
     {

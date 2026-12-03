@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { dateTr, tl } from '../format';
 import { numSuffix, revWith, type ProjectDetail } from '../projects/types';
@@ -11,10 +11,15 @@ interface Catalog { tables: { id: number; effectiveFrom: string }[] }
 export function NewRevPage() {
   const { id } = useParams();
   const nav = useNavigate();
+  const [params] = useSearchParams();
+  // Opened from Pazarlık: start from a saved scenario of a sent Rev.
+  const scenarioId = Number(params.get('senaryo')) || null;
+  const scenarioBase = params.get('taban') !== null ? Number(params.get('taban')) : null;
+  const [scenario, setScenario] = useState<{ name: string; offer: number; note: string } | null>(null);
   const [p, setP] = useState<ProjectDetail | null>(null);
   const [baseRev, setBaseRev] = useState<RevDetail | null>(null);
   const [cat, setCat] = useState<Catalog | null>(null);
-  const [kind, setKind] = useState<'Contract' | 'PriceOnly'>('Contract');
+  const [kind, setKind] = useState<'Contract' | 'PriceOnly'>(scenarioId ? 'PriceOnly' : 'Contract');
   const [reason, setReason] = useState('');
   const [baseNo, setBaseNo] = useState<number | null>(null);
   const [useNew, setUseNew] = useState(true);
@@ -23,7 +28,11 @@ export function NewRevPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api<ProjectDetail>('/api/projects/' + id).then((x) => { setP(x); setBaseNo(x.revs.find((r) => r.status === 'Sent')?.number ?? null); }).catch((e) => setError(e.message));
+    api<ProjectDetail>('/api/projects/' + id).then((x) => { setP(x); setBaseNo(scenarioBase ?? x.revs.find((r) => r.status === 'Sent')?.number ?? null); }).catch((e) => setError(e.message));
+    if (scenarioId && scenarioBase !== null) {
+      api<{ scenarios: { id: number; name: string; offer: number; note: string }[] }>(`/api/projects/${id}/revs/${scenarioBase}/negotiation`)
+        .then((n) => setScenario(n.scenarios.find((s) => s.id === scenarioId) ?? null)).catch(() => {});
+    }
     api<Catalog>('/api/catalog').then(setCat).catch(() => {});
   }, [id]);
   useEffect(() => { if (baseNo !== null) api<RevDetail>(`/api/projects/${id}/revs/${baseNo}`).then(setBaseRev).catch(() => {}); }, [id, baseNo]);
@@ -34,6 +43,7 @@ export function NewRevPage() {
   const newest = cat?.tables[cat.tables.length - 1];
   const hasNewer = !!baseRev && !!newest && newest.id !== baseRev.assumptions.titleCostTableId;
   const from = baseNo !== null ? revWith(baseNo, 'abl') : '';
+  const withScenario = !!scenario && baseNo === scenarioBase;
 
   if (latest.status !== 'Sent') {
     return (
@@ -50,7 +60,7 @@ export function NewRevPage() {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const r = await api<{ number: number }>(`/api/projects/${p!.id}/revs`, { method: 'POST', body: JSON.stringify({ kind, reason: kind === 'PriceOnly' ? reason : null, baseNumber: baseNo, useCurrentTitleCosts: useNew, responseDue: due || null }) });
+      const r = await api<{ number: number }>(`/api/projects/${p!.id}/revs`, { method: 'POST', body: JSON.stringify({ kind, reason: kind === 'PriceOnly' ? reason : null, baseNumber: baseNo, useCurrentTitleCosts: useNew, responseDue: due || null, scenarioId: withScenario ? scenarioId : null }) });
       nav(`/projeler/${p!.id}/rev/${r.number}`);
     } catch (err) { setError(err instanceof ApiError ? err.message : 'Rev açılamadı.'); setBusy(false); }
   }
@@ -63,6 +73,13 @@ export function NewRevPage() {
         <p className="muted"><b className="ink">{p.name}</b> · son Rev: Rev.{latest.number}, gönderildi olarak işaretlendi.</p>
       </div>
       {error && <div role="alert" className="alert-error">{error}</div>}
+      {scenario && (
+        <div className={'banner ' + (withScenario ? 'blue' : 'gold')}>
+          {withScenario
+            ? <span>Rev.{next}, {revWith(scenarioBase!, 'gen')} pazarlık senaryosuyla başlayacak: <b>{scenario.name}</b> · {tl(scenario.offer)}{scenario.note ? ` (${scenario.note})` : ''}</span>
+            : <span>Pazarlık senaryosu Rev.{scenarioBase} için kaydedildi; başka bir Rev'den kopyalarsanız senaryo uygulanmaz.</span>}
+        </div>
+      )}
       <form className="cols" onSubmit={submit}>
         <section className="card pad stack" style={{ flex: '999 1 560px', gap: 20 }}>
           <fieldset className="plain stack" style={{ gap: 8 }}>
@@ -104,7 +121,7 @@ export function NewRevPage() {
             <h2 className="h side-title">Rev.{next} nasıl başlayacak?</h2>
             <dl className="facts">
               <dt>Gelen</dt><dd>{kind === 'Contract' ? `Müşterinin Rev.${next} sözleşmesi (.docx)` : reason.trim() ? `"${reason.trim()}"` : 'Yeni sözleşme yok; müşterinin isteği yazıyla kaydedilir.'}</dd>
-              <dt>Maliyet hesabı</dt><dd>{from} kopyalanır; farklı satırlar işaretli görünür.</dd>
+              <dt>Maliyet hesabı</dt><dd>{from} kopyalanır{withScenario ? ', senaryodaki değişikliklerle' : ''}; farklı satırlar işaretli görünür.</dd>
               <dt>Unvan maliyetleri</dt><dd>{!hasNewer ? 'Değişmedi' : useNew ? `Güncel (${dateTr(newest!.effectiveFrom)})` : `${revWith(baseNo!, 'loc')}ki dondurulmuş tutarlar`}</dd>
             </dl>
           </section>

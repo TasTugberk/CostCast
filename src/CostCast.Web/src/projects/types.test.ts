@@ -27,6 +27,12 @@ describe('revWith ablative', () => {
   });
 });
 
+describe('revWith genitive', () => {
+  it.each([[0, "Rev.0'ın"], [1, "Rev.1'in"], [2, "Rev.2'nin"], [3, "Rev.3'ün"], [4, "Rev.4'ün"], [6, "Rev.6'nın"], [9, "Rev.9'un"], [10, "Rev.10'un"], [20, "Rev.20'nin"], [40, "Rev.40'ın"]])('%i', (n, gen) => {
+    expect(revWith(n, 'gen')).toBe(gen);
+  });
+});
+
 describe('period', () => {
   it('shows start and end month', () => {
     expect(period('2027-01-01', 24)).toBe('24 ay · Oca 2027 – Ara 2028');

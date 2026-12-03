@@ -110,18 +110,30 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             if (o.PurchaseMonth < 0 || o.PurchaseMonth >= dur) throw new RevException("Alım ayı proje süresinin içinde olmalı.");
         }
 
-        db.RemoveRange(rev.PersonnelLines);
-        db.RemoveRange(rev.OtherCostLines);
-        rev.PersonnelLines = (req.Personnel ?? []).Select((l, i) => new PersonnelLine
+        // Lines keep their ids (saved Pazarlık scenarios refer to them): existing lines are updated in place,
+        // new ones added, missing ones removed.
+        var personnel = req.Personnel ?? [];
+        var others = req.Others ?? [];
+        var keepP = personnel.Where(l => l.Id is not null).Select(l => l.Id!.Value).ToHashSet();
+        var keepO = others.Where(o => o.Id is not null).Select(o => o.Id!.Value).ToHashSet();
+        foreach (var gone in rev.PersonnelLines.Where(l => !keepP.Contains(l.Id)).ToList()) { rev.PersonnelLines.Remove(gone); db.Remove(gone); }
+        foreach (var gone in rev.OtherCostLines.Where(o => !keepO.Contains(o.Id)).ToList()) { rev.OtherCostLines.Remove(gone); db.Remove(gone); }
+        for (var i = 0; i < personnel.Count; i++)
         {
-            RevId = rev.Id, UnitId = l.UnitId, TitleId = l.TitleId, People = l.People, StartMonth = l.StartMonth, Months = l.Months,
-            WorkRatioPercent = l.WorkRatioPercent, SortOrder = i, CopiedFromLineId = l.CopiedFromLineId
-        }).ToList();
-        rev.OtherCostLines = (req.Others ?? []).Select((o, i) => new OtherCostLine
+            var l = personnel[i];
+            var line = rev.PersonnelLines.FirstOrDefault(x => x.Id == l.Id);
+            if (line is null) rev.PersonnelLines.Add(line = new PersonnelLine { RevId = rev.Id, CopiedFromLineId = l.CopiedFromLineId });
+            (line.UnitId, line.TitleId, line.People, line.StartMonth, line.Months, line.WorkRatioPercent, line.SortOrder) =
+                (l.UnitId, l.TitleId, l.People, l.StartMonth, l.Months, l.WorkRatioPercent, i);
+        }
+        for (var i = 0; i < others.Count; i++)
         {
-            RevId = rev.Id, Name = o.Name.Trim(), Hint = string.IsNullOrWhiteSpace(o.Hint) ? null : o.Hint.Trim(), Price = o.Price,
-            PurchaseMonth = o.PurchaseMonth, SortOrder = i, CopiedFromLineId = o.CopiedFromLineId
-        }).ToList();
+            var o = others[i];
+            var line = rev.OtherCostLines.FirstOrDefault(x => x.Id == o.Id);
+            if (line is null) rev.OtherCostLines.Add(line = new OtherCostLine { RevId = rev.Id, Name = "", CopiedFromLineId = o.CopiedFromLineId });
+            (line.Name, line.Hint, line.Price, line.PurchaseMonth, line.SortOrder) =
+                (o.Name.Trim(), string.IsNullOrWhiteSpace(o.Hint) ? null : o.Hint.Trim(), o.Price, o.PurchaseMonth, i);
+        }
         Touch(rev);
         await Save(ct);
     }
@@ -395,8 +407,24 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             PaymentPlan = baseRev.PaymentPlan.OrderBy(p => p.SortOrder).Select(p => new PaymentPlanItem { Condition = p.Condition, Percent = p.Percent, SortOrder = p.SortOrder }).ToList(),
             OfferLetter = baseRev.OfferLetter.Clone(req.Kind == RevKind.PriceOnly ? "price" : "contract")
         };
+        var detail = $"Rev.{rev.Number} · {req.Kind} · Rev.{baseRev.Number}'den";
+        if (req.ScenarioId is { } sid)
+        {
+            // Start from a Pazarlık scenario of the base Rev: new lines point at the base lines the scenario names.
+            var scenario = await db.Set<Scenario>().AsNoTracking().FirstOrDefaultAsync(s => s.Id == sid && s.RevId == baseRev.Id, ct)
+                ?? throw new RevException("Senaryo bulunamadı.", 404);
+            var ctx = await ScenarioContext(baseRev, ct);
+            var (lines, _) = ctx.Calculate(scenario.Changes);
+            ApplyLines(rev, lines, l => l.CopiedFromLineId!.Value, o => o.CopiedFromLineId!.Value);
+            detail += $" · senaryo: {ctx.Describe(scenario.Changes, baseRev.Number)}";
+            rev.Notes.Add(new Note
+            {
+                AuthorId = actor.Id, CreatedAt = now, PublishState = PublishState.NotRequested,
+                Text = $"Rev.{baseRev.Number} pazarlık senaryosuyla açıldı: {ctx.Describe(scenario.Changes, baseRev.Number)}" + (scenario.Note.Length > 0 ? $" ({scenario.Note})" : "")
+            });
+        }
         project.Revs.Add(rev);
-        Audit(actor, "rev.open", rev, $"Rev.{rev.Number} · {req.Kind} · Rev.{baseRev.Number}'den");
+        Audit(actor, "rev.open", rev, detail);
         await Save(ct);
         return rev.Number;
     }

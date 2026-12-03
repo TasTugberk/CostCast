@@ -92,6 +92,7 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
             e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Reason).HasMaxLength(2000);
+            e.Property(x => x.TargetOffer).HasPrecision(18, 2);
             e.OwnsOne(x => x.Assumptions, a =>
             {
                 a.Property(p => p.UsdRate).HasPrecision(18, 4);
@@ -151,6 +152,20 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
             e.HasOne(x => x.Content).WithOne().HasForeignKey<DocumentContent>(c => c.DocumentId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<DocumentContent>(e => { e.ToTable("DocumentContents"); e.HasKey(x => x.DocumentId); });
+        b.Entity<Scenario>(e =>
+        {
+            e.ToTable("Scenarios");
+            e.Property(x => x.Note).HasMaxLength(500);
+            // The changes are one small JSON document: duration, head counts and prices keyed by line id.
+            var json = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+            e.Property(x => x.Changes).HasColumnType("jsonb").HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, json),
+                v => System.Text.Json.JsonSerializer.Deserialize<CostCast.Domain.Costing.ScenarioChanges>(v, json) ?? CostCast.Domain.Costing.ScenarioChanges.None,
+                new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<CostCast.Domain.Costing.ScenarioChanges>(
+                    (a, b) => System.Text.Json.JsonSerializer.Serialize(a, json) == System.Text.Json.JsonSerializer.Serialize(b, json),
+                    v => System.Text.Json.JsonSerializer.Serialize(v, json).GetHashCode(),
+                    v => System.Text.Json.JsonSerializer.Deserialize<CostCast.Domain.Costing.ScenarioChanges>(System.Text.Json.JsonSerializer.Serialize(v, json), json)!));
+        });
         b.Entity<PaymentPlanItem>(e =>
         {
             e.ToTable("PaymentPlanItems");

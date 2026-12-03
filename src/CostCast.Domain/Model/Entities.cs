@@ -132,6 +132,9 @@ public class Rev
     public List<Document> Documents { get; set; } = [];
     public List<PaymentPlanItem> PaymentPlan { get; set; } = [];
     public OfferLetterSettings OfferLetter { get; set; } = new();
+    /// <summary>Pazarlık: the amount the client asked for (null = no target). Can be set after sending.</summary>
+    public decimal? TargetOffer { get; set; }
+    public List<Scenario> Scenarios { get; set; } = [];
 }
 
 /// <summary>Assumptions stored with each Rev and frozen when it is sent.</summary>
@@ -241,6 +244,17 @@ public class DocumentContent
 {
     public int DocumentId { get; set; }
     public byte[] Bytes { get; set; } = [];
+}
+
+/// <summary>A saved "what if" for a Rev (Pazarlık). It never changes the Rev until it is applied.</summary>
+public class Scenario
+{
+    public int Id { get; set; }
+    public int RevId { get; set; }
+    public required string Note { get; set; }
+    public CostCast.Domain.Costing.ScenarioChanges Changes { get; set; } = CostCast.Domain.Costing.ScenarioChanges.None;
+    public DateTimeOffset CreatedAt { get; set; }
+    public int CreatedById { get; set; }
 }
 
 public class PaymentPlanItem

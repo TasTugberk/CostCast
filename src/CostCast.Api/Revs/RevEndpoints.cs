@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CostCast.Domain.Costing;
 using CostCast.Domain.Model;
 using CostCast.Infrastructure.Revs;
 using static CostCast.Api.Projects.ProjectEndpoints;
@@ -73,6 +74,20 @@ public static class RevEndpoints
             RunRev(async () => Results.Ok(await s.PreviewOfferLetterAsync(Actor(me), pid, n, ct))));
         g.MapPost("/offer-letter/generate", (int pid, int n, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => Results.Ok(new { id = await s.GenerateOfferLetterAsync(Actor(me), pid, n, ct) })));
+
+        // Pazarlık: scenarios never change the Rev until applied (draft only).
+        g.MapGet("/negotiation", (int pid, int n, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => Results.Ok(await s.GetNegotiationAsync(Actor(me), pid, n, ct))));
+        g.MapPost("/scenarios/preview", (int pid, int n, ScenarioChanges req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => Results.Ok(await s.PreviewScenarioAsync(Actor(me), pid, n, req, ct))));
+        g.MapPost("/scenarios", (int pid, int n, SaveScenarioRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => Results.Ok(new { id = await s.SaveScenarioAsync(Actor(me), pid, n, req, ct) })));
+        g.MapDelete("/scenarios/{sid:int}", (int pid, int n, int sid, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => { await s.DeleteScenarioAsync(Actor(me), pid, n, sid, ct); return Results.NoContent(); }));
+        g.MapPost("/scenarios/apply", (int pid, int n, ApplyScenarioRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => { await s.ApplyScenarioAsync(Actor(me), pid, n, req, ct); return Results.Ok(await s.GetNegotiationAsync(Actor(me), pid, n, ct)); }));
+        g.MapPut("/target", (int pid, int n, TargetRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => { await s.SetTargetAsync(Actor(me), pid, n, req.TargetOffer, ct); return Results.NoContent(); }));
 
         g.MapPost("/send", (int pid, int n, SendRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => { await s.SendAsync(Actor(me), pid, n, req.SentOn, ct); return Results.NoContent(); }));

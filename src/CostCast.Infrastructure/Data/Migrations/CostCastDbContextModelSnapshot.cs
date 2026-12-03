@@ -547,6 +547,10 @@ namespace CostCast.Infrastructure.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<decimal?>("TargetOffer")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<bool?>("UsesNewTitleCosts")
                         .HasColumnType("boolean");
 
@@ -562,6 +566,39 @@ namespace CostCast.Infrastructure.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Revs");
+                });
+
+            modelBuilder.Entity("CostCast.Domain.Model.Scenario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Changes")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CreatedById")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("RevId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RevId");
+
+                    b.ToTable("Scenarios", (string)null);
                 });
 
             modelBuilder.Entity("CostCast.Domain.Model.Title", b =>
@@ -1063,6 +1100,15 @@ namespace CostCast.Infrastructure.Data.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("CostCast.Domain.Model.Scenario", b =>
+                {
+                    b.HasOne("CostCast.Domain.Model.Rev", null)
+                        .WithMany("Scenarios")
+                        .HasForeignKey("RevId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CostCast.Domain.Model.TitleCostEntry", b =>
                 {
                     b.HasOne("CostCast.Domain.Model.TitleCostTable", null)
@@ -1119,6 +1165,8 @@ namespace CostCast.Infrastructure.Data.Migrations
                     b.Navigation("PaymentPlan");
 
                     b.Navigation("PersonnelLines");
+
+                    b.Navigation("Scenarios");
                 });
 
             modelBuilder.Entity("CostCast.Domain.Model.TitleCostTable", b =>

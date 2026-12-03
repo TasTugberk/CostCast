@@ -46,7 +46,8 @@ public sealed record RevDetail(
 public sealed record SaveCostRequest(uint Version, List<PersonnelLineDto> Personnel, List<OtherCostLineDto> Others);
 public sealed record SaveAssumptionsRequest(uint Version, DateOnly? ProjectStart, int? DurationMonths, DateOnly? PriceDate,
     decimal SalaryRaisePercent, decimal PriceIncreasePercent, decimal KurumPayiPercent, decimal TolerancePercent, decimal UsdRate, DateOnly UsdRateDate);
-public sealed record NewRevRequest(RevKind Kind, string? Reason, int BaseNumber, bool UseCurrentTitleCosts, DateOnly? ResponseDue);
+/// <param name="ScenarioId">Optional Pazarlık scenario of the base Rev to start the new Rev from.</param>
+public sealed record NewRevRequest(RevKind Kind, string? Reason, int BaseNumber, bool UseCurrentTitleCosts, DateOnly? ResponseDue, int? ScenarioId = null);
 public sealed record NewContractChange(string ArticleNo, string? Title, string? After, string? Before, string? ClientComment);
 
 /// <summary>A title-cost table in memory: id, valid-from date and monthly cost per title id.</summary>

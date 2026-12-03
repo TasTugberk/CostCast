@@ -107,14 +107,22 @@ const ONES_DAT = ['a', 'e', 'ye', 'e', 'e', 'e', 'ya', 'ye', 'e', 'a'];
 const TENS_LOC = ['', 'da', 'de', 'da', 'ta', 'de', 'ta', 'te', 'de', 'da'];
 const TENS_DAT = ['', 'a', 'ye', 'a', 'a', 'ye', 'a', 'e', 'e', 'a'];
 
-/** "Rev.0'da", "Rev.3'te" (locative), "Rev.0'a", "Rev.2'ye" (dative) or "Rev.2'den", "Rev.3'ten" (ablative). */
-export function revWith(n: number, kase: 'loc' | 'dat' | 'abl'): string {
+// Genitive: sıfırın, birin, ikinin, üçün, dördün, beşin, altının, yedinin, sekizin, dokuzun / onun, yirminin, otuzun …
+const ONES_GEN = ['ın', 'in', 'nin', 'ün', 'ün', 'in', 'nın', 'nin', 'in', 'un'];
+const TENS_GEN = ['', 'un', 'nin', 'un', 'ın', 'nin', 'ın', 'in', 'in', 'ın'];
+
+/** "Rev.0'da", "Rev.3'te" (locative), "Rev.0'a", "Rev.2'ye" (dative), "Rev.2'den" (ablative) or "Rev.3'ün", "Rev.2'nin" (genitive). */
+export function revWith(n: number, kase: 'loc' | 'dat' | 'abl' | 'gen'): string {
   return `Rev.${n}'${numSuffix(n, kase)}`;
 }
 
 /** Suffix only, for any number: numSuffix(2027, 'abl') = "den" (2027'den), numSuffix(2030, 'abl') = "dan". */
-export function numSuffix(n: number, kase: 'loc' | 'dat' | 'abl'): string {
+export function numSuffix(n: number, kase: 'loc' | 'dat' | 'abl' | 'gen'): string {
   if (kase === 'abl') return numSuffix(n, 'loc') + 'n';
+  if (kase === 'gen') {
+    const last = n % 10, tens = Math.floor(n / 10) % 10;
+    return n === 0 ? 'ın' : last !== 0 ? ONES_GEN[last] : tens !== 0 ? TENS_GEN[tens] : 'ün'; // yüzün; bin → binin is rare for Rev numbers
+  }
   const last = n % 10, tens = Math.floor(n / 10) % 10;
   return n === 0 ? (kase === 'loc' ? 'da' : 'a')
     : last !== 0 ? (kase === 'loc' ? ONES_LOC : ONES_DAT)[last]
