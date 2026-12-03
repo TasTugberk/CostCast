@@ -77,6 +77,28 @@ The second run:
 - copies the site into place
 - calls `/api/health`, which must report that the database answers
 
+### HTTP or HTTPS
+
+CostCast works both ways, and you can switch at any time.
+
+**Without a certificate (HTTP):** the site runs over HTTP, as installed above. The login page warns users that the connection isn't encrypted, and suggests Windows sign-in. With password sign-in, the password crosses the network readable. The deploy script prints a warning on every run.
+
+**With a certificate (HTTPS, recommended):**
+1. Get a certificate for the site's name from IT, for example `costcast.kurum.local`.
+2. Import it into the computer's Personal store (`Cert:\LocalMachine\My`).
+3. Run:
+
+```powershell
+.\deploy-iis.ps1 -HostName costcast.kurum.local -CertificateThumbprint <thumbprint>
+```
+
+The script adds the HTTPS binding (port 443, change it with `-HttpsPort`) and switches CostCast to HTTPS-only:
+- HTTP addresses redirect to HTTPS (only `/api/health` stays on HTTP for the script's own check).
+- Browsers are told to stay on HTTPS.
+- The sign-in cookie never travels over HTTP.
+
+The setting is stored as app pool environment variables (`Security__HttpsOnly`, `Security__HttpsPort`) and kept on later runs. To go back to HTTP: `.\deploy-iis.ps1 -DisableHttps`.
+
 ## 4. Updating
 
 Unzip the new package and run `.\deploy-iis.ps1` again. During the update, users see a "CostCast güncelleniyor"
