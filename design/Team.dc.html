@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Ekip — CostCast</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%231E3A8A%27/%3E%3Crect x=%277%27 y=%2718%27 width=%274.5%27 height=%278%27 rx=%271.2%27 fill=%27%2360A5FA%27/%3E%3Crect x=%2713.75%27 y=%2714%27 width=%274.5%27 height=%2712%27 rx=%271.2%27 fill=%27%23BFDBFE%27/%3E%3Crect x=%2720.5%27 y=%2710.5%27 width=%274.5%27 height=%2715.5%27 rx=%271.2%27 fill=%27%23FFFFFF%27/%3E%3Cpath d=%27M6 14 L12.5 9.5 L17.5 11 L25.5 5.5%27 fill=%27none%27 stroke=%27%23FACC15%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M21.5 5.2 L25.5 5.5 L25 9.4%27 fill=%27none%27 stroke=%27%23FACC15%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F8FAFC}
+a{color:#1E3A8A}a:hover{color:#0F172A}
+.h{font-family:Lexend,system-ui,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.tnav{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;color:#CBD5E1;text-decoration:none;font-weight:600;transition:background-color .2s,color .2s}
+.tnav:hover{background:#1E293B;color:#FFFFFF}
+.tnav.on{background:#1E3A8A;color:#FFFFFF}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:8px;font:600 15px 'Source Sans 3',sans-serif;cursor:pointer;text-decoration:none;transition:background-color .2s,border-color .2s}
+.btn.sec{background:#FFFFFF;color:#0F172A;border:1px solid #CBD5E1}.btn.sec:hover{border-color:#0F172A}
+.seg{min-height:44px;padding:0 14px;border-radius:8px;font:600 14px 'Source Sans 3',sans-serif;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s}
+.btn:focus-visible,.tnav:focus-visible,a:focus-visible,.seg:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+.card{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px}
+.tt{width:100%;border-collapse:collapse;font-size:15px;min-width:760px}
+.tt th{text-align:left;font-size:13px;font-weight:600;color:#475569;padding:10px 16px;border-bottom:1px solid #E2E8F0}
+.tt td{padding:12px 16px;border-bottom:1px solid #F1F5F9;vertical-align:middle}
+.tt .r{text-align:right}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'Source Sans 3', system-ui, sans-serif; color: #0F172A; background: #F8FAFC">
+  <header style="background: #0F172A; padding: 10px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px">
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; min-height: 44px">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1E3A8A"></rect><rect x="7" y="18" width="4.5" height="8" rx="1.2" fill="#60A5FA"></rect><rect x="13.75" y="14" width="4.5" height="12" rx="1.2" fill="#BFDBFE"></rect><rect x="20.5" y="10.5" width="4.5" height="15.5" rx="1.2" fill="#FFFFFF"></rect><path d="M6 14 L12.5 9.5 L17.5 11 L25.5 5.5" fill="none" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M21.5 5.2 L25.5 5.5 L25 9.4" fill="none" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span class="h" style="font-size: 19px; font-weight: 600; color: #FFFFFF">CostCast</span>
+    </a>
+    <nav aria-label="Ana menü" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a class="tnav" href="Main.dc.html">Projeler</a>
+      <a class="tnav on" href="Team.dc.html" aria-current="page">Ekip</a>
+      <a class="tnav" href="Roles.dc.html">Unvanlar ve Maliyetler</a>
+    </nav>
+    <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #CBD5E1; font-size: 14px"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 999px; background: #334155; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">AD</span><span><b style="color: #FFFFFF">A. Demir</b> · Takım lideri</span></span>
+    <a class="tnav" href="Login.dc.html" style="font-size: 14px">Çıkış</a>
+  </header>
+
+  <main style="max-width: 1180px; margin: 0 auto; padding: 36px 32px 56px; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <h1 class="h" style="margin: 0; font-size: 32px; font-weight: 600">Ekip görünümü</h1>
+      <p style="margin: 0; font-size: 17px; color: #475569; max-width: 760px; line-height: 1.5">Proje yöneticilerinin teklifleri tek yerde: kimde ne kadar iş var, hangi yanıt tarihi yaklaşıyor. İki PM'in ortak yürüttüğü projeler her iki PM'de görünür, ekip toplamlarında bir kez sayılır.</p>
+    </div>
+
+    <section aria-label="Ekip özeti" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">
+      <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="4">
+        <div class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 13px; font-weight: 600; color: #475569">{{ k.label }}</span>
+          <span class="h num" style="font-size: 26px; font-weight: 600; color: {{ k.fg }}">{{ k.value }}</span>
+          <span class="num" style="font-size: 14px; color: #475569">{{ k.sub }}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <section aria-labelledby="pm-h" style="display: flex; flex-direction: column; gap: 12px">
+      <h2 id="pm-h" class="h" style="margin: 0; font-size: 20px; font-weight: 600">Proje yöneticileri</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px">
+        <sc-for list="{{ pms }}" as="m" hint-placeholder-count="3">
+          <div class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: {{ m.bg }}; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-weight: 700">{{ m.ini }}</span>
+              <span style="display: flex; flex-direction: column"><b class="h" style="font-size: 17px; font-weight: 600">{{ m.name }}</b><span style="font-size: 14px; color: #475569">{{ m.meta }}</span></span>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <span style="font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: #FEF3C7; color: #854D0E">Sıra bizde: {{ m.us }}</span>
+              <span style="font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: #DBEAFE; color: #1E40AF">Müşteride: {{ m.them }}</span>
+              <span style="font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: #DCFCE7; color: #166534">Kabul: {{ m.won }}</span>
+              <span style="font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: #FEE2E2; color: #991B1B">Kayıp: {{ m.lost }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 15px; padding-top: 10px; border-top: 1px solid #F1F5F9">
+              <span style="color: #475569">Açık teklifler</span>
+              <span class="num" style="text-align: right"><b>{{ m.open }}</b><br><span style="font-size: 13px; color: #475569">{{ m.openUsd }}</span></span>
+            </div>
+            <span style="font-size: 14px; color: #475569">Sıradaki son yanıt tarihi: <b style="color: #0F172A">{{ m.next }}</b></span>
+            <a class="btn sec" href="Main.dc.html" style="align-self: flex-start">Projelerini gör</a>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="dl-h" style="overflow: hidden">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px">
+        <h2 id="dl-h" class="h" style="margin: 0; font-size: 20px; font-weight: 600">Açık teklifler ve tarihler</h2>
+        <span role="group" aria-label="Filtre" style="display: inline-flex; gap: 6px">
+          <sc-for list="{{ filters }}" as="o" hint-placeholder-count="2">
+            <button class="seg" type="button" aria-pressed="{{ o.pressed }}" onClick="{{ o.pick }}" style="background: {{ o.bg }}; color: {{ o.fg }}; border: 1px solid {{ o.bd }}">{{ o.label }}</button>
+          </sc-for>
+        </span>
+      </div>
+      <div style="overflow-x: auto">
+        <table class="tt">
+          <thead><tr><th scope="col">Proje</th><th scope="col">Proje yöneticileri</th><th scope="col">Durum</th><th scope="col">Tarih</th><th scope="col" class="r">Teklif tutarı</th></tr></thead>
+          <tbody>
+            <sc-for list="{{ rows }}" as="r" hint-placeholder-count="3">
+              <tr>
+                <td><a href="Project.dc.html" style="font-weight: 600">{{ r.name }}</a><div style="font-size: 13px; color: #475569">{{ r.rev }}</div></td>
+                <td style="font-size: 14px">{{ r.pms }}</td>
+                <td><span style="font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: {{ r.sBg }}; color: {{ r.sFg }}">{{ r.status }}</span></td>
+                <td class="num" style="font-size: 14px; color: {{ r.dFg }}; font-weight: {{ r.dFw }}">{{ r.date }}</td>
+                <td class="r num"><b>{{ r.total }}</b><div style="font-size: 13px; color: #475569">{{ r.usd }}</div></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <p style="margin: 0; font-size: 14px; color: #475569">Yalnızca takım liderine görünür. USD tutarları 1 USD = 43,00 ₺ kuruyla, bilgi amaçlıdır. Tutarlar örnek verilerdir.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  state = { only: 'open' };
+  renderVals() {
+    const s = this.state, USD = 43;
+    const tl = (n) => Math.round(n).toLocaleString('tr-TR') + ' ₺';
+    const us = (n) => '≈ ' + Math.round(n / USD).toLocaleString('tr-TR') + ' USD';
+    const mn = (n) => (n / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' milyon ₺';
+    const PM = { ek: ['E. Kaya', '#1E3A8A'], sa: ['S. Arslan', '#0E7490'], my: ['M. Yıldız', '#7C3AED'] };
+    const ST = {
+      us: ['Sıra bizde', '#FEF3C7', '#854D0E'], them: ['Müşteride', '#DBEAFE', '#1E40AF'],
+      won: ['Kabul edildi', '#DCFCE7', '#166534'], lost: ['Kaybedildi', '#FEE2E2', '#991B1B']
+    };
+    const P = [
+      { name: 'Akıllı Sensör Platformu', rev: 'Rev.3 taslağı', pms: ['ek', 'sa'], s: 'us', amt: 36879866, date: 'Son yanıt 12 Ara · 9 gün', days: 9 },
+      { name: 'Test Altyapısı Kurulumu', rev: 'Rev.0 taslağı', pms: ['sa'], s: 'us', amt: 6190000, date: 'Son yanıt 20 Ara · 17 gün', days: 17 },
+      { name: 'Haberleşme Modülü Yenileme', rev: 'Rev.1 · 24 Kas\'ta gönderildi', pms: ['ek'], s: 'them', amt: 9820000, date: '9 gündür müşteride', days: 30 },
+      { name: 'Otonom Kara Aracı Yazılımı', rev: 'Rev.5 · kabul edildi', pms: ['my'], s: 'won', amt: 41280000, date: '14 Kas 2026', days: 99 },
+      { name: 'Liman Gözetim Sistemi', rev: 'Rev.2 · fiyat', pms: ['ek', 'my'], s: 'lost', amt: 18450000, date: '28 Eki 2026', days: 99 }
+    ];
+    const isOpen = (p) => p.s === 'us' || p.s === 'them';
+    const openAll = P.filter(isOpen).reduce((a, p) => a + p.amt, 0);
+    const wonAll = P.filter((p) => p.s === 'won').reduce((a, p) => a + p.amt, 0);
+    const closed = P.filter((p) => p.s === 'won' || p.s === 'lost').length;
+    const pms = Object.keys(PM).map((k) => {
+      const mine = P.filter((p) => p.pms.includes(k));
+      const cnt = (st) => mine.filter((p) => p.s === st).length;
+      const open = mine.filter(isOpen).reduce((a, p) => a + p.amt, 0);
+      const next = mine.filter((p) => p.s === 'us').sort((a, b) => a.days - b.days)[0];
+      const shared = mine.filter((p) => p.pms.length > 1).length;
+      return { name: PM[k][0], bg: PM[k][1], ini: PM[k][0].replace('. ', '').slice(0, 2).toLocaleUpperCase('tr-TR'),
+        meta: mine.length + ' proje' + (shared ? ' · ' + shared + ' ortak' : ''),
+        us: cnt('us'), them: cnt('them'), won: cnt('won'), lost: cnt('lost'),
+        open: tl(open), openUsd: us(open), next: next ? next.name + ' · ' + next.date.replace('Son yanıt ', '') : 'Sırada teklif yok' };
+    });
+    const list = (s.only === 'open' ? P.filter(isOpen) : P).slice().sort((a, b) => a.days - b.days);
+    return {
+      kpis: [
+        { label: 'Açık teklifler', value: mn(openAll), sub: us(openAll), fg: '#854D0E' },
+        { label: 'Sıra bizde', value: String(P.filter((p) => p.s === 'us').length), sub: 'en yakın son yanıt: 12 Ara (9 gün)', fg: '#0F172A' },
+        { label: 'Müşteride', value: String(P.filter((p) => p.s === 'them').length), sub: 'en uzun bekleyen: 9 gün', fg: '#0F172A' },
+        { label: 'Sonuçlanan', value: closed + ' proje', sub: P.filter((p) => p.s === 'won').length + ' kabul · ' + mn(wonAll), fg: '#0F172A' }
+      ],
+      pms,
+      filters: [['open', 'Açık teklifler'], ['all', 'Tümü']].map(([v, label]) => {
+        const on = s.only === v;
+        return { label, pressed: on ? 'true' : 'false', bg: on ? '#0F172A' : '#FFFFFF', fg: on ? '#FFFFFF' : '#475569', bd: on ? '#0F172A' : '#CBD5E1', pick: () => this.setState({ only: v }) };
+      }),
+      rows: list.map((p) => ({ name: p.name, rev: p.rev, pms: p.pms.map((k) => PM[k][0]).join(', '),
+        status: ST[p.s][0], sBg: ST[p.s][1], sFg: ST[p.s][2], date: p.date,
+        dFg: p.s === 'us' && p.days <= 10 ? '#9A3412' : '#0F172A', dFw: p.s === 'us' && p.days <= 10 ? 700 : 400,
+        total: tl(p.amt), usd: us(p.amt) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

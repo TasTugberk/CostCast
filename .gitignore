@@ -1,0 +1,40 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.binlog
+
+# Node / React
+node_modules/
+dist/
+*.local
+.vite/
+
+# Build output copied into the API
+src/CostCast.Api/wwwroot/
+
+# Local settings and secrets
+appsettings.Development.local.json
+*.env
+.env*
+
+# Logs
+logs/
+*.log
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc

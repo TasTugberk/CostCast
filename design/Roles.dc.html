@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Unvanlar ve Maliyetler — CostCast</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%231E3A8A%27/%3E%3Crect x=%277%27 y=%2718%27 width=%274.5%27 height=%278%27 rx=%271.2%27 fill=%27%2360A5FA%27/%3E%3Crect x=%2713.75%27 y=%2714%27 width=%274.5%27 height=%2712%27 rx=%271.2%27 fill=%27%23BFDBFE%27/%3E%3Crect x=%2720.5%27 y=%2710.5%27 width=%274.5%27 height=%2715.5%27 rx=%271.2%27 fill=%27%23FFFFFF%27/%3E%3Cpath d=%27M6 14 L12.5 9.5 L17.5 11 L25.5 5.5%27 fill=%27none%27 stroke=%27%23FACC15%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M21.5 5.2 L25.5 5.5 L25 9.4%27 fill=%27none%27 stroke=%27%23FACC15%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F8FAFC}
+a{color:#1E3A8A}a:hover{color:#0F172A}
+.h{font-family:Lexend,system-ui,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.tnav{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;color:#CBD5E1;text-decoration:none;font-weight:600;transition:background-color .2s,color .2s}
+.tnav:hover{background:#1E293B;color:#FFFFFF}
+.tnav.on{background:#1E3A8A;color:#FFFFFF}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;font:600 15px 'Source Sans 3',sans-serif;cursor:pointer;transition:background-color .2s,border-color .2s}
+.btn.pri{background:#0F172A;color:#FFFFFF;border:1px solid #0F172A}.btn.pri:hover{background:#1E3A8A}
+.btn.ghost{background:transparent;color:#1E3A8A;border:1px dashed #93C5FD}.btn.ghost:hover{background:#EFF6FF;border-color:#1E3A8A}
+.btn:focus-visible,.tnav:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+.card{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px}
+.lvl{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:18px 22px;border-bottom:1px solid #F1F5F9}
+.icon{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:8px;color:#475569;cursor:pointer;transition:background-color .2s,color .2s}
+.icon:hover{background:#FEE2E2;color:#991B1B}
+.icon:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+.seg{min-height:44px;padding:0 14px;border-radius:8px;font:600 14px 'Source Sans 3',sans-serif;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s}
+.seg:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'Source Sans 3', system-ui, sans-serif; color: #0F172A; background: #F8FAFC">
+  <header style="background: #0F172A; padding: 10px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px">
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; min-height: 44px">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1E3A8A"></rect><rect x="7" y="18" width="4.5" height="8" rx="1.2" fill="#60A5FA"></rect><rect x="13.75" y="14" width="4.5" height="12" rx="1.2" fill="#BFDBFE"></rect><rect x="20.5" y="10.5" width="4.5" height="15.5" rx="1.2" fill="#FFFFFF"></rect><path d="M6 14 L12.5 9.5 L17.5 11 L25.5 5.5" fill="none" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M21.5 5.2 L25.5 5.5 L25 9.4" fill="none" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span class="h" style="font-size: 19px; font-weight: 600; color: #FFFFFF">CostCast</span>
+    </a>
+    <nav aria-label="Ana menü" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a class="tnav" href="Main.dc.html">Projeler</a>
+      <a class="tnav on" href="Roles.dc.html" aria-current="page">Unvanlar ve Maliyetler</a>
+    </nav>
+    <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #CBD5E1; font-size: 14px"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 999px; background: #334155; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">EK</span><span><b style="color: #FFFFFF">E. Kaya</b> · Proje yöneticisi</span></span>
+    <a class="tnav" href="Login.dc.html" style="font-size: 14px">Çıkış</a>
+  </header>
+
+  <main style="max-width: 1180px; margin: 0 auto; padding: 36px 32px 56px; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px; max-width: 680px">
+        <h1 class="h" style="margin: 0; font-size: 32px; font-weight: 600">Unvanlar ve Maliyetler</h1>
+        <p style="margin: 0; font-size: 17px; line-height: 1.55; color: #475569">Her unvanın aylık maliyeti tablolar hâlinde tutulur; her tablo bir tarihten itibaren geçerlidir. Yeni tablo, o ay için varsayılan maaş artışının yerine geçer. Gönderilmiş Rev'ler dondurulduğu için değişmez; taslak Rev'lere güncelleme önerilir.</p>
+      </div>
+    </div>
+
+    <section class="card" aria-label="Gösterilen tablo" style="padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; border-color: {{ modeBd }}">
+      <sc-if value="{{ viewing }}" hint-placeholder-val="true">
+        <span class="lbl" style="font-size: 14px">Gösterilen tablo</span>
+        <span role="group" aria-label="Gösterilen tablo" style="display: inline-flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{ versions }}" as="v" hint-placeholder-count="2">
+            <button class="seg" type="button" aria-pressed="{{ v.pressed }}" onClick="{{ v.pick }}" style="background: {{ v.bg }}; color: {{ v.fg }}; border: 1px solid {{ v.bd }}">{{ v.label }}</button>
+          </sc-for>
+        </span>
+        <span style="flex: 1 1 200px; font-size: 14px; color: #475569">{{ verNote }}</span>
+        <button class="btn pri" type="button" onClick="{{ startNew }}">Yeni tutarlar gir</button>
+      </sc-if>
+      <sc-if value="{{ editing }}" hint-placeholder-val="false">
+        <span style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">Yeni tablo hazırlanıyor</b><span style="font-size: 14px; color: #475569">Son kayıttan (1 Ocak 2027) kopyalandı. Değiştirdiğiniz tutarlar sarı görünür; etkisi sağda.</span></span>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: #475569">Geçerlilik başlangıcı<input type="date" value="2027-07-01" style="min-height: 44px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0 10px; font: 500 15px 'Source Sans 3', sans-serif; color: #0F172A"></label>
+        <button class="btn pri" type="button" disabled="{{ noChange }}" onClick="{{ askSave }}">Kaydet</button>
+        <button class="btn sec" type="button" onClick="{{ cancelNew }}">Vazgeç</button>
+      </sc-if>
+      <sc-if value="{{ confirmSave }}" hint-placeholder-val="false">
+        <div role="alertdialog" aria-labelledby="sv-h" style="flex-basis: 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; font-size: 15px">
+          <b id="sv-h">1 Temmuz 2027 tablosu kaydedilsin mi?</b>
+          <span>{{ saveText }}</span>
+          <span style="display: flex; flex-wrap: wrap; gap: 8px"><button class="btn pri" type="button" onClick="{{ doSave }}">Kaydet ve taslaklara bildir</button><button class="btn sec" type="button" onClick="{{ cancelSave }}">Vazgeç</button></span>
+        </div>
+      </sc-if>
+      <sc-if value="{{ savedMsg }}" hint-placeholder-val="false"><span role="status" style="flex-basis: 100%; font-size: 15px; font-weight: 600; color: #166534">{{ savedMsg }}</span></sc-if>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <!-- Unvan basamakları -->
+      <section class="card" aria-label="Unvanlar" style="flex: 999 1 620px; min-width: 0; overflow: hidden">
+        <div style="display: flex; justify-content: space-between; gap: 12px; padding: 14px 22px; border-bottom: 1px solid #E2E8F0; font-size: 13px; font-weight: 600; color: #475569; flex-wrap: wrap">
+          <span>Unvan</span><span>Aylık maliyet (kişi başı)</span>
+        </div>
+        <sc-for list="{{ titles }}" as="t" hint-placeholder-count="5">
+          <div class="lvl" style="background: {{ t.rowBg }}">
+            <span class="h" aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 10px; background: {{ t.bg }}; color: {{ t.fg }}; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px">{{ t.lvl }}</span>
+            <div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+              <span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px">
+                <span class="h" style="font-size: 17px; font-weight: 600">{{ t.name }}</span>
+                <sc-if value="{{ t.custom }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #FEF3C7; color: #854D0E">Sonradan eklendi</span></sc-if>
+                <span class="num" style="font-size: 14px; color: #475569">{{ t.usage }}</span>
+              </span>
+              <div style="height: 8px; background: #F1F5F9; border-radius: 999px; overflow: hidden"><div style="height: 100%; width: {{ t.w }}; background: {{ t.bar }}; border-radius: 999px"></div></div>
+            </div>
+            <div style="flex: 0 1 260px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
+              <label style="display: flex; align-items: center; border: 1px solid {{ t.inBd }}; border-radius: 8px; padding-right: 12px; background: {{ t.inBg }}; width: 100%; max-width: 220px">
+                <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">{{ t.name }} aylık maliyeti</span>
+                <input class="num" inputmode="numeric" value="{{ t.cost }}" onChange="{{ t.setCost }}" readonly="{{ t.ro }}" style="flex: 1; min-width: 0; min-height: 44px; border: 0; border-radius: 8px; padding: 0 12px; font: 600 17px 'Source Sans 3', sans-serif; text-align: right; background: {{ t.inBg }}">
+                <span style="color: #475569; font-weight: 600">₺</span>
+              </label>
+              <span class="num" style="font-size: 13px; color: #475569">{{ t.ratio }}</span>
+              <span class="num" style="font-size: 13px; color: {{ t.asFg }}; text-align: right">{{ t.assume }}</span>
+            </div>
+            <sc-if value="{{ t.custom }}" hint-placeholder-val="{{ false }}">
+              <button class="icon" type="button" aria-label="{{ t.delLabel }}" onClick="{{ t.del }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path></svg></button>
+            </sc-if>
+          </div>
+        </sc-for>
+
+        <!-- Yeni unvan -->
+        <form onSubmit="{{ add }}" aria-label="Yeni unvan ekle" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; padding: 18px 22px; background: #F8FAFC; border-top: 1px solid #E2E8F0">
+          <span class="h" aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 10px; border: 1px dashed #93C5FD; color: #1E3A8A; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          <label style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Yeni unvan adı
+            <input value="{{ draftName }}" onChange="{{ setDraftName }}" placeholder="Örn. Proje Asistanı" style="min-height: 44px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0 12px; font: 500 16px 'Source Sans 3', sans-serif; background: #FFFFFF">
+          </label>
+          <label style="flex: 0 1 220px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Aylık maliyet
+            <span style="display: flex; align-items: center; border: 1px solid #CBD5E1; border-radius: 8px; padding-right: 12px; background: #FFFFFF">
+              <input class="num" inputmode="numeric" value="{{ draftCost }}" onChange="{{ setDraftCost }}" placeholder="0" style="flex: 1; min-width: 0; min-height: 44px; border: 0; border-radius: 8px; padding: 0 12px; font: 600 16px 'Source Sans 3', sans-serif; text-align: right">
+              <span style="color: #475569; font-weight: 600">₺</span>
+            </span>
+          </label>
+          <button class="btn pri" type="submit" disabled="{{ cannotAdd }}" style="opacity: {{ addOpacity }}; cursor: {{ addCursor }}">Unvan ekle</button>
+          <span style="flex-basis: 100%; font-size: 13px; color: {{ draftMsgColor }}">{{ draftMsg }}</span>
+          <sc-if value="{{ hasTitleUndo }}" hint-placeholder-val="false"><span role="status" style="flex-basis: 100%; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #475569">{{ titleUndoTxt }}<button class="btn sec" type="button" onClick="{{ undoTitle }}" style="padding: 0 12px">Geri al</button></span></sc-if>
+        </form>
+        <p style="margin: 0; padding: 14px 22px; font-size: 14px; color: #475569; border-top: 1px solid #E2E8F0">Unvanlar aylık maliyete göre sıralanır. Hazır tanımlı beş unvan silinemez; sonradan eklenenler, hiçbir projede kullanılmıyorsa silinebilir. Tutarlar örnektir.</p>
+      </section>
+
+      <!-- Yan bilgi -->
+      <aside style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px">
+        <section class="card" aria-labelledby="as-h" style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
+          <h2 id="as-h" class="h" style="margin: 0; font-size: 17px; font-weight: 600">Varsayılan oranlar</h2>
+          <p style="margin: 0; font-size: 14px; color: #475569; line-height: 1.5">Yeni açılan Rev'ler bu oranlarla başlar. Bir Rev'in kendi oranları o Rev'in "Varsayımlar ve dönemler" sekmesinden değiştirilir; Rev gönderilince dondurulur.</p>
+          <sc-for list="{{ rates }}" as="r" hint-placeholder-count="2">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+              <label for="{{ r.id }}" style="display: flex; flex-direction: column; gap: 1px; font-size: 15px"><span style="font-weight: 600">{{ r.label }}</span><span style="font-size: 13px; color: #475569">{{ r.hint }}</span></label>
+              <span style="display: inline-flex; align-items: center; border: 1px solid #CBD5E1; border-radius: 8px; padding-left: 10px; background: #FFFFFF">
+                <span style="color: #475569; font-weight: 700">%</span>
+                <input id="{{ r.id }}" class="num" type="number" min="0" max="100" value="{{ r.value }}" onChange="{{ r.change }}" style="width: 56px; min-height: 44px; border: 0; border-radius: 8px; padding: 0 8px 0 4px; font: 700 16px 'Source Sans 3', sans-serif">
+              </span>
+            </div>
+          </sc-for>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid #F1F5F9">
+            <label for="rate-usd" style="display: flex; flex-direction: column; gap: 1px; font-size: 15px"><span style="font-weight: 600">Döviz kuru (USD)</span><span style="font-size: 13px; color: #475569">Kapalı ağ: kuru siz girersiniz · 3 Ara 2026</span></label>
+            <span style="display: inline-flex; align-items: center; border: 1px solid #CBD5E1; border-radius: 8px; padding-right: 10px; background: #FFFFFF">
+              <input id="rate-usd" class="num" inputmode="decimal" value="43,00" style="width: 72px; min-height: 44px; border: 0; border-radius: 8px; padding: 0 6px 0 10px; font: 700 16px 'Source Sans 3', sans-serif; text-align: right">
+              <span style="color: #475569; font-weight: 700">₺</span>
+            </span>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="last-h" style="padding: 20px; display: flex; flex-direction: column; gap: 10px; border-color: #FCD34D">
+          <h2 id="last-h" class="h" style="margin: 0; font-size: 17px; font-weight: 600">Son kaydedilen tablo</h2>
+          <p style="margin: 0; font-size: 15px; line-height: 1.5"><b>1 Ocak 2027'den itibaren</b> · 2 Ara 2026'da kaydedildi. Tüm unvanlarda %15 artış; hesaplarda %12 varsayılmıştı.</p>
+          <span class="lbl">Karar bekleyen taslak Rev'ler</span>
+          <a href="Rev.dc.html" style="display: flex; justify-content: space-between; gap: 8px; font-size: 15px; min-height: 44px; align-items: center"><span>Akıllı Sensör Platformu · Rev.3</span><b class="num" style="color: #9A3412">+842.489 ₺</b></a>
+          <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 15px"><span>Test Altyapısı Kurulumu · Rev.0</span><b class="num" style="color: #9A3412">+232.874 ₺</b></div>
+          <span style="font-size: 13px; color: #475569; line-height: 1.45">Her taslakta bir uyarı çıkar; ekip yeni tutarlarla günceller ya da eski tutarlarla devam eder.</span>
+        </section>
+        <section class="card" aria-labelledby="imp-h" aria-live="polite" style="padding: 20px; display: flex; flex-direction: column; gap: 12px; border-color: {{ impBorder }}">
+          <h2 id="imp-h" class="h" style="margin: 0; font-size: 17px; font-weight: 600">Bu değişiklik neyi etkiler?</h2>
+          <sc-if value="{{ noImpact }}" hint-placeholder-val="false">
+            <p style="margin: 0; font-size: 15px; color: #475569; line-height: 1.5">{{ noImpactTxt }}</p>
+          </sc-if>
+          <sc-if value="{{ hasImpact }}" hint-placeholder-val="true">
+            <span class="num" style="font-size: 14px; color: #475569">{{ changedTxt }}</span>
+            <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+              <sc-for list="{{ impacts }}" as="x" hint-placeholder-count="2">
+                <li style="display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px">
+                  <span style="display: flex; justify-content: space-between; gap: 8px; font-size: 15px"><b>{{ x.name }}</b><span class="num" style="font-weight: 700; color: {{ x.fg }}">{{ x.d }}</span></span>
+                  <span style="font-size: 13px; color: #475569">{{ x.meta }}</span>
+                </li>
+              </sc-for>
+            </ul>
+            <span style="font-size: 14px; color: #475569; line-height: 1.5">Kaydettiğinizde bu taslaklarda uyarı çıkar; yeni tutarları kullanıp kullanmamaya teklif ekibi karar verir.</span>
+          </sc-if>
+          <span style="display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: #475569; line-height: 1.5; padding-top: 10px; border-top: 1px solid #F1F5F9">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 3px"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            Gönderilmiş Rev'ler ve kabul edilen projeler etkilenmez; o tutarlar dondurulmuştur.
+          </span>
+        </section>
+
+        <section class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
+          <h2 class="h" style="margin: 0; font-size: 17px; font-weight: 600">Aylık maliyete neler dahil?</h2>
+          <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 15px">
+            <li style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E3A8A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M5 12l5 5L20 7"></path></svg>Brüt maaş</li>
+            <li style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E3A8A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M5 12l5 5L20 7"></path></svg>İşveren SGK ve işsizlik sigortası payı</li>
+            <li style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E3A8A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M5 12l5 5L20 7"></path></svg>Yemek, ulaşım gibi yan ödemeler</li>
+          </ul>
+          <p style="margin: 0; font-size: 14px; color: #475569; line-height: 1.5">Kısacası: bir kişinin kuruma bir aylık toplam maliyeti.</p>
+        </section>
+
+        <section class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
+          <h2 class="h" style="margin: 0; font-size: 17px; font-weight: 600">Birimler</h2>
+          <p style="margin: 0; font-size: 14px; color: #475569">Projelerde seçilebilen birimler.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-for list="{{ units }}" as="u" hint-placeholder-count="4"><span style="font-size: 14px; padding: 6px 12px; border-radius: 8px; background: #F1F5F9">{{ u.name }}</span></sc-for>
+          </div>
+          <sc-if value="{{ noUnitForm }}" hint-placeholder-val="true"><button class="btn ghost" type="button" onClick="{{ askUnit }}" style="align-self: flex-start; min-height: 44px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Birim ekle</button></sc-if>
+          <sc-if value="{{ unitForm }}" hint-placeholder-val="false">
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end">
+              <label style="flex: 1 1 180px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: #475569">Birim adı<input value="{{ unitDraft }}" onInput="{{ setUnitDraft }}" placeholder="Örn. Sistem Mühendisliği" style="min-height: 44px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0 10px; font: 500 15px 'Source Sans 3', sans-serif"></label>
+              <button class="btn pri" type="button" disabled="{{ noUnit }}" onClick="{{ addUnit }}">Ekle</button>
+              <button class="btn sec" type="button" onClick="{{ cancelUnit }}">Vazgeç</button>
+            </div>
+          </sc-if>
+        </section>
+
+        <section class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 10px">
+          <h2 class="h" style="margin: 0; font-size: 17px; font-weight: 600">Kayıtlı tablolar</h2>
+          <div style="display: flex; justify-content: space-between; font-size: 15px; gap: 8px"><a href="#">1 Ocak 2027'den itibaren</a><span style="color: #475569">5 unvan · son kayıt</span></div>
+          <div style="display: flex; justify-content: space-between; font-size: 15px; gap: 8px"><a href="#">1 Temmuz 2026'dan itibaren</a><span style="color: #475569">5 unvan</span></div>
+          <div style="display: flex; justify-content: space-between; font-size: 15px; gap: 8px"><a href="#">1 Ocak 2026'dan itibaren</a><span style="color: #475569">5 unvan</span></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.nextId = 10;
+    this.state = {
+      draftName: '', draftCost: '', fresh: null, raise: 12, infl: 30, ver: 'oca27', mode: 'view', confirm: false, saved27: false, savedMsg: '', lastTitle: null, unitForm: false, unitDraft: '', units: ['Yazılım Geliştirme', 'Elektronik Tasarım', 'Mekanik Tasarım', 'Test ve Doğrulama'],
+      titles: [
+        { id: 1, name: 'Kıdemli Başuzman Araştırmacı', c: 196000, usage: '2 projede · 18 adam-ay' },
+        { id: 2, name: 'Başuzman Araştırmacı', c: 168000, usage: '3 projede · 46 adam-ay' },
+        { id: 3, name: 'Kıdemli Uzman Araştırmacı', c: 142000, usage: '4 projede · 92 adam-ay' },
+        { id: 4, name: 'Uzman Araştırmacı', c: 118000, usage: '4 projede · 214 adam-ay' },
+        { id: 5, name: 'Araştırmacı', c: 95000, usage: '3 projede · 216 adam-ay' }
+      ]
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const parse = (v) => Number(String(v).replace(/\./g, '').replace(/[^0-9]/g, '')) || 0;
+    const fmt = (n) => n ? n.toLocaleString('tr-TR') : '';
+    // Kayıtlı tablolar: 1 Tem 2026 ve 1 Oca 2027 (%15). Yeni tablo 1 Oca 2027'den kopyalanır, 1 Tem 2027'den geçerli olur.
+    const TEM26 = { 1: 196000, 2: 168000, 3: 142000, 4: 118000, 5: 95000 };
+    const OCA27 = Object.fromEntries(Object.entries(TEM26).map(([k, v]) => [k, Math.round(v * 1.15)]));
+    const editing = s.mode === 'edit';
+    const shownC = (t) => editing ? t.c : s.ver === 'tem26' ? (TEM26[t.id] || t.c) : s.ver === 'tem27' ? (s.saved27[t.id] || t.c) : (OCA27[t.id] || t.c);
+    const ORIG0 = OCA27;
+    const PAL = [['#1E3A8A', '#FFFFFF', '#1E3A8A'], ['#1D4ED8', '#FFFFFF', '#1D4ED8'], ['#DBEAFE', '#1E3A8A', '#3B82F6'], ['#EFF6FF', '#1E3A8A', '#60A5FA'], ['#F1F5F9', '#334155', '#93C5FD']];
+    const view = s.titles.map((t) => ({ ...t, c: shownC(t) }));
+    const ref = (view.find((t) => t.name === 'Araştırmacı') || {}).c || 95000;
+    const sorted = view.slice().sort((a, b) => b.c - a.c);
+    const max = Math.max(...sorted.map((t) => t.c), 1);
+    const n = sorted.length;
+    const titles = sorted.map((t, i) => {
+      const p = PAL[Math.min(PAL.length - 1, Math.round(i / Math.max(1, n - 1) * (PAL.length - 1)))];
+      const custom = !t.usage || t.custom;
+      return {
+        name: t.name, custom: !!t.custom, lvl: n - i, bg: p[0], fg: p[1], bar: p[2],
+        usage: t.usage || 'Henüz kullanılmıyor',
+        rowBg: t.id === s.fresh ? '#FFFBEB' : 'transparent',
+        cost: fmt(t.c), w: (t.c / max * 100).toFixed(1) + '%',
+        assume: !editing ? (s.ver === 'oca27' && TEM26[t.id] ? '1 Tem 2026: ' + fmt(TEM26[t.id]) + ' ₺ · +%15' : s.ver === 'tem26' ? 'Hesaplarda Oca 2027 için %12 artış varsayılır' : '')
+          : ORIG0[t.id] ? (t.c === ORIG0[t.id] ? 'Hesaplarda Tem 2027: ' + fmt(Math.round(ORIG0[t.id] * 1.12)) + ' ₺ (%12 varsayım)' : 'Yeni tutar Tem 2027 varsayımının (' + fmt(Math.round(ORIG0[t.id] * 1.12)) + ' ₺) yerine geçer') : '',
+        asFg: editing && ORIG0[t.id] && t.c !== ORIG0[t.id] ? '#854D0E' : '#475569',
+        ro: !editing, inBg: !editing ? '#F8FAFC' : (ORIG0[t.id] && t.c !== ORIG0[t.id] ? '#FFFBEB' : '#FFFFFF'), inBd: editing && ORIG0[t.id] && t.c !== ORIG0[t.id] ? '#CA8A04' : '#CBD5E1',
+        ratio: t.name === 'Araştırmacı' ? 'Başlangıç seviyesi' : 'Araştırmacının ' + (t.c / ref).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' katı',
+        setCost: (e) => this.setState({ titles: s.titles.map((x) => x.id === t.id ? { ...x, c: parse(e.target.value) } : x) }),
+        del: () => this.setState({ lastTitle: { idx: s.titles.findIndex((x) => x.id === t.id), item: s.titles.find((x) => x.id === t.id) }, titles: s.titles.filter((x) => x.id !== t.id) }),
+        delLabel: t.name + ' unvanını sil'
+      };
+    });
+    const name = s.draftName.trim(), cost = parse(s.draftCost);
+    const dup = s.titles.some((t) => t.name.toLocaleLowerCase('tr-TR') === name.toLocaleLowerCase('tr-TR'));
+    const ok = name && cost > 0 && !dup;
+    let msg = 'Eklediğiniz unvan, tüm projelerde personel eklerken seçilebilir hale gelir.', msgColor = '#475569';
+    if (dup) { msg = 'Bu adla bir unvan zaten var.'; msgColor = '#991B1B'; }
+
+    // Taslak Rev'lere etkisi (yeni tablo modunda). Son kayıt 1 Oca 2027; hesaplarda Tem 2027'de %12 artış varsayılır.
+    // Yeni tutar 1 Tem 2027'den (proje ayı 6) geçerli olur ve bu varsayımın yerine geçer; sonraki güncellemeler yine %12.
+    const ORIG = OCA27;
+    const DRAFTS = [
+      { name: 'Akıllı Sensör Platformu', meta: 'Rev.3 · taslak · teklif tutarına etkisi',
+        rows: [[3, 1, 0, 24, 100], [4, 2, 0, 24, 100], [5, 2, 3, 18, 100], [2, 1, 0, 24, 50], [4, 1, 0, 18, 100], [4, 1, 12, 12, 100], [5, 1, 12, 12, 50], [4, 1, 20, 4, 100]] },
+      { name: 'Test Altyapısı Kurulumu', meta: 'Rev.0 · taslak · teklif tutarına etkisi',
+        rows: [[4, 2, 2, 12, 100], [5, 2, 6, 14, 100]] }
+    ];
+    const newC = (id) => { if (!editing) return ORIG[id]; const t = s.titles.find((x) => x.id === Number(id)); return t ? t.c : ORIG[id]; };
+    const changed = Object.keys(ORIG).filter((id) => newC(id) !== ORIG[id]).length;
+    const impacts = DRAFTS.map((d) => {
+      let v = 0;
+      d.rows.forEach(([id, n, st, m, p]) => {
+        if (newC(id) === ORIG[id]) return;
+        for (let k = Math.max(st, 6); k < st + m; k++) v += n * p / 100 * (newC(id) * Math.pow(1.12, Math.floor(k / 6) - 1) - ORIG[id] * Math.pow(1.12, Math.floor(k / 6)));
+      });
+      return { name: d.name, meta: d.meta, v: v * 1.22 };
+    }).filter((x) => Math.round(x.v) !== 0).map((x) => ({
+      name: x.name, meta: x.meta, fg: x.v > 0 ? '#9A3412' : '#166534',
+      d: (x.v > 0 ? '+' : '−') + Math.abs(Math.round(x.v)).toLocaleString('tr-TR') + ' ₺'
+    }));
+    const hasImpact = changed > 0;
+    return {
+      rates: [
+        { id: 'rate-raise', label: 'Maaş güncellemesi', hint: 'Her Ocak ve Temmuz, tüm unvanlara', value: s.raise, change: (e) => this.setState({ raise: Number(e.target.value) }) },
+        { id: 'rate-infl', label: 'Fiyat artışı (yıllık)', hint: 'Diğer giderler, alım ayına kadar', value: s.infl, change: (e) => this.setState({ infl: Number(e.target.value) }) }
+      ],
+      noImpact: !hasImpact, hasImpact, impacts,
+      noImpactTxt: editing ? 'Henüz bir tutar değişmedi. Bir tutarı değiştirdiğinizde taslak tekliflere etkisi burada görünür.' : 'Kayıtlı tablolar değiştirilmez. Yeni tutarlar için "Yeni tutarlar gir" düğmesini kullanın; taslak tekliflere etkisi burada görünür.',
+      viewing: !editing, editing, modeBd: editing ? '#CA8A04' : '#E2E8F0',
+      versions: [['tem26', '1 Tem 2026'], ['oca27', '1 Oca 2027 · son kayıt']].concat(s.saved27 ? [['tem27', '1 Tem 2027 · yeni']] : []).map(([v, label]) => {
+        const on = s.ver === v;
+        return { label, pressed: on ? 'true' : 'false', bg: on ? '#0F172A' : '#FFFFFF', fg: on ? '#FFFFFF' : '#475569', bd: on ? '#0F172A' : '#CBD5E1', pick: () => this.setState({ ver: v, savedMsg: '' }) };
+      }),
+      verNote: s.ver === 'tem26' ? 'Bugün geçerli tablo. Gönderilmiş Rev.2 bu tutarlarla hesaplandı.' : s.ver === 'tem27' ? 'Az önce kaydedildi; 1 Temmuz 2027\'den geçerli.' : '2 Ara 2026\'da kaydedildi; 1 Ocak 2027\'den geçerli. Taslak Rev.3 henüz karar vermedi.',
+      startNew: () => this.setState({ mode: 'edit', savedMsg: '', titles: this.state.titles.map((t) => ({ ...t, c: OCA27[t.id] || t.c })) }),
+      cancelNew: () => this.setState({ mode: 'view', confirm: false, titles: this.state.titles.map((t) => ({ ...t, c: TEM26[t.id] || t.c })) }),
+      noChange: !hasImpact && changed === 0,
+      confirmSave: editing && s.confirm,
+      askSave: () => this.setState({ confirm: true }),
+      cancelSave: () => this.setState({ confirm: false }),
+      saveText: changed + ' unvanın tutarı değişti. ' + (impacts.length ? 'Uyarı çıkacak taslaklar: ' + impacts.map((x) => x.name + ' (' + x.d + ')').join(', ') + '.' : 'Taslak Rev\'lere etkisi yok.') + ' Gönderilmiş Rev\'ler değişmez.',
+      doSave: () => this.setState({ mode: 'view', confirm: false, ver: 'tem27', saved27: Object.fromEntries(this.state.titles.map((t) => [t.id, t.c])), savedMsg: '1 Temmuz 2027 tablosu kaydedildi. Etkilenen taslaklarda uyarı çıkacak.', titles: this.state.titles.map((t) => ({ ...t, c: TEM26[t.id] || t.c })) }),
+      savedMsg: s.savedMsg,
+      changedTxt: changed + ' unvanın tutarı değişti · ' + impacts.length + ' taslak Rev etkileniyor',
+      impBorder: hasImpact ? '#CA8A04' : '#E2E8F0',
+      titles,
+      draftName: s.draftName, draftCost: s.draftCost ? fmt(cost) : '',
+      setDraftName: (e) => this.setState({ draftName: e.target.value }),
+      setDraftCost: (e) => this.setState({ draftCost: e.target.value }),
+      cannotAdd: !ok, addOpacity: ok ? '1' : '0.45', addCursor: ok ? 'pointer' : 'not-allowed',
+      draftMsg: msg, draftMsgColor: msgColor,
+      hasTitleUndo: !!s.lastTitle, titleUndoTxt: s.lastTitle ? s.lastTitle.item.name + ' unvanı silindi.' : '',
+      undoTitle: () => { const u = this.state.lastTitle; const c = this.state.titles.slice(); c.splice(u.idx, 0, u.item); this.setState({ titles: c, lastTitle: null }); },
+      units: s.units.map((u) => ({ name: u })),
+      unitForm: s.unitForm, noUnitForm: !s.unitForm, unitDraft: s.unitDraft,
+      askUnit: () => this.setState({ unitForm: true }),
+      cancelUnit: () => this.setState({ unitForm: false, unitDraft: '' }),
+      setUnitDraft: (e) => this.setState({ unitDraft: e.target.value }),
+      noUnit: !s.unitDraft.trim() || s.units.some((u) => u.toLocaleLowerCase('tr-TR') === s.unitDraft.trim().toLocaleLowerCase('tr-TR')),
+      addUnit: () => this.setState({ units: this.state.units.concat([this.state.unitDraft.trim()]), unitForm: false, unitDraft: '' }),
+      add: (e) => {
+        e.preventDefault();
+        if (!ok) return;
+        const id = this.nextId++;
+        this.setState({ titles: s.titles.concat([{ id, name, c: cost, custom: true }]), draftName: '', draftCost: '', fresh: id });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

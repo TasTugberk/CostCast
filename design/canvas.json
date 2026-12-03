@@ -1,0 +1,180 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-01T09:00:00Z"
+  },
+  "title": "CostCast Design",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "1 · Projelerim / ekibin projeleri (role göre)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Project.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1600,
+      "title": "2 · Proje sayfası, Rev geçmişi, sonuçlandırma",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Rev.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 2350,
+      "title": "3 · Rev özeti: sözleşme, notlar, dondurma",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Estimate.dc.html": {
+      "x": 0,
+      "y": 2470,
+      "w": 1440,
+      "h": 2250,
+      "title": "4 · Maliyet hesabı (başlangıç ayı + aylık artış)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Forecast.dc.html": {
+      "x": 1520,
+      "y": 2470,
+      "w": 1440,
+      "h": 1400,
+      "title": "5 · Varsayımlar ve dönemler",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Compare.dc.html": {
+      "x": 3040,
+      "y": 2470,
+      "w": 1440,
+      "h": 1750,
+      "title": "6 · Rev karşılaştırması (değiştirilebilen kalemler + varsayımlar)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Negotiate.dc.html": {
+      "x": 0,
+      "y": 4840,
+      "w": 1440,
+      "h": 2200,
+      "title": "7 · Pazarlık: müşterinin hedefi ve senaryolar",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Offer.dc.html": {
+      "x": 1520,
+      "y": 4840,
+      "w": 1440,
+      "h": 1950,
+      "title": "8 · Teklif belgesi (Word)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Roles.dc.html": {
+      "x": 3040,
+      "y": 4840,
+      "w": 1440,
+      "h": 1650,
+      "title": "9 · Unvanlar, tarifeler ve varsayılan artış oranları",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "NewProject.dc.html": {
+      "x": 0,
+      "y": 7160,
+      "w": 1440,
+      "h": 1450,
+      "title": "10 · Yeni proje (Projeler › Yeni proje)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "NewRev.dc.html": {
+      "x": 1520,
+      "y": 7160,
+      "w": 1440,
+      "h": 1400,
+      "title": "11 · Yeni Rev aç (proje sayfasından)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Team.dc.html": {
+      "x": 3040,
+      "y": 7160,
+      "w": 1440,
+      "h": 1300,
+      "title": "12 · Ekip görünümü (takım lideri)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Login.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "0 · Giriş (Windows oturumu ya da kurum hesabı)",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Login.dc.html",
+    "Main.dc.html",
+    "Project.dc.html",
+    "Rev.dc.html",
+    "Estimate.dc.html",
+    "Forecast.dc.html",
+    "Compare.dc.html",
+    "Negotiate.dc.html",
+    "Offer.dc.html",
+    "Roles.dc.html",
+    "NewProject.dc.html",
+    "NewRev.dc.html",
+    "Team.dc.html"
+  ],
+  "notes": {
+    "title": {
+      "x": 0,
+      "y": -300,
+      "text": "CostCast — Proje Maliyet Öngörüsü",
+      "kind": "title1",
+      "maxW": 4480
+    },
+    "concept": {
+      "x": -560,
+      "y": 0,
+      "w": 440,
+      "size": "m",
+      "fill": "blue",
+      "text": "Concept (v5) — Rev-based negotiation\n\n• A project is negotiated with the client in Revs (Rev.0, Rev.1 …). Each Rev = Gelen (client's Word contract) + Giden (our revised Word contract, Word offer letter) + cost + PM's meeting notes.\n• The app compares each incoming .docx with the previous one and lists changed articles; the team marks whether each change affects cost ('Henüz bilinmiyor' is temporary and blocks marking as sent). If the comparison misses something (renumbered articles, clean copy, PDF), articles can be added by hand.\n• A corrected client file during a draft Rev replaces the file in that Rev; a new Rev opens only after the latest Rev is marked as sent.\n• No sending from the app: the team marks a Rev as sent; it is then frozen (contract, cost, title costs, increase assumptions). It can be unlocked with a reason while no newer Rev exists.\n• Before marking as sent: articles evaluated, a decision on new title costs, our contract uploaded, and an offer letter whose amount matches the current offer (any cost change makes the letter stale).\n• A new Rev copied from a frozen Rev uses the current title costs by default (or keeps the frozen ones); Compare shows that effect as one 'Unvan maliyetleri ve varsayımlar' line so the totals reconcile.\n• Cost = each personnel row for the months it is active; salary updates on calendar Ocak/Temmuz whatever the start month; other costs entered at offer-date prices (Ara 2026) and increased to the purchase month.\n• Teklif tutarı = cost + Kurum payı %7 + Tolerans %15 (unforeseen costs). Negotiation changes scope/duration/team/costs, never the two shares. Scenarios show effort (adam-ay) before → after.\n• Payment plan is entered by hand on the offer letter, copied from the previous Rev. Projects close as Kabul edildi / Kaybedildi / İptal edildi with a reason.\n• Only one amount is shown: the offer amount (TL), with a USD equivalent. The USD rate is entered by the user (air-gapped network): default on Unvanlar ve Maliyetler, per Rev on Varsayımlar, frozen when sent. No today's-price totals.\n• Team: PMs see their own projects; a project can have up to two PMs (both can open Revs, add notes, mark as sent; actions are logged by name). The team leader sees all PMs' projects and the Ekip view. Sign-in: Windows session (single sign-on) or the institution username/password, checked against the institution directory; roles (PM, takım lideri, yönetici) come from the directory or an admin. No approval step.\n\nAll amounts, files and article texts are sample data."
+    },
+    "flow": {
+      "x": -560,
+      "y": 1350,
+      "w": 440,
+      "size": "m",
+      "fill": "yellow",
+      "text": "Try it\n\nScreen 2: 'Sonuçlandır' → Kabul edildi / Kaybedildi / İptal edildi. 'Yeni Rev aç' is disabled while Rev.3 is a draft.\nScreen 3: set Madde 17.2 → choose in the title-cost banner → 'Dosya seç' → 'Teklif belgesini oluştur' → 'Gönderildi olarak işaretle'. Update title costs after creating the letter: the letter turns stale. Try 'Düzeltilmiş dosya geldi' and 'Maddeyi elle ekle'.\nScreen 4: change a row's start month or duration.\nScreen 5: move the assumptions; pick a later start month to see the calendar effect.\nScreen 6: 'Örnek: yeni unvan maliyetleriyle göster' → the assumptions line closes the gap.\nScreen 7: discount target; duration, people per title, other-cost prices; watch adam-ay. 'Örnek: Rev.3 gönderilmiş olsaydı' → 'Bu senaryoyla Rev.4 aç'.\nScreen 8: the only place the offer letter is created ('Teklif belgesini oluştur', top); intro paragraph by Rev type; payment plan must total %100.\nScreen 9: switch between saved title-cost tables; 'Yeni tutarlar gir' → edit → impact on draft Revs → 'Kaydet' asks for confirmation.\nScreen 10: new project from a contract draft or a şartname.\nScreen 11: choose the title costs for Rev.4; copy from a saved scenario.\nScreens 4, 5, 7, 8: 'Örnek: gönderilmiş (dondurulmuş) Rev görünümü' (bottom) shows the read-only state after sending.\nScreen 3: missing checklist steps are links to where they get fixed.\nScreen 0: 'Windows oturumuyla devam et' or 'Başka bir hesapla giriş yap'. Screen 1: 'Örnek: takım lideri olarak giriş yapılmış olsun' (bottom) → all projects + PM filter + 'Ekip' menu. Screen 12: team overview.\nScreen 2: add/remove the second PM. Screen 5: enter the USD rate."
+    },
+    "style": {
+      "x": -560,
+      "y": 2470,
+      "w": 440,
+      "size": "m",
+      "fill": "gray",
+      "text": "Visual system\n\nSwiss / minimal, data-first, Turkish-first copy (lang=tr, tr-TR number format: 36.762.501 ₺, %7).\nInk #0F172A · Navy #1E3A8A · Gold #CA8A04 (offer amount, drafts, 'Sıra bizde') · Ground #F8FAFC\nCost up = orange, cost down = green, always with +/− sign.\nContract diffs: ÖNCE (red, struck) / SONRA (green), labelled in text too.\nHeadings: Lexend · Body & numbers: Source Sans 3 (tabular figures)"
+    }
+  },
+  "designSystems": []
+}

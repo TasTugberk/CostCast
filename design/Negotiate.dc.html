@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Pazarlık — CostCast</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%231E3A8A%27/%3E%3Crect x=%277%27 y=%2718%27 width=%274.5%27 height=%278%27 rx=%271.2%27 fill=%27%2360A5FA%27/%3E%3Crect x=%2713.75%27 y=%2714%27 width=%274.5%27 height=%2712%27 rx=%271.2%27 fill=%27%23BFDBFE%27/%3E%3Crect x=%2720.5%27 y=%2710.5%27 width=%274.5%27 height=%2715.5%27 rx=%271.2%27 fill=%27%23FFFFFF%27/%3E%3Cpath d=%27M6 14 L12.5 9.5 L17.5 11 L25.5 5.5%27 fill=%27none%27 stroke=%27%23FACC15%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M21.5 5.2 L25.5 5.5 L25 9.4%27 fill=%27none%27 stroke=%27%23FACC15%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F8FAFC}
+a{color:#1E3A8A}a:hover{color:#0F172A}
+.h{font-family:Lexend,system-ui,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.tnav{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;color:#CBD5E1;text-decoration:none;font-weight:600;transition:background-color .2s,color .2s}
+.tnav:hover{background:#1E293B;color:#FFFFFF}
+.tnav.on{background:#1E3A8A;color:#FFFFFF}
+.tab{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 4px;margin-right:24px;border-bottom:3px solid transparent;color:#475569;font-weight:600;font-size:16px;text-decoration:none;transition:color .2s,border-color .2s}
+.tab:hover{color:#0F172A}
+.tab.on{color:#0F172A;border-bottom-color:#CA8A04}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:8px;font:600 15px 'Source Sans 3',sans-serif;cursor:pointer;text-decoration:none;transition:background-color .2s,border-color .2s,color .2s}
+.btn.pri{background:#0F172A;color:#FFFFFF;border:1px solid #0F172A}.btn.pri:hover{background:#1E3A8A;color:#FFFFFF}
+.btn.sec{background:#FFFFFF;color:#0F172A;border:1px solid #CBD5E1}.btn.sec:hover{border-color:#0F172A;color:#0F172A}
+.link{background:none;border:0;padding:0 4px;min-height:44px;font:600 14px 'Source Sans 3',sans-serif;color:#1E3A8A;cursor:pointer;text-decoration:underline}
+.link.del{color:#991B1B}
+.btn:focus-visible,.tnav:focus-visible,.tab:focus-visible,.link:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+.card{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px}
+.lbl{font-size:13px;font-weight:600;color:#475569}
+input[type=range]{width:100%;accent-color:#1E3A8A;min-height:28px;cursor:pointer}
+.step{width:40px;height:40px;border:0;background:transparent;font:700 18px 'Source Sans 3',sans-serif;color:#1E3A8A;cursor:pointer;transition:background-color .2s}
+.step:hover{background:#EFF6FF}
+.step[disabled]{color:#CBD5E1;cursor:not-allowed;background:transparent}
+.step:focus-visible{outline:3px solid #A16207;outline-offset:-3px}
+.fld{box-sizing:border-box;border:1px solid #CBD5E1;border-radius:8px;padding:8px 10px;font:400 15px 'Source Sans 3',sans-serif;color:#0F172A;background:#FFFFFF;min-height:40px}
+.fld:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+.link[disabled]{color:#94A3B8;cursor:not-allowed;text-decoration:none}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:#1E3A8A;flex:none;margin:0}
+.st{width:100%;border-collapse:collapse;font-size:15px;min-width:640px}
+.st th{text-align:left;font-weight:600;color:#475569;font-size:13px;padding:10px 12px;border-bottom:1px solid #E2E8F0}
+.st td{padding:6px 12px;border-bottom:1px solid #F1F5F9;vertical-align:middle}
+.r{text-align:right !important}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 8px;margin-left:-8px;border-radius:8px;font-size:15px;font-weight:600;color:#1E3A8A;text-decoration:none;transition:background-color .2s}.back:hover{background:#EFF6FF;color:#0F172A}.back:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+.frz{display:contents;border:0;margin:0;padding:0;min-width:0}
+fieldset[disabled] .btn,fieldset[disabled] .icon,fieldset[disabled] .step,fieldset[disabled] .seg,fieldset[disabled] .link{opacity:.5;cursor:not-allowed}
+fieldset[disabled] input,fieldset[disabled] select,fieldset[disabled] textarea{background:#F1F5F9 !important;color:#334155;cursor:not-allowed}
+.demo{background:none;border:0;padding:0 4px;min-height:44px;font:600 13px 'Source Sans 3',sans-serif;color:#475569;cursor:pointer;text-decoration:underline}
+.demo:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'Source Sans 3', system-ui, sans-serif; color: #0F172A; background: #F8FAFC">
+  <header style="background: #0F172A; padding: 10px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px">
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; min-height: 44px">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1E3A8A"></rect><rect x="7" y="18" width="4.5" height="8" rx="1.2" fill="#60A5FA"></rect><rect x="13.75" y="14" width="4.5" height="12" rx="1.2" fill="#BFDBFE"></rect><rect x="20.5" y="10.5" width="4.5" height="15.5" rx="1.2" fill="#FFFFFF"></rect><path d="M6 14 L12.5 9.5 L17.5 11 L25.5 5.5" fill="none" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M21.5 5.2 L25.5 5.5 L25 9.4" fill="none" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span class="h" style="font-size: 19px; font-weight: 600; color: #FFFFFF">CostCast</span>
+    </a>
+    <nav aria-label="Ana menü" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a class="tnav on" href="Main.dc.html" aria-current="true">Projeler</a>
+      <a class="tnav" href="Roles.dc.html">Unvanlar ve Maliyetler</a>
+    </nav>
+    <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #CBD5E1; font-size: 14px"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 999px; background: #334155; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">EK</span><span><b style="color: #FFFFFF">E. Kaya</b> · Proje yöneticisi</span></span>
+    <a class="tnav" href="Login.dc.html" style="font-size: 14px">Çıkış</a>
+  </header>
+
+  <div style="background: #FFFFFF; border-bottom: 1px solid #E2E8F0">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 20px 32px 0; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px"><a class="back" href="Rev.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"></path></svg>Rev.3 özetine dön</a><nav aria-label="Konum" style="font-size: 14px; color: #475569; display: flex; gap: 8px; flex-wrap: wrap"><a href="Main.dc.html" style="text-decoration: none">Projeler</a><span aria-hidden="true">›</span><a href="Project.dc.html" style="text-decoration: none">Akıllı Sensör Platformu</a><span aria-hidden="true">›</span><a href="Rev.dc.html" style="text-decoration: none">Rev.3</a><span aria-hidden="true">›</span><span>Pazarlık</span></nav></div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+        <h1 class="h" style="margin: 0; font-size: 30px; font-weight: 600">Akıllı Sensör Platformu — Rev.3</h1>
+        <span style="display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; padding: 4px 12px; border-radius: 999px; background: {{ pill.bg }}; color: {{ pill.fg }}">{{ pill.text }}</span>
+      </div>
+      <nav aria-label="Rev sayfaları" style="display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin">
+        <a class="tab" href="Rev.dc.html">Rev özeti</a>
+        <a class="tab" href="Estimate.dc.html">Maliyet hesabı</a>
+        <a class="tab" href="Forecast.dc.html">Varsayımlar ve dönemler</a>
+        <a class="tab on" href="Negotiate.dc.html" aria-current="page">Pazarlık</a>
+        <a class="tab" href="Offer.dc.html">Teklif belgesi</a>
+      </nav>
+    </div>
+  </div>
+
+  <main style="max-width: 1320px; margin: 0 auto; padding: 24px 32px 56px; display: flex; flex-direction: column; gap: 24px">
+
+    <!-- Müşterinin isteği -->
+    <section class="card" aria-labelledby="tg-h" style="padding: 24px; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h2 id="tg-h" class="h" style="margin: 0; font-size: 21px; font-weight: 600">Müşterinin isteği</h2>
+        <span style="font-size: 15px; color: #475569; line-height: 1.5">Müşteri indirim isterse hedef tutarı girin. Kurum payı ve tolerans maliyetin üzerine eklenir ve pazarlıkta düşürülmez; teklifi düşürmek için aşağıda kapsamı, süreyi veya giderleri değiştirin.</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end">
+        <div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+            <label for="disc" style="font-weight: 600; font-size: 16px">İstenen indirim</label>
+            <span class="h num" style="font-size: 20px; font-weight: 600">{{ discTxt }}</span>
+          </div>
+          <input id="disc" type="range" min="0" max="20" step="0.5" value="{{ disc }}" onInput="{{ setDisc }}" aria-valuetext="{{ discTxt }}">
+          <span style="display: flex; justify-content: space-between; font-size: 13px; color: #475569"><span>%0</span><span>%20</span></span>
+          <label style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; color: #475569">ya da hedef tutarı yazın
+            <span style="display: inline-flex; align-items: center; gap: 4px"><input class="fld num" inputmode="numeric" value="{{ targetInput }}" onChange="{{ setTarget }}" style="width: 150px; text-align: right"><span>₺</span></span>
+          </label>
+        </div>
+        <div style="flex: 1 1 520px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px">
+          <div style="padding: 12px 14px; border: 1px solid #E2E8F0; border-radius: 10px; display: flex; flex-direction: column; gap: 2px"><span class="lbl">Rev.3 teklifi</span><span class="h num" style="font-size: 20px; font-weight: 600">{{ offerTxt }}</span></div>
+          <div style="padding: 12px 14px; border: 1px solid #BFDBFE; background: #EFF6FF; border-radius: 10px; display: flex; flex-direction: column; gap: 2px"><span class="lbl">Müşterinin hedefi</span><span class="h num" style="font-size: 20px; font-weight: 600; color: #1E3A8A">{{ targetTxt }}</span></div>
+          <div style="padding: 12px 14px; border: 1px solid #E2E8F0; border-radius: 10px; display: flex; flex-direction: column; gap: 2px"><span class="lbl">Düşürülmesi gereken</span><span class="h num" style="font-size: 20px; font-weight: 600">{{ cutTxt }}</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Senaryo -->
+    <section class="card" aria-labelledby="sc-h" style="padding: 24px; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h2 id="sc-h" class="h" style="margin: 0; font-size: 21px; font-weight: 600">Ne değiştirirsek ne olur?</h2>
+        <span style="font-size: 15px; color: #475569">Senaryolar Rev'i değiştirmez. Uygun olanı kaydedin; beğendiğinizi taslak Rev.3'e uygulayın ya da Rev.3 gönderildiyse onunla Rev.4 açın.</span>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+        <div style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 18px">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline"><label for="dur" style="font-weight: 600; font-size: 15px">Proje süresi</label><span class="h num" style="font-weight: 600; font-size: 17px">{{ durTxt }}</span></div>
+            <input id="dur" type="range" min="12" max="36" step="1" value="{{ dur }}" onInput="{{ setDur }}">
+            <span style="font-size: 13px; color: #475569">Aynı ekip, daha kısa ya da uzun sürede çalışır; herkesin başlangıç ayı ve süresi orantılı kayar. Rev.3: 24 ay.</span>
+          </div>
+          <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+            <legend style="font-weight: 600; font-size: 15px; padding: 0 0 4px">Birimler ve kişi sayıları</legend>
+            <span style="font-size: 13px; color: #475569; margin-top: -6px">Her unvanda kaç kişi çalışacağını değiştirin. 0 kişi, o satırın çıkarılması demektir.</span>
+            <sc-for list="{{ units }}" as="u" hint-placeholder-count="3">
+              <div style="border: 1px solid {{ u.bd }}; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; background: {{ u.bg }}">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px">
+                  <b style="font-size: 15px">{{ u.name }}</b>
+                  <span class="num" style="font-size: 14px"><span style="font-weight: 600; color: {{ u.pFg }}">{{ u.people }}</span> <span style="color: #475569">· {{ u.amt }}</span></span>
+                </div>
+                <sc-for list="{{ u.rows }}" as="r" hint-placeholder-count="3">
+                  <div style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid #F1F5F9">
+                    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; color: {{ r.tFg }}">{{ r.title }}</span><span class="num" style="font-size: 13px; color: #475569">{{ r.span }}</span></span>
+                    <span style="display: inline-flex; align-items: center; border: 1px solid #CBD5E1; border-radius: 8px; overflow: hidden; background: #FFFFFF">
+                      <button class="step" type="button" aria-label="{{ r.decLabel }}" disabled="{{ r.noDec }}" onClick="{{ r.dec }}">−</button>
+                      <span class="num" aria-live="polite" style="min-width: 30px; text-align: center; font-weight: 700; color: {{ r.nFg }}">{{ r.n }}</span>
+                      <button class="step" type="button" aria-label="{{ r.incLabel }}" disabled="{{ r.noInc }}" onClick="{{ r.inc }}">+</button>
+                    </span>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </fieldset>
+          <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column">
+            <legend style="font-weight: 600; font-size: 15px; padding: 0 0 4px">Diğer giderler</legend>
+            <span style="font-size: 13px; color: #475569; margin-bottom: 6px">Fiyatı değiştirin (Ara 2026 fiyatı); 0 kalemi çıkarır. Sağda teklife etkisi.</span>
+            <sc-for list="{{ others }}" as="o" hint-placeholder-count="4">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 52px; border-top: 1px solid #F1F5F9; padding: 6px 0">
+                <label for="{{ o.id }}" style="flex: 1 1 150px; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px">{{ o.name }}</span><span style="font-size: 13px; color: #475569">{{ o.sub }}</span></label>
+                <span style="display: inline-flex; align-items: center; gap: 4px"><input id="{{ o.id }}" class="fld num" inputmode="numeric" value="{{ o.value }}" onChange="{{ o.set }}" style="width: 120px; text-align: right; border-color: {{ o.bd }}"><span style="color: #475569">₺</span></span>
+                <button class="link" type="button" disabled="{{ o.noZero }}" onClick="{{ o.zero }}" style="min-height: 44px">Çıkar</button>
+                <span class="num" style="flex: 0 0 120px; text-align: right; font-size: 14px; color: #475569">{{ o.amt }}</span>
+              </div>
+            </sc-for>
+          </fieldset>
+          <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column">
+            <legend style="font-weight: 600; font-size: 15px; padding: 0 0 4px">Sözleşme maddeleri</legend>
+            <label class="chk"><input type="checkbox" checked="{{ noSaha }}" onChange="{{ toggleSaha }}"><span style="flex: 1">Saha kabul testi olmasın (Madde 9.3)</span><span class="num" style="font-size: 14px; color: #475569">personel + seyahat</span></label>
+          </fieldset>
+          <button class="link" type="button" onClick="{{ resetSc }}" style="align-self: flex-start">Rev.3 değerlerine dön</button>
+        </div>
+
+        <div style="flex: 1 1 420px; position: sticky; top: 16px; align-self: flex-start; display: flex; flex-direction: column; gap: 14px; padding: 20px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px">
+          <span class="lbl">Senaryo: {{ scName }}</span>
+          <span class="h num" style="font-size: 32px; font-weight: 700; color: #854D0E">{{ scTotal }}</span>
+          <span class="num" style="font-size: 14px; color: #475569; margin-top: -10px">{{ scUsd }}</span>
+          <span class="num" style="font-size: 15px; font-weight: 600; color: {{ scDFg }}">{{ scDiff }}</span>
+          <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; background: {{ goal.bg }}; color: {{ goal.fg }}; font-weight: 700; font-size: 15px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ goal.icon }}"></path></svg>
+            <span class="num">{{ goal.text }}</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px">
+            <span style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 15px"><span style="color: #475569">Efor</span><b class="num">{{ effort }}</b></span>
+            <span style="font-size: 13px; color: {{ effFg }}">{{ effortNote }}</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; padding-top: 10px; border-top: 1px solid #E2E8F0">
+            <sc-for list="{{ scRows }}" as="r" hint-placeholder-count="4">
+              <div style="display: flex; justify-content: space-between; gap: 8px"><span style="color: #475569">{{ r.label }}</span><span class="num" style="font-weight: 600">{{ r.v }}</span></div>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px">
+            <sc-if value="{{ noSaveForm }}" hint-placeholder-val="true"><button class="btn pri" type="button" onClick="{{ askSave }}">Senaryoyu kaydet</button></sc-if>
+            <sc-if value="{{ notApplied }}" hint-placeholder-val="true"><button class="btn sec" type="button" onClick="{{ askApply }}">Rev.3'e uygula</button></sc-if>
+            <sc-if value="{{ canRev4 }}" hint-placeholder-val="false"><a class="btn sec" href="NewRev.dc.html">Bu senaryoyla Rev.4 aç</a></sc-if>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: #475569">
+            <span style="flex: 1 1 240px; line-height: 1.45">{{ frozenNote }}</span>
+            <button class="link" type="button" onClick="{{ toggleFrozen }}" style="font-size: 13px">{{ frozenBtn }}</button>
+          </div>
+          <sc-if value="{{ confirm }}" hint-placeholder-val="false">
+            <div role="alertdialog" aria-labelledby="ap-h" style="display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px">
+              <b id="ap-h">Rev.3'ün maliyet hesabı bu senaryoya göre değişecek</b>
+              <span style="font-size: 14px; line-height: 1.5">{{ applyText }} Teklif belgesi varsa yeniden oluşturmanız gerekir.</span>
+              <span style="display: flex; flex-wrap: wrap; gap: 8px"><button class="btn pri" type="button" onClick="{{ doApply }}">Uygula</button><button class="btn sec" type="button" onClick="{{ cancelApply }}">Vazgeç</button></span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ applied }}" hint-placeholder-val="false">
+            <span role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #166534">Rev.3 bu senaryoya göre güncellendi. <button class="link" type="button" onClick="{{ undoApply }}">Geri al</button></span>
+          </sc-if>
+          <sc-if value="{{ saveForm }}" hint-placeholder-val="false">
+            <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding: 12px; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 10px">
+              <label style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: #475569">Senaryo notu (neden, kim istedi)
+                <input class="fld" type="text" placeholder="Örn. Müşteri 10 Ara toplantısında sordu" value="{{ scNote }}" onInput="{{ setScNote }}">
+              </label>
+              <button class="btn pri" type="button" onClick="{{ saveSc }}">Kaydet</button>
+              <button class="btn sec" type="button" onClick="{{ cancelSave }}">Vazgeç</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ msg }}" hint-placeholder-val="false"><span role="status" style="font-size: 14px; color: #166534; font-weight: 600">{{ msg }}</span></sc-if>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h3 class="h" style="margin: 0; font-size: 17px; font-weight: 600">Kayıtlı senaryolar</h3>
+        <sc-if value="{{ hasDelUndo }}" hint-placeholder-val="false"><span role="status" style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #475569">{{ delUndoTxt }}<button class="btn sec" type="button" onClick="{{ undoDel }}" style="padding: 0 12px">Geri al</button></span></sc-if>
+        <div style="overflow-x: auto; border: 1px solid #E2E8F0; border-radius: 10px">
+          <table class="st">
+            <thead><tr><th scope="col">Senaryo</th><th scope="col" class="r">Teklif tutarı</th><th scope="col" class="r">Rev.3'e göre</th><th scope="col" class="r">Efor</th><th scope="col">Hedefe göre</th><th scope="col">Not</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">İşlemler</span></th></tr></thead>
+            <tbody>
+              <sc-for list="{{ saved }}" as="x" hint-placeholder-count="2">
+                <tr>
+                  <td style="font-weight: 600">{{ x.name }}</td>
+                  <td class="r num" style="font-weight: 600">{{ x.total }}</td>
+                  <td class="r num" style="color: {{ x.dFg }}; font-weight: 600">{{ x.diff }}</td>
+                  <td class="r num" style="font-size: 14px; color: #475569; white-space: nowrap">{{ x.am }}</td>
+                  <td class="num" style="font-size: 14px; font-weight: 600; color: {{ x.gFg }}">{{ x.goal }}</td>
+                  <td style="font-size: 14px; color: #475569">{{ x.note }}</td>
+                  <td class="r" style="white-space: nowrap"><button class="link" type="button" onClick="{{ x.load }}">Aç</button><button class="link del" type="button" onClick="{{ x.del }}" style="margin-left: 20px" aria-label="{{ x.delLabel }}">Sil</button></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <p style="margin: 0; font-size: 14px; color: #475569">Tutarlar örnektir. Tüm tutarlara maaş güncellemeleri ve fiyat artışları, kurum payı %7 ve tolerans %15 dahildir.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2200}}'>
+class Component extends DCLogic {
+  state = {
+    disc: 8, dur: 24, n: { 1: 1, 2: 2, 3: 2, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1 }, ov: [1850000, 640000, 220000, 900000], noSaha: false,
+    confirm: false, applied: false, msg: '', frozen: false, lastDel: null, saveForm: false, scNote: '',
+    saved: [
+      { id: 1, dur: 20, n: { 1: 1, 2: 2, 3: 2, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1 }, ov: [1850000, 640000, 220000, 900000], noSaha: false, note: 'Müşteri 2 Ara toplantısında sordu' },
+      { id: 2, dur: 24, n: { 1: 1, 2: 2, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1 }, ov: [1850000, 640000, 220000, 600000], noSaha: false, note: 'Yazılımda 1 Araştırmacı eksik, hizmet alımı 600 bine pazarlıkla' },
+      { id: 3, dur: 24, n: { 1: 1, 2: 2, 3: 2, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1 }, ov: [1850000, 640000, 220000, 900000], noSaha: true, note: 'Madde 9.3 kabul edilmezse' }
+    ]
+  };
+  nextId = 4;
+
+  renderVals() {
+    const s = this.state;
+    const tl = (n) => Math.round(n).toLocaleString('tr-TR') + ' ₺';
+    const sg = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(Math.round(n)).toLocaleString('tr-TR') + ' ₺';
+    const pc1 = (v) => '%' + v.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+    const MN = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+    const ml = (k) => MN[k % 12] + ' ' + String(2027 + Math.floor(k / 12)).slice(2);
+
+    // Rev.3 verisi (Maliyet hesabı ile aynı)
+    const T = [['Araştırmacı', 95000], ['Uzman Araştırmacı', 118000], ['Kıdemli Uzman Araştırmacı', 142000], ['Başuzman Araştırmacı', 168000], ['Kıdemli Başuzman Araştırmacı', 196000]];
+    const UNITS = ['Yazılım Geliştirme', 'Elektronik Tasarım', 'Test ve Doğrulama'];
+    const ROWS = [
+      { id: 1, u: 0, t: 2, n: 1, s: 0, m: 24, p: 100 }, { id: 2, u: 0, t: 1, n: 2, s: 0, m: 24, p: 100 }, { id: 3, u: 0, t: 0, n: 2, s: 3, m: 18, p: 100 },
+      { id: 4, u: 1, t: 3, n: 1, s: 0, m: 24, p: 50 }, { id: 5, u: 1, t: 1, n: 1, s: 0, m: 18, p: 100 },
+      { id: 6, u: 2, t: 1, n: 1, s: 12, m: 12, p: 100 }, { id: 7, u: 2, t: 0, n: 1, s: 12, m: 12, p: 50 }, { id: 8, u: 2, t: 1, n: 1, s: 20, m: 4, p: 100, note: 'saha testi' }
+    ];
+    const BASE_N = Object.fromEntries(ROWS.map((r) => [r.id, r.n]));
+    const OTH = [['Makine ve teçhizat', 1850000, 3], ['Sarf malzemesi', 640000, 9], ['Seyahat', 220000, 21], ['Hizmet alımı', 900000, 15]];
+    const SH = 1 + 0.07 + 0.15;
+    const span = (r, dur) => { const f = dur / 24, st = Math.round(r.s * f), m = Math.max(1, Math.round(r.m * f)); return { st, end: Math.min(dur, st + m) - 1 }; };
+    const rowOn = (p, r) => !(p.noSaha && r.id === 8);
+    // Takvim: proje Oca 2027 (tarife Tem 2026'dan 6 ay sonra), maaş güncellemesi her Ocak/Temmuz; fiyatlar Ara 2026 fiyatı
+    const START = 6, PD = 5;
+    const SAHA_TRAVEL = 80000; // saha testi seyahati (Madde 9.3)
+    const othVal = (p, i) => i === 2 && p.noSaha ? Math.max(0, p.ov[i] - SAHA_TRAVEL) : p.ov[i];
+    const amf = (v) => v.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' adam-ay';
+    const calc = (p) => {
+      let P = 0; const uP = [0, 0, 0], uA = [0, 0, 0];
+      ROWS.forEach((r) => {
+        if (!rowOn(p, r)) return;
+        const { st, end } = span(r, p.dur), n = p.n[r.id];
+        for (let k = st; k <= end; k++) { const v = n * r.p / 100 * T[r.t][1] * Math.pow(1.12, Math.floor((START + k) / 6)); P += v; uP[r.u] += v; uA[r.u] += n * r.p / 100; }
+      });
+      let O = 0;
+      OTH.forEach(([, , k], i) => { O += othVal(p, i) * Math.pow(1.3, (START + Math.round(k * p.dur / 24) - PD) / 12); });
+      const D = P + O;
+      return { P, O, uP, uA, am: uA[0] + uA[1] + uA[2], kp: D * 0.07, tol: D * 0.15, total: D * SH };
+    };
+    const unitN = (p, u) => ROWS.filter((r) => r.u === u && rowOn(p, r)).reduce((a, r) => a + p.n[r.id], 0);
+    const BASE_OV = OTH.map((o) => o[1]);
+    const REV = { dur: 24, n: BASE_N, ov: BASE_OV, noSaha: false };
+    const rev = calc(REV);
+    const offer = rev.total, target = offer * (1 - s.disc / 100);
+
+    const cur = { dur: s.dur, n: s.n, ov: s.ov, noSaha: s.noSaha };
+    const sc = calc(cur);
+    const nameOf = (p) => {
+      const parts = [];
+      if (p.dur !== 24) parts.push(p.dur + ' ay');
+      UNITS.forEach((u, i) => {
+        const rs = ROWS.filter((r) => r.u === i && rowOn(p, r));
+        const c = rs.reduce((a, r) => a + p.n[r.id], 0), bb = rs.reduce((a, r) => a + BASE_N[r.id], 0);
+        if (c === 0) parts.push(u + ' yok');
+        else if (c !== bb) parts.push(u.split(' ')[0] + ' ' + bb + ' → ' + c + ' kişi');
+      });
+      OTH.forEach((o, i) => { if (!p.ov[i]) parts.push(o[0].toLocaleLowerCase('tr-TR') + ' yok'); else if (p.ov[i] !== o[1]) parts.push(o[0].split(' ')[0].toLocaleLowerCase('tr-TR') + ' ' + (p.ov[i] / 1000).toLocaleString('tr-TR') + ' bin'); });
+      if (p.noSaha) parts.push('saha testi yok');
+      const t = parts.length ? parts.join(' · ') : 'Rev.3 ile aynı';
+      return t.charAt(0).toLocaleUpperCase('tr-TR') + t.slice(1);
+    };
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const isRev = same(cur, REV);
+    const goalOf = (total) => {
+      if (!s.disc) return { text: 'Hedef girilmedi', short: '—', bg: '#F1F5F9', fg: '#475569', icon: 'M5 12h14' };
+      const gap = total - target;
+      return gap <= 0
+        ? { text: 'Hedefe ulaşıldı (' + sg(gap) + ')', short: 'Ulaşıldı', bg: '#F0FDF4', fg: '#166534', icon: 'M20 6L9 17l-5-5' }
+        : { text: 'Hedefe ' + tl(gap) + ' kaldı', short: tl(gap) + ' kaldı', bg: '#FFF7ED', fg: '#9A3412', icon: 'M12 8v4M12 16h.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z' };
+    };
+    const g = goalOf(sc.total);
+    const dSc = sc.total - offer;
+    const setN = (id, v) => this.setState({ n: { ...this.state.n, [id]: Math.max(0, Math.min(9, v)) }, msg: '', applied: false });
+
+    const units = UNITS.map((name, ui) => {
+      const b = unitN(REV, ui), c = unitN(cur, ui);
+      const rows = ROWS.filter((r) => r.u === ui).map((r) => {
+        const on = rowOn(cur, r), n = s.n[r.id], sp = span(r, s.dur);
+        const title = T[r.t][0] + (r.note ? ' (' + r.note + ')' : '') + (r.p < 100 ? ' · %' + r.p : '');
+        return {
+          title, span: on ? ml(sp.st) + ' – ' + ml(sp.end) : 'Senaryoda çıkarıldı (Madde 9.3)',
+          n: on ? n : 0, tFg: on && n ? '#0F172A' : '#64748B',
+          nFg: n !== BASE_N[r.id] ? '#854D0E' : '#0F172A',
+          noDec: !on || n === 0, noInc: !on || n >= 9,
+          dec: () => setN(r.id, n - 1), inc: () => setN(r.id, n + 1),
+          decLabel: name + ' · ' + T[r.t][0] + ' kişi sayısını azalt', incLabel: name + ' · ' + T[r.t][0] + ' kişi sayısını artır'
+        };
+      });
+      const changed = c !== b;
+      return { name, rows, amt: amf(sc.uA[ui]) + ' · ' + tl(sc.uP[ui] * SH),
+        people: c === 0 ? 'Birim yok' : (changed ? b + ' → ' + c + ' kişi' : c + ' kişi'),
+        pFg: changed ? '#854D0E' : '#0F172A', bd: changed ? '#FCD34D' : '#E2E8F0', bg: c === 0 ? '#F8FAFC' : '#FFFFFF' };
+    });
+
+    return {
+      pill: s.frozen ? { text: 'Gönderildi · donduruldu', bg: '#DBEAFE', fg: '#1E40AF' } : { text: 'Taslak', bg: '#FEF3C7', fg: '#854D0E' },
+      hasDelUndo: !!s.lastDel, delUndoTxt: s.lastDel ? '"' + nameOf(s.lastDel.item) + '" silindi.' : '',
+      undoDel: () => { const u = this.state.lastDel; const c = this.state.saved.slice(); c.splice(u.idx, 0, u.item); this.setState({ saved: c, lastDel: null }); },
+      targetInput: Math.round(target).toLocaleString('tr-TR'),
+      setTarget: (e) => { const v = Number(String(e.target.value).replace(/[^0-9]/g, '')) || 0; if (v > 0 && v <= offer) this.setState({ disc: Math.round((1 - v / offer) * 1000) / 10 }); },
+      disc: s.disc, discTxt: pc1(s.disc), setDisc: (e) => this.setState({ disc: Number(e.target.value) }),
+      offerTxt: tl(offer), targetTxt: tl(target), cutTxt: tl(offer - target),
+      dur: s.dur, durTxt: s.dur + ' ay', setDur: (e) => this.setState({ dur: Number(e.target.value), msg: '', applied: false }),
+      units,
+      others: OTH.map(([name, v, k], i) => {
+        const val = othVal(cur, i), chg = s.ov[i] !== v;
+        return { name, id: 'ov' + i, value: s.ov[i].toLocaleString('tr-TR'),
+          amt: val ? tl(val * Math.pow(1.3, (START + Math.round(k * s.dur / 24) - PD) / 12) * SH) : 'Çıkarıldı',
+          sub: (chg ? 'Rev.3: ' + v.toLocaleString('tr-TR') + ' ₺' : 'Rev.3 ile aynı') + (i === 2 && s.noSaha ? ' · saha testi seyahati düşüldü (−80.000)' : ''),
+          bd: chg ? '#CA8A04' : '#CBD5E1', noZero: !s.ov[i],
+          set: (e) => { const x = Number(String(e.target.value).replace(/[^0-9]/g, '')) || 0; this.setState({ ov: this.state.ov.map((y, j) => j === i ? x : y), msg: '', applied: false }); },
+          zero: () => this.setState({ ov: this.state.ov.map((y, j) => j === i ? 0 : y), msg: '', applied: false }) };
+      }),
+      noSaha: s.noSaha, toggleSaha: () => this.setState({ noSaha: !this.state.noSaha, msg: '', applied: false }),
+      resetSc: () => this.setState({ dur: 24, n: { ...BASE_N }, ov: BASE_OV.slice(), noSaha: false, msg: '', applied: false }),
+      effort: amf(rev.am) + ' → ' + amf(sc.am),
+      effortNote: sc.am === rev.am ? 'Efor Rev.3 ile aynı.' : sc.am < rev.am
+        ? 'İş, ' + pc1((rev.am - sc.am) / rev.am * 100) + ' daha az eforla yapılmalı. Ekip bunu karşılayabilir mi?'
+        : 'Efor ' + pc1((sc.am - rev.am) / rev.am * 100) + ' artar.',
+      effFg: sc.am < rev.am ? '#9A3412' : '#475569',
+      scName: nameOf(cur),
+      scTotal: tl(sc.total), scUsd: '≈ ' + Math.round(sc.total / 43).toLocaleString('tr-TR') + ' USD · hedef ≈ ' + Math.round(target / 43).toLocaleString('tr-TR') + ' USD',
+      scDiff: isRev ? 'Rev.3 ile aynı' : 'Rev.3\'e göre ' + sg(dSc) + ' (' + (dSc > 0 ? '+' : '−') + pc1(Math.abs(dSc) / offer * 100) + ')',
+      scDFg: dSc > 0 ? '#9A3412' : dSc < 0 ? '#166534' : '#475569',
+      goal: g,
+      scRows: [
+        { label: 'Personel giderleri (' + UNITS.reduce((a, u, i) => a + unitN(cur, i), 0) + ' kişi)', v: tl(sc.P) },
+        { label: 'Diğer giderler', v: tl(sc.O) },
+        { label: '+ Kurum payı %7', v: tl(sc.kp) },
+        { label: '+ Tolerans %15', v: tl(sc.tol) }
+      ],
+      saveForm: s.saveForm, noSaveForm: !s.saveForm, scNote: s.scNote,
+      askSave: () => this.setState({ saveForm: true, msg: '' }),
+      cancelSave: () => this.setState({ saveForm: false, scNote: '' }),
+      setScNote: (e) => this.setState({ scNote: e.target.value }),
+      saveSc: () => this.setState({
+        saved: this.state.saved.concat([{ id: this.nextId++, dur: cur.dur, n: { ...cur.n }, ov: cur.ov.slice(), noSaha: cur.noSaha, note: (this.state.scNote.trim() || 'Not yok') + ' · 3 Ara 2026' }]),
+        msg: 'Senaryo kaydedildi.', saveForm: false, scNote: ''
+      }),
+      msg: s.msg,
+      confirm: s.confirm && !s.frozen, applied: s.applied && !s.frozen, notApplied: !s.applied && !s.confirm && !isRev && !s.frozen,
+      canRev4: s.frozen && !isRev,
+      frozenNote: s.frozen ? 'Rev.3 gönderildi ve donduruldu; senaryo ona uygulanamaz. Senaryo, Rev.4\'ün başlangıç maliyeti olur.' : 'Rev.3 gönderildi olarak işaretlenirse "Rev.3\'e uygula" yerine "Bu senaryoyla Rev.4 aç" görünür.',
+      frozenBtn: s.frozen ? 'Taslak Rev.3 görünümüne dön' : 'Örnek: Rev.3 gönderilmiş olsaydı',
+      toggleFrozen: () => this.setState({ frozen: !this.state.frozen, confirm: false, applied: false }),
+      applyText: 'Teklif ' + tl(offer) + ' → ' + tl(sc.total) + ' olur (' + sg(dSc) + '). Kişi sayıları, süreler ve giderler maliyet hesabına aktarılır.',
+      askApply: () => this.setState({ confirm: true }),
+      cancelApply: () => this.setState({ confirm: false }),
+      doApply: () => this.setState({ confirm: false, applied: true }),
+      undoApply: () => this.setState({ applied: false }),
+      saved: s.saved.map((x) => {
+        const r = calc(x), d = r.total - offer, gg = goalOf(r.total);
+        return { name: nameOf(x), total: tl(r.total), am: amf(r.am), diff: sg(d), dFg: d > 0 ? '#9A3412' : '#166534', goal: gg.short, gFg: gg.fg, note: x.note,
+          load: () => this.setState({ dur: x.dur, n: { ...x.n }, ov: x.ov.slice(), noSaha: x.noSaha, msg: '', applied: false }),
+          del: () => this.setState({ lastDel: { idx: this.state.saved.findIndex((y) => y.id === x.id), item: x }, saved: this.state.saved.filter((y) => y.id !== x.id) }),
+          delLabel: nameOf(x) + ' senaryosunu sil' };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Maliyet hesabı — CostCast</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%231E3A8A%27/%3E%3Crect x=%277%27 y=%2718%27 width=%274.5%27 height=%278%27 rx=%271.2%27 fill=%27%2360A5FA%27/%3E%3Crect x=%2713.75%27 y=%2714%27 width=%274.5%27 height=%2712%27 rx=%271.2%27 fill=%27%23BFDBFE%27/%3E%3Crect x=%2720.5%27 y=%2710.5%27 width=%274.5%27 height=%2715.5%27 rx=%271.2%27 fill=%27%23FFFFFF%27/%3E%3Cpath d=%27M6 14 L12.5 9.5 L17.5 11 L25.5 5.5%27 fill=%27none%27 stroke=%27%23FACC15%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M21.5 5.2 L25.5 5.5 L25 9.4%27 fill=%27none%27 stroke=%27%23FACC15%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F8FAFC}
+a{color:#1E3A8A}a:hover{color:#0F172A}
+.h{font-family:Lexend,system-ui,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.tnav{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;color:#CBD5E1;text-decoration:none;font-weight:600;transition:background-color .2s,color .2s}
+.tnav:hover{background:#1E293B;color:#FFFFFF}
+.tnav.on{background:#1E3A8A;color:#FFFFFF}
+.tab{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 4px;margin-right:24px;border-bottom:3px solid transparent;color:#475569;font-weight:600;font-size:16px;text-decoration:none;transition:color .2s,border-color .2s}
+.tab:hover{color:#0F172A}
+.tab.on{color:#0F172A;border-bottom-color:#CA8A04}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:8px;font:600 15px 'Source Sans 3',sans-serif;cursor:pointer;text-decoration:none;transition:background-color .2s,border-color .2s,color .2s}
+.btn.pri{background:#0F172A;color:#FFFFFF;border:1px solid #0F172A}.btn.pri:hover{background:#1E3A8A}
+.btn.sec{background:#FFFFFF;color:#0F172A;border:1px solid #CBD5E1}.btn.sec:hover{border-color:#0F172A}
+.btn.ghost{background:transparent;color:#1E3A8A;border:1px dashed #93C5FD}.btn.ghost:hover{background:#EFF6FF;border-color:#1E3A8A}
+.seg{min-height:44px;padding:0 14px;border-radius:8px;font:600 14px 'Source Sans 3',sans-serif;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s}
+.seg:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+input[placeholder="Kalem adı"]:hover{border-color:#CBD5E1 !important;background:#FFFFFF !important}
+input[placeholder="Kalem adı"]:focus-visible{outline:3px solid #A16207;outline-offset:2px;background:#FFFFFF !important}
+.icon{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:8px;color:#475569;cursor:pointer;transition:background-color .2s,color .2s}
+.icon:hover{background:#FEE2E2;color:#991B1B}
+.step{width:44px;height:44px;border:0;background:transparent;font:700 18px 'Source Sans 3',sans-serif;color:#1E3A8A;cursor:pointer;transition:background-color .2s}
+.step:hover{background:#EFF6FF}
+.step[disabled]{color:#CBD5E1;cursor:not-allowed;background:transparent}
+.fld{min-height:40px;border:1px solid #CBD5E1;border-radius:8px;padding:0 10px;font:500 15px 'Source Sans 3',sans-serif;color:#0F172A;background:#FFFFFF;box-sizing:border-box}
+.btn:focus-visible,.tnav:focus-visible,.tab:focus-visible,.icon:focus-visible,.step:focus-visible,a:focus-visible,.fld:focus-visible,input:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+.card{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px}
+.pt{width:100%;border-collapse:collapse;font-size:15px;min-width:860px}
+.pt th{text-align:left;font-weight:600;color:#475569;font-size:13px;padding:10px 10px;border-bottom:1px solid #E2E8F0}
+.pt td{padding:8px 10px;border-bottom:1px solid #F1F5F9;vertical-align:top}
+.r{text-align:right !important}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 8px;margin-left:-8px;border-radius:8px;font-size:15px;font-weight:600;color:#1E3A8A;text-decoration:none;transition:background-color .2s}.back:hover{background:#EFF6FF;color:#0F172A}.back:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+.frz{display:contents;border:0;margin:0;padding:0;min-width:0}
+fieldset[disabled] .btn,fieldset[disabled] .icon,fieldset[disabled] .step,fieldset[disabled] .seg,fieldset[disabled] .link{opacity:.5;cursor:not-allowed}
+fieldset[disabled] input,fieldset[disabled] select,fieldset[disabled] textarea{background:#F1F5F9 !important;color:#334155;cursor:not-allowed}
+.demo{background:none;border:0;padding:0 4px;min-height:44px;font:600 13px 'Source Sans 3',sans-serif;color:#475569;cursor:pointer;text-decoration:underline}
+.demo:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'Source Sans 3', system-ui, sans-serif; color: #0F172A; background: #F8FAFC">
+  <header style="background: #0F172A; padding: 10px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px">
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; min-height: 44px">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1E3A8A"></rect><rect x="7" y="18" width="4.5" height="8" rx="1.2" fill="#60A5FA"></rect><rect x="13.75" y="14" width="4.5" height="12" rx="1.2" fill="#BFDBFE"></rect><rect x="20.5" y="10.5" width="4.5" height="15.5" rx="1.2" fill="#FFFFFF"></rect><path d="M6 14 L12.5 9.5 L17.5 11 L25.5 5.5" fill="none" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M21.5 5.2 L25.5 5.5 L25 9.4" fill="none" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span class="h" style="font-size: 19px; font-weight: 600; color: #FFFFFF">CostCast</span>
+    </a>
+    <nav aria-label="Ana menü" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a class="tnav on" href="Main.dc.html" aria-current="true">Projeler</a>
+      <a class="tnav" href="Roles.dc.html">Unvanlar ve Maliyetler</a>
+    </nav>
+    <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #CBD5E1; font-size: 14px"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 999px; background: #334155; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">EK</span><span><b style="color: #FFFFFF">E. Kaya</b> · Proje yöneticisi</span></span>
+    <a class="tnav" href="Login.dc.html" style="font-size: 14px">Çıkış</a>
+  </header>
+
+  <!-- Rev başlığı -->
+  <div style="background: #FFFFFF; border-bottom: 1px solid #E2E8F0">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 20px 32px 0; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px"><a class="back" href="Rev.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"></path></svg>Rev.3 özetine dön</a><nav aria-label="Konum" style="font-size: 14px; color: #475569; display: flex; gap: 8px; flex-wrap: wrap"><a href="Main.dc.html" style="text-decoration: none">Projeler</a><span aria-hidden="true">›</span><a href="Project.dc.html" style="text-decoration: none">Akıllı Sensör Platformu</a><span aria-hidden="true">›</span><a href="Rev.dc.html" style="text-decoration: none">Rev.3</a><span aria-hidden="true">›</span><span>Maliyet hesabı</span></nav></div>
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+          <h1 class="h" style="margin: 0; font-size: 30px; font-weight: 600">Akıllı Sensör Platformu — Rev.3</h1>
+          <span style="display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; padding: 4px 12px; border-radius: 999px; background: {{ pill.bg }}; color: {{ pill.fg }}">{{ pill.text }}</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+          <span style="display: flex; flex-direction: column; gap: 2px; font-size: 15px"><span style="font-size: 13px; font-weight: 600; color: #475569">Proje dönemi</span><span class="num" style="min-height: 44px; display: inline-flex; align-items: center">Oca 2027 – Ara 2028 · 24 ay</span></span>
+          <button class="btn sec" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path></svg>Excel olarak indir</button>
+        </div>
+      </div>
+      <nav aria-label="Rev sayfaları" style="display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin">
+        <a class="tab" href="Rev.dc.html">Rev özeti</a>
+        <a class="tab on" href="Estimate.dc.html" aria-current="page">Maliyet hesabı</a>
+        <a class="tab" href="Forecast.dc.html">Varsayımlar ve dönemler</a>
+        <a class="tab" href="Negotiate.dc.html">Pazarlık</a>
+        <a class="tab" href="Offer.dc.html">Teklif belgesi</a>
+      </nav>
+    </div>
+  </div>
+
+  <div style="max-width: 1320px; margin: 0 auto; padding: 24px 32px 56px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+    <sc-if value="{{ sent }}" hint-placeholder-val="false">
+      <div role="status" style="flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px 18px; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; font-size: 15px; line-height: 1.5">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E3A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        <span style="flex: 1 1 420px"><b>Rev.3, 3 Ara 2026'da gönderildi ve donduruldu.</b> {{ frozenMsg }}</span>
+        <a class="btn sec" href="Rev.dc.html">Rev özetine git</a>
+      </div>
+    </sc-if>
+    <sc-if value="{{ hasUndo }}" hint-placeholder-val="false">
+      <div role="status" style="position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 18px; background: #0F172A; color: #FFFFFF; border-radius: 10px; box-shadow: 0 6px 20px rgba(15,23,42,.3); font-size: 15px">
+        <span>{{ undoTxt }}</span>
+        <button type="button" onClick="{{ undoDel }}" style="min-height: 44px; padding: 0 12px; background: none; border: 0; color: #FCD34D; font: 700 15px 'Source Sans 3', sans-serif; cursor: pointer">Geri al</button>
+        <button type="button" onClick="{{ closeUndo }}" aria-label="Kapat" style="width: 44px; height: 44px; background: none; border: 0; color: #CBD5E1; cursor: pointer; font-size: 20px">×</button>
+      </div>
+    </sc-if>
+    <fieldset class="frz" disabled="{{ sent }}">
+    <!-- Sol: birimler -->
+    <div style="flex: 999 1 680px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; font-size: 15px; line-height: 1.5">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E3A8A" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg>
+        <span>Her satır, kişinin <b>çalıştığı aylar</b> için hesaplanır: kişi sayısı × çalışma oranı × unvanın o aydaki maliyeti. Proje Ocak 2027'de başlar; maaş güncellemeleri takvimdeki her Ocak ve Temmuz ayında eklenir (proje başka bir ayda başlasa da). Unvan maliyetleri <a href="Roles.dc.html">Unvanlar ve Maliyetler</a> sayfasından gelir. Bu hesap Rev.2'den kopyalandı; Rev.2'den farklı olan satırlar <b style="background: #FEF3C7; padding: 0 4px; border-radius: 4px">sarı</b> işaretlidir.</span>
+      </div>
+
+      <sc-for list="{{ depts }}" as="d" hint-placeholder-count="3">
+        <section class="card" aria-label="{{ d.name }}">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 16px 20px; border-bottom: 1px solid #E2E8F0">
+            <div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap">
+              <span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: {{ d.color }}"></span>
+              <h2 class="h" style="margin: 0; font-size: 19px; font-weight: 600">{{ d.name }}</h2>
+              <span class="num" style="font-size: 14px; color: {{ d.pplFg }}; font-weight: {{ d.pplFw }}">{{ d.people }}</span>
+              <span class="num" style="font-size: 14px; color: #475569">· {{ d.amTxt }}</span>
+            </div>
+            <span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px">
+              <span class="h num" style="font-size: 19px; font-weight: 600">{{ d.sub }}</span>
+              <sc-if value="{{ d.hasDelta }}" hint-placeholder-val="false"><span class="num" style="font-size: 13px; font-weight: 600; color: {{ d.dFg }}">{{ d.delta }}</span></sc-if>
+            </span>
+          </div>
+          <div style="overflow-x: auto">
+            <table class="pt">
+              <thead><tr><th style="width: 30%">Unvan ve çalışma dönemi</th><th>Kişi</th><th>Başlangıç</th><th>Süre (ay)</th><th>Çalışma oranı</th><th class="r">Adam-ay</th><th class="r">Tutar</th><th><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">İşlem</span></th></tr></thead>
+              <tbody>
+                <sc-for list="{{ d.rows }}" as="r" hint-placeholder-count="2">
+                  <tr style="background: {{ r.rowBg }}">
+                    <td>
+                      <div style="display: flex; flex-direction: column; gap: 6px">
+                        <select class="fld" aria-label="Unvan" value="{{ r.t }}" onChange="{{ r.setT }}" style="width: 100%; cursor: pointer">
+                          <sc-for list="{{ titleOpts }}" as="o" hint-placeholder-count="5"><option value="{{ o.v }}">{{ o.label }}</option></sc-for>
+                        </select>
+                        <div role="img" aria-label="{{ r.spanLabel }}" style="position: relative; height: 8px; background: #F1F5F9; border-radius: 999px">
+                          <span style="position: absolute; top: 0; bottom: 0; left: {{ r.barL }}; width: {{ r.barW }}; background: {{ d.color }}; border-radius: 999px"></span>
+                        </div>
+                        <span class="num" style="font-size: 13px; color: #475569">{{ r.spanText }}</span>
+                        <sc-if value="{{ r.over }}" hint-placeholder-val="false"><span style="font-size: 13px; font-weight: 600; color: #9A3412">Proje bitişini aşıyor; aşan aylar hesaba girmez.</span></sc-if>
+                        <sc-if value="{{ r.hasChg }}" hint-placeholder-val="false"><span style="font-size: 13px; font-weight: 600; color: #854D0E">{{ r.chg }}</span></sc-if>
+                      </div>
+                    </td>
+                    <td>
+                      <div style="display: inline-flex; align-items: center; border: 1px solid #CBD5E1; border-radius: 8px; overflow: hidden">
+                        <button class="step" type="button" aria-label="{{ r.decLabel }}" disabled="{{ r.noDec }}" onClick="{{ r.dec }}">−</button>
+                        <span class="num" aria-live="polite" style="min-width: 28px; text-align: center; font-weight: 700; color: {{ r.nFg }}">{{ r.n }}</span>
+                        <button class="step" type="button" aria-label="{{ r.incLabel }}" onClick="{{ r.inc }}">+</button>
+                      </div>
+                    </td>
+                    <td>
+                      <select class="fld num" aria-label="Başlangıç ayı" value="{{ r.s }}" onChange="{{ r.setS }}" style="cursor: pointer; width: 104px">
+                        <sc-for list="{{ monthOpts }}" as="o" hint-placeholder-count="24"><option value="{{ o.v }}">{{ o.label }}</option></sc-for>
+                      </select>
+                    </td>
+                    <td><input class="fld num" type="number" min="1" max="{{ maxM }}" aria-label="Süre (ay)" value="{{ r.m }}" onChange="{{ r.setM }}" style="width: 76px"></td>
+                    <td>
+                      <select class="fld" aria-label="Çalışma oranı" value="{{ r.p }}" onChange="{{ r.setP }}" style="cursor: pointer">
+                        <sc-for list="{{ pctOpts }}" as="o" hint-placeholder-count="10"><option value="{{ o.v }}">{{ o.label }}</option></sc-for>
+                      </select>
+                    </td>
+                    <td class="r num" style="color: #475569; padding-top: 18px">{{ r.am }}</td>
+                    <td class="r num" style="font-weight: 700; padding-top: 18px">{{ r.cost }}</td>
+                    <td style="width: 44px; padding: 4px"><button class="icon" type="button" aria-label="Satırı sil" onClick="{{ r.del }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path></svg></button></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div style="padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px">
+            <sc-if value="{{ d.hasRemoved }}" hint-placeholder-val="false"><span class="num" style="flex-basis: 100%; font-size: 13px; font-weight: 600; color: #854D0E">{{ d.removedTxt }}</span></sc-if>
+            <button class="btn ghost" type="button" onClick="{{ d.add }}" style="min-height: 44px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Personel ekle</button>
+          </div>
+        </section>
+      </sc-for>
+
+      <sc-if value="{{ noDeptForm }}" hint-placeholder-val="true"><button class="btn ghost" type="button" onClick="{{ askDept }}" style="min-height: 56px; width: 100%; font-size: 16px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Birim ekle</button></sc-if>
+      <sc-if value="{{ deptForm }}" hint-placeholder-val="false">
+        <div class="card" style="padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px">
+          <label style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: #475569">Hangi birim?
+            <select class="fld" onChange="{{ setDeptPick }}" style="width: 100%; cursor: pointer">
+              <sc-for list="{{ deptOpts }}" as="o" hint-placeholder-count="2"><option value="{{ o.v }}" selected="{{ o.sel }}">{{ o.v }}</option></sc-for>
+            </select>
+          </label>
+          <button class="btn pri" type="button" disabled="{{ noDeptOpt }}" onClick="{{ addDept }}">Ekle</button>
+          <button class="btn sec" type="button" onClick="{{ cancelDept }}">Vazgeç</button>
+          <span style="flex-basis: 100%; font-size: 13px; color: #475569">Birimler Unvanlar ve Maliyetler sayfasında tanımlanır. Eklenen birim boş başlar; personel ekleyin.</span>
+        </div>
+      </sc-if>
+
+      <section class="card" aria-label="Diğer giderler" style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <h2 class="h" style="margin: 0; font-size: 19px; font-weight: 600">Diğer giderler</h2>
+            <span style="font-size: 14px; color: #475569">Teklif tarihindeki (Ara 2026) fiyatı ve alım ayını girin; fiyat tarihinden alım ayına kadarki artış eklenir.</span>
+          </div>
+          <span class="h num" style="font-size: 19px; font-weight: 600">{{ otherTotal }}</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px">
+          <sc-for list="{{ others }}" as="o" hint-placeholder-count="4">
+            <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid {{ o.bd }}; border-radius: 10px; background: {{ o.bg }}">
+              <div style="display: flex; align-items: center; gap: 8px">
+                <label style="flex: 1; min-width: 0"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Kalem adı</span>
+                  <input value="{{ o.label }}" onChange="{{ o.setL }}" placeholder="Kalem adı" style="width: 100%; box-sizing: border-box; min-height: 44px; border: 1px solid transparent; border-radius: 8px; padding: 0 8px; margin-left: -8px; font: 600 15px 'Source Sans 3', sans-serif; color: #0F172A; background: transparent">
+                </label>
+                <button class="icon" type="button" aria-label="{{ o.delLabel }}" onClick="{{ o.del }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path></svg></button>
+              </div>
+              <div style="display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 8px">
+                <label style="min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: #475569">Fiyat
+                  <span style="display: flex; align-items: center; border: 1px solid #CBD5E1; border-radius: 8px; padding-right: 10px; background: #FFFFFF">
+                    <input class="num" inputmode="numeric" value="{{ o.value }}" onChange="{{ o.setV }}" style="flex: 1; min-width: 0; min-height: 44px; border: 0; border-radius: 8px; padding: 0 10px; font: 500 15px 'Source Sans 3', sans-serif; text-align: right">
+                    <span style="color: #475569">₺</span>
+                  </span>
+                </label>
+                <label style="min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: #475569">Alım ayı
+                  <select class="fld num" value="{{ o.k }}" onChange="{{ o.setK }}" style="cursor: pointer; width: 100%; padding: 0 6px">
+                    <sc-for list="{{ monthOpts }}" as="mo" hint-placeholder-count="24"><option value="{{ mo.v }}">{{ mo.label }}</option></sc-for>
+                  </select>
+                </label>
+              </div>
+              <span class="num" style="font-size: 14px">Teklife giren: <b>{{ o.proj }}</b></span>
+              <sc-if value="{{ o.hasChg }}" hint-placeholder-val="false"><span class="num" style="font-size: 13px; font-weight: 600; color: #854D0E">{{ o.chg }}</span></sc-if>
+              <sc-if value="{{ o.hasHint }}" hint-placeholder-val="true"><span style="font-size: 13px; color: #475569">{{ o.hint }}</span></sc-if>
+            </div>
+          </sc-for>
+          <button class="btn ghost" type="button" onClick="{{ addOther }}" style="min-height: 120px; border: 2px dashed #CBD5E1; border-radius: 10px; flex-direction: column"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Gider kalemi ekle<span style="font-size: 13px; font-weight: 400; color: #475569">Örn. yazılım lisansı, kalibrasyon, eğitim</span></button>
+        </div>
+        <sc-if value="{{ hasRemoved }}" hint-placeholder-val="false"><span class="num" style="font-size: 14px; color: #854D0E; font-weight: 600">{{ removedTxt }}</span></sc-if>
+      </section>
+
+      <!-- Kurum payı ve tolerans -->
+      <section class="card" aria-label="Kurum payı ve tolerans" style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap">
+          <h2 class="h" style="margin: 0; font-size: 19px; font-weight: 600">Kurum payı ve tolerans</h2>
+          <sc-if value="{{ pctChanged }}" hint-placeholder-val="{{ false }}"><button class="btn sec" type="button" onClick="{{ resetPct }}" style="min-height: 44px; font-size: 14px">Varsayılanlara dön (%7 · %15)</button></sc-if>
+        </div>
+        <p style="margin: 0; font-size: 15px; color: #475569; line-height: 1.5">Maliyet (personel + diğer giderler) hesaplandıktan sonra üzerine eklenir. Pazarlıkta teklif, personel ve giderler değiştirilerek ayarlanır; bu iki pay maliyete göre kendiliğinden yeniden hesaplanır. Oranlar pazarlıkta değiştirilmez; yalnızca kurum kararıyla değişir.</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+          <sc-for list="{{ pcts }}" as="q" hint-placeholder-count="2">
+            <div style="display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid #E2E8F0; border-radius: 10px">
+              <label for="{{ q.id }}" style="font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 3px; background: {{ q.color }}"></span>{{ q.label }}</label>
+              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+                <span style="display: inline-flex; align-items: center; border: 1px solid #CBD5E1; border-radius: 8px; padding-left: 12px; background: #FFFFFF">
+                  <span style="color: #475569; font-weight: 700">%</span>
+                  <input id="{{ q.id }}" class="num" type="number" min="0" max="100" step="0.5" value="{{ q.value }}" onChange="{{ q.change }}" style="width: 72px; min-height: 44px; border: 0; border-radius: 8px; padding: 0 10px 0 4px; font: 700 17px 'Source Sans 3', sans-serif">
+                </span>
+                <span class="num" style="font-size: 17px; font-weight: 700">= {{ q.amount }}</span>
+              </div>
+              <span style="font-size: 13px; color: #475569">{{ q.hint }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <!-- Aylara göre personel gideri -->
+      <section class="card" aria-label="Aylara göre personel gideri" style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap">
+          <h2 class="h" style="margin: 0; font-size: 19px; font-weight: 600">Aylara göre personel gideri</h2>
+          <div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: #475569">
+            <sc-for list="{{ deptLegend }}" as="g" hint-placeholder-count="3"><span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 2px; background: {{ g.color }}"></span>{{ g.name }}</span></sc-for>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; color: #475569">Kişilerin başlangıç ayı ve süresine göre her ayın personel gideri. Ocak ve Temmuz'daki sıçramalar maaş güncellemeleridir.</p>
+        <span class="num" style="font-size: 12px; color: #475569; margin-bottom: -10px">Ölçek üst sınırı: {{ chartMax }} / ay</span>
+        <div role="img" aria-label="{{ monthLabel }}" style="display: flex; align-items: flex-end; gap: 3px; height: 180px; border-bottom: 1px solid #CBD5E1">
+          <sc-for list="{{ months }}" as="m" hint-placeholder-count="24">
+            <div title="{{ m.tip }}" style="flex: 1; min-width: 0; display: flex; flex-direction: column-reverse">
+              <sc-for list="{{ m.segs }}" as="g" hint-placeholder-count="3"><div style="height: {{ g.h }}; background: {{ g.color }}"></div></sc-for>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; gap: 3px; margin-top: -8px">
+          <sc-for list="{{ months }}" as="m" hint-placeholder-count="24"><span style="flex: 1; min-width: 0; font-size: 12px; color: #475569; white-space: nowrap; overflow: visible">{{ m.label }}</span></sc-for>
+        </div>
+        <details style="font-size: 14px">
+          <summary style="cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: #1E3A8A">Aylık değerleri tablo olarak göster</summary>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 16px; padding-top: 6px">
+            <sc-for list="{{ chartRows }}" as="r" hint-placeholder-count="24"><span class="num" style="display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid #F1F5F9; padding: 4px 0"><span style="color: #475569">{{ r.m }}</span><b>{{ r.v }}</b></span></sc-for>
+          </div>
+        </details>
+        <span class="num" style="font-size: 14px; color: #475569">En yoğun ay: <b style="color: #0F172A">{{ peak }}</b></span>
+      </section>
+    </div>
+
+    <!-- Sağ: özet -->
+    <aside aria-label="Özet" style="flex: 1 1 340px; position: sticky; top: 16px; display: flex; flex-direction: column; gap: 16px">
+      <section class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 16px; border-color: #CA8A04; box-shadow: inset 0 4px 0 #CA8A04">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 14px; font-weight: 600; color: #475569">Teklif tutarı</span>
+          <span class="h num" style="font-size: 34px; font-weight: 700; letter-spacing: -0.01em; color: #854D0E">{{ offer }}</span>
+          <span class="num" style="font-size: 15px; color: #475569">{{ offerUsd }} · <a href="Forecast.dc.html">1 USD = 43,00 ₺</a></span>
+          <span class="num" style="font-size: 14px; color: #475569">{{ staffMeta }} · Oca 2027 – Ara 2028</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 15px; padding-top: 12px; border-top: 1px solid #F1F5F9">
+          <div style="display: flex; justify-content: space-between; gap: 8px"><span>Personel giderleri</span><span class="num">{{ staffTotal }}</span></div>
+          <div style="display: flex; justify-content: space-between; gap: 8px"><span>Diğer giderler</span><span class="num">{{ otherTotal }}</span></div>
+          <div style="display: flex; justify-content: space-between; gap: 8px; font-weight: 700; padding-top: 6px; border-top: 1px dashed #E2E8F0"><span>Maliyet</span><span class="num">{{ directTotal }}</span></div>
+          <div style="display: flex; justify-content: space-between; gap: 8px"><span>+ Kurum payı ({{ kpLabel }})</span><span class="num">{{ kpTotal }}</span></div>
+          <div style="display: flex; justify-content: space-between; gap: 8px"><span>+ Tolerans ({{ tolLabel }})</span><span class="num">{{ tolTotal }}</span></div>
+          <div style="display: flex; justify-content: space-between; gap: 8px; font-weight: 700; padding-top: 6px; border-top: 1px solid #E2E8F0"><span>Teklif tutarı</span><span class="num">{{ offer }}</span></div>
+        </div>
+        <span style="font-size: 13px; color: #475569; line-height: 1.45">Bu Rev'in varsayımları: her Ocak/Temmuz maaş güncellemesinde <b>%12</b>, diğer giderlerde yıllık <b>%30</b> fiyat artışı. Değiştirmek için "Varsayımlar ve dönemler" sekmesi.</span>
+        <a class="btn sec" href="Forecast.dc.html" style="width: 100%; box-sizing: border-box">Artış oranlarını değiştir<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+      </section>
+
+      <section class="card" aria-labelledby="dist-h" style="padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <h2 id="dist-h" class="h" style="margin: 0; font-size: 16px; font-weight: 600">Personel gideri nereye gidiyor?</h2>
+        <span role="group" aria-label="Dağılım" style="display: inline-flex; gap: 6px; flex-wrap: wrap">
+          <sc-for list="{{ distTabs }}" as="d" hint-placeholder-count="2">
+            <button class="seg" type="button" aria-pressed="{{ d.pressed }}" onClick="{{ d.pick }}" style="background: {{ d.bg }}; color: {{ d.fg }}; border: 1px solid {{ d.bd }}">{{ d.label }}</button>
+          </sc-for>
+        </span>
+        <sc-if value="{{ distUnit }}" hint-placeholder-val="true">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 18px">
+          <div role="img" aria-label="{{ unitLabel }}" style="flex: none; width: 132px; height: 132px; border-radius: 999px; background: {{ unitBg }}; display: flex; align-items: center; justify-content: center">
+            <div style="width: 78px; height: 78px; border-radius: 999px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1">
+              <span class="h num" style="font-size: 18px; font-weight: 700">{{ unitCount }}</span>
+              <span style="font-size: 11px; color: #475569">birim</span>
+            </div>
+          </div>
+          <div style="flex: 1 1 150px; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+            <sc-for list="{{ unitParts }}" as="u" hint-placeholder-count="3">
+              <div style="display: flex; flex-direction: column; gap: 1px">
+                <span style="display: flex; justify-content: space-between; gap: 8px; align-items: center">
+                  <span style="display: flex; align-items: center; gap: 8px"><span style="flex: none; width: 12px; height: 12px; border-radius: 3px; background: {{ u.color }}"></span><span style="font-weight: 600">{{ u.name }}</span></span>
+                  <span class="num" style="white-space: nowrap"><span style="color: #475569">{{ u.share }}</span> <b>{{ u.short }}</b></span>
+                </span>
+                <span class="num" style="padding-left: 20px; font-size: 13px; color: #475569">{{ u.meta }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <span style="font-size: 13px; color: #475569; line-height: 1.45">Renkler aylık grafikteki birim renkleriyle aynıdır. Diğer giderler projenin ortak gideridir, birimlere dağıtılmaz.</span>
+        </sc-if>
+        <sc-if value="{{ distTitle }}" hint-placeholder-val="false">
+        <sc-for list="{{ byTitle }}" as="t" hint-placeholder-count="5">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px"><span style="font-weight: 600; color: {{ t.fg }}">{{ t.name }}</span><span class="num" style="color: {{ t.fg }}">{{ t.am }} · <b>{{ t.cost }}</b></span></div>
+            <div style="height: 8px; background: #F1F5F9; border-radius: 999px; overflow: hidden"><div style="height: 100%; width: {{ t.w }}; background: {{ t.color }}; border-radius: 999px"></div></div>
+          </div>
+        </sc-for>
+        </sc-if>
+      </section>
+    </aside>
+    </fieldset>
+    <div style="flex: 1 1 100%; display: flex; justify-content: flex-end"><button class="demo" type="button" onClick="{{ toggleSent }}">{{ sentDemo }}</button></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2200}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.nextId = 100;
+    this.state = {
+      kp: 7, tol: 15, dist: 'unit', sent: false, undo: null, deptForm: false, deptPick: '',
+      depts: [
+        { name: 'Yazılım Geliştirme', rows: [{ id: 1, t: 2, n: 1, s: 0, m: 24, p: 100 }, { id: 2, t: 1, n: 2, s: 0, m: 24, p: 100 }, { id: 3, t: 0, n: 2, s: 3, m: 18, p: 100 }] },
+        { name: 'Elektronik Tasarım', rows: [{ id: 4, t: 3, n: 1, s: 0, m: 24, p: 50 }, { id: 5, t: 1, n: 1, s: 0, m: 18, p: 100 }] },
+        { name: 'Test ve Doğrulama', rows: [{ id: 6, t: 1, n: 1, s: 12, m: 12, p: 100 }, { id: 7, t: 0, n: 1, s: 12, m: 12, p: 50 }, { id: 8, t: 1, n: 1, s: 20, m: 4, p: 100 }] }
+      ],
+      others: [
+        { id: 'a', label: 'Makine ve teçhizat', v: 1850000, k: 3, hint: 'Ölçüm cihazları, test düzenekleri' },
+        { id: 'b', label: 'Sarf malzemesi', v: 640000, k: 9, hint: 'Elektronik bileşenler, prototip parçaları' },
+        { id: 'c', label: 'Seyahat', v: 220000, k: 21, hint: 'Saha kabul testi, toplantılar' },
+        { id: 'd', label: 'Hizmet alımı', v: 900000, k: 15, hint: 'Dış laboratuvar, danışmanlık' }
+      ]
+    };
+  }
+  patch(di, fn) {
+    this.setState({ depts: this.state.depts.map((d, i) => i !== di ? d : { ...d, rows: fn(d.rows) }) });
+  }
+  setRow(di, id, ch) { this.patch(di, (rows) => rows.map((r) => r.id === id ? { ...r, ...ch } : r)); }
+  renderVals() {
+    const T = [
+      { name: 'Araştırmacı', c: 95000 }, { name: 'Uzman Araştırmacı', c: 118000 }, { name: 'Kıdemli Uzman Araştırmacı', c: 142000 },
+      { name: 'Başuzman Araştırmacı', c: 168000 }, { name: 'Kıdemli Başuzman Araştırmacı', c: 196000 }
+    ];
+    const COL = ['#93C5FD', '#60A5FA', '#3B82F6', '#1D4ED8', '#1E3A8A'];
+    const DC = ['#1E3A8A', '#3B82F6', '#0E7490', '#93C5FD', '#67E8F9'];
+    const DUR = 24, RAISE = 0.12, INF = 0.30;
+    const MN = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+    // Takvim: tarife tarihi 1 Tem 2026 (c = 0). Proje başlangıcı START ay sonra (Oca 2027 → 6), fiyat tarihi PD (teklif tarihi Ara 2026 → 5).
+    // Maaş güncellemesi takvimdeki her Ocak ve Temmuz'da: c = 6, 12, 18 …; projenin başlangıç ayından bağımsız.
+    const START = 6, PD = 5;
+    const mLabel = (k) => { const c = 6 + START + k; return MN[c % 12] + ' ' + String(2026 + Math.floor(c / 12)).slice(2); };
+    const mf = (k) => Math.pow(1 + RAISE, Math.floor((START + k) / 6));
+    const pf = (k) => Math.pow(1 + INF, (START + k - PD) / 12);
+    const tl = (n) => Math.round(n).toLocaleString('tr-TR') + ' ₺';
+    const am = (n) => n.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+    const mn = (v) => (v / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mn ₺';
+    const st = this.state;
+
+    // Kopyalanan Rev (Rev.2) — değişiklikleri işaretlemek için
+    const BASE = { 1: { t: 2, n: 1, s: 0, m: 24, p: 100 }, 2: { t: 1, n: 2, s: 0, m: 24, p: 100 }, 3: { t: 0, n: 2, s: 3, m: 18, p: 100 },
+      4: { t: 3, n: 1, s: 0, m: 24, p: 50 }, 5: { t: 1, n: 1, s: 0, m: 20, p: 100 }, 6: { t: 1, n: 1, s: 12, m: 12, p: 100 }, 7: { t: 0, n: 1, s: 12, m: 12, p: 50 } };
+    const BASE_DEPT = [[1, 2, 3], [4, 5], [6, 7]];
+    const BASE_OTH = { a: { v: 1700000, k: 3 }, b: { v: 640000, k: 9 }, c: { v: 140000, k: 21 }, d: { v: 900000, k: 15 } };
+    const rc = (r) => { let c = 0; for (let k = r.s; k < Math.min(DUR, r.s + r.m); k++) c += r.n * r.p / 100 * T[r.t].c * mf(k); return c; };
+    const sg = (n) => (n > 0 ? '+' : '−') + Math.abs(Math.round(n)).toLocaleString('tr-TR') + ' ₺';
+    const rowChg = (r) => {
+      const b = BASE[r.id];
+      if (!b) return 'Bu Rev\'de eklendi';
+      const d = [];
+      if (b.t !== r.t) d.push(T[b.t].name);
+      if (b.n !== r.n) d.push(b.n + ' kişi');
+      if (b.s !== r.s) d.push(mLabel(b.s) + ' başlangıç');
+      if (b.m !== r.m) d.push(b.m + ' ay');
+      if (b.p !== r.p) d.push('%' + b.p);
+      return d.length ? 'Rev.2\'de: ' + d.join(' · ') : '';
+    };
+
+    const tAm = T.map(() => 0), tCost = T.map(() => 0);
+    const mVals = Array.from({ length: DUR }, () => st.depts.map(() => 0));
+    let staff = 0, people = 0, amAll = 0;
+    const dRaw = st.depts.map((d, di) => {
+      let sub = 0, dAm = 0, dN = 0;
+      const rows = d.rows.map((r) => {
+        let c = 0, a = 0;
+        for (let k = r.s; k < Math.min(DUR, r.s + r.m); k++) {
+          const v = r.n * r.p / 100 * T[r.t].c * mf(k);
+          c += v; a += r.n * r.p / 100; mVals[k][di] += v;
+        }
+        sub += c; dAm += a; dN += r.n; tAm[r.t] += a; tCost[r.t] += c;
+        const end = Math.min(DUR, r.s + r.m) - 1;
+        return {
+          t: String(r.t), n: r.n, s: String(r.s), m: r.m, p: String(r.p), am: am(a), cost: tl(c),
+          barL: (r.s / DUR * 100).toFixed(2) + '%', barW: ((end - r.s + 1) / DUR * 100).toFixed(2) + '%',
+          spanText: mLabel(r.s) + ' – ' + mLabel(end) + ' · ' + T[r.t].c.toLocaleString('tr-TR') + ' ₺ / ay',
+          spanLabel: 'Çalışma dönemi ' + mLabel(r.s) + ' – ' + mLabel(end),
+          over: r.s + r.m > DUR,
+          chg: rowChg(r), hasChg: !!rowChg(r), rowBg: rowChg(r) ? '#FFFBEB' : 'transparent',
+          nFg: BASE[r.id] && BASE[r.id].n !== r.n ? '#854D0E' : '#0F172A',
+          noDec: r.n <= 1,
+          decLabel: d.name + ' · ' + T[r.t].name + ' kişi sayısını azalt (satırı kaldırmak için çöp kutusu)',
+          incLabel: d.name + ' · ' + T[r.t].name + ' kişi sayısını artır',
+          setT: (e) => this.setRow(di, r.id, { t: Number(e.target.value) }),
+          setS: (e) => this.setRow(di, r.id, { s: Number(e.target.value) }),
+          setP: (e) => this.setRow(di, r.id, { p: Number(e.target.value) }),
+          setM: (e) => this.setRow(di, r.id, { m: Math.max(1, Math.min(DUR, Number(e.target.value) || 1)) }),
+          inc: () => this.setRow(di, r.id, { n: r.n + 1 }),
+          dec: () => this.setRow(di, r.id, { n: Math.max(1, r.n - 1) }),
+          del: () => { const idx = d.rows.findIndex((x) => x.id === r.id); this.setState({ undo: { kind: 'row', di, idx, item: r, text: T[r.t].name + ' satırı silindi (' + d.name + ')' } }); this.patch(di, (rs) => rs.filter((x) => x.id !== r.id)); }
+        };
+      });
+      staff += sub; people += dN; amAll += dAm;
+      const bIds = BASE_DEPT[di] || [];
+      const bN = bIds.reduce((a, id) => a + BASE[id].n, 0);
+      const bSub = bIds.reduce((a, id) => a + rc(BASE[id]), 0);
+      const dlt = sub - bSub;
+      const gone = bIds.filter((id) => !d.rows.some((r) => r.id === id));
+      return { name: d.name, color: DC[di % DC.length], rows, subN: sub,
+        hasRemoved: gone.length > 0, removedTxt: 'Rev.2\'de olup bu Rev\'de çıkarılan: ' + gone.map((id) => T[BASE[id].t].name + ' (' + BASE[id].n + ' kişi, ' + BASE[id].m + ' ay)').join(', '), meta: dN + ' kişi · ' + am(dAm) + ' adam-ay', sub: tl(sub),
+        people: bN !== dN ? bN + ' → ' + dN + ' kişi' : dN + ' kişi', pplFg: bN !== dN ? '#854D0E' : '#475569', pplFw: bN !== dN ? 700 : 400,
+        amTxt: am(dAm) + ' adam-ay',
+        hasDelta: Math.abs(dlt) >= 1, delta: 'Rev.2\'ye göre ' + sg(dlt), dFg: dlt > 0 ? '#9A3412' : '#166534',
+        add: () => this.patch(di, (rs) => rs.concat([{ id: this.nextId++, t: 0, n: 1, s: 0, m: DUR, p: 100 }])) };
+    });
+
+    const others = st.others.map((o) => {
+      const proj = o.v * pf(o.k);
+      const b = BASE_OTH[o.id], oc = [];
+      if (b && b.v !== o.v) oc.push(b.v.toLocaleString('tr-TR') + ' ₺');
+      if (b && b.k !== o.k) oc.push(mLabel(b.k) + ' alım');
+      const chg = !b ? 'Bu Rev\'de eklendi' : oc.length ? 'Rev.2\'de: ' + oc.join(' · ') : '';
+      return { ...o, projN: proj, proj: tl(proj), k: String(o.k), value: o.v.toLocaleString('tr-TR'),
+        chg, hasChg: !!chg, bd: chg ? '#FCD34D' : '#E2E8F0', bg: chg ? '#FFFBEB' : '#FFFFFF',
+        setV: (e) => this.setState({ others: this.state.others.map((x) => x.id === o.id ? { ...x, v: Number(String(e.target.value).replace(/[^0-9]/g, '')) || 0 } : x) }),
+        setK: (e) => this.setState({ others: this.state.others.map((x) => x.id === o.id ? { ...x, k: Number(e.target.value) } : x) }),
+        setL: (e) => this.setState({ others: this.state.others.map((x) => x.id === o.id ? { ...x, label: e.target.value } : x) }),
+        hasHint: !!o.hint, delLabel: (o.label || 'Kalem') + ' kalemini sil',
+        del: () => { const idx = this.state.others.findIndex((x) => x.id === o.id); const raw = this.state.others[idx]; this.setState({ undo: { kind: 'oth', idx, item: raw, text: (raw.label || 'Gider kalemi') + ' silindi' }, others: this.state.others.filter((x) => x.id !== o.id) }); } };
+    });
+    const removed = Object.keys(BASE_OTH).filter((id) => !st.others.some((o) => o.id === id));
+    const OTH_NAMES = { a: 'Makine ve teçhizat', b: 'Sarf malzemesi', c: 'Seyahat', d: 'Hizmet alımı' };
+    const other = others.reduce((a, o) => a + o.projN, 0);
+    const direct = staff + other;
+    const kpAmt = direct * st.kp / 100, tolAmt = direct * st.tol / 100;
+    const offer = direct + kpAmt + tolAmt;
+
+    const pctTr = (v) => '%' + (offer ? (v / offer * 100) : 0).toLocaleString('tr-TR', { maximumFractionDigits: 0 });
+    const PARTS = [['Personel giderleri', staff, '#1E3A8A'], ['Diğer giderler', other, '#60A5FA'], ['Kurum payı', kpAmt, '#A16207'], ['Tolerans', tolAmt, '#FCD34D']];
+    let acc = 0;
+    const stops = PARTS.map(([, v, c]) => { const a = acc; acc += offer ? v / offer * 100 : 0; return c + ' ' + a.toFixed(2) + '% ' + acc.toFixed(2) + '%'; });
+    const fmtPct = (v) => String(v).replace('.', ',');
+    const mkPct = (id, label, color, def, val, amt, hint) => ({ id, label, color, value: val, amount: tl(amt), hint: hint + ' · varsayılan %' + def,
+      change: (e) => this.setState({ [id]: Math.max(0, Math.min(100, Number(e.target.value) || 0)) }) });
+
+    const mTot = mVals.map((v) => v.reduce((a, b) => a + b, 0));
+    const mMax = Math.max(...mTot, 1);
+    const peakI = mTot.indexOf(Math.max(...mTot));
+    const months = mVals.map((v, k) => ({
+      label: k % 3 === 0 ? mLabel(k) : '',
+      tip: mLabel(k) + ': ' + tl(mTot[k]),
+      segs: v.map((x, di) => ({ h: (x / mMax * 170).toFixed(1) + 'px', color: DC[di % DC.length] }))
+    }));
+
+    let uAcc = 0;
+    const uStops = dRaw.map((d, di) => { const a = uAcc; uAcc += staff ? d.subN / staff * 100 : 0; return DC[di % DC.length] + ' ' + a.toFixed(2) + '% ' + uAcc.toFixed(2) + '%'; });
+    const uShare = (v) => '%' + (staff ? Math.round(v / staff * 100) : 0);
+    const maxT = Math.max(...tCost, 1);
+
+    return {
+      sent: this.state.sent,
+      pill: this.state.sent ? { text: 'Gönderildi · donduruldu', bg: '#DBEAFE', fg: '#1E40AF' } : { text: 'Taslak', bg: '#FEF3C7', fg: '#854D0E' },
+      sentDemo: this.state.sent ? 'Taslak Rev görünümüne dön' : 'Örnek: gönderilmiş (dondurulmuş) Rev görünümü',
+      toggleSent: () => this.setState({ sent: !this.state.sent }),
+      frozenMsg: 'Personel, giderler ve paylar değiştirilemez. Değişiklik için Rev özetinden Rev.4 açın.',
+      depts: dRaw,
+      titleOpts: T.map((t, i) => ({ v: String(i), label: t.name })),
+      monthOpts: Array.from({ length: DUR }, (_, k) => ({ v: String(k), label: mLabel(k) })),
+      pctOpts: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((p) => ({ v: String(p), label: '%' + p })),
+      maxM: DUR,
+      others, otherTotal: tl(other),
+      deptForm: st.deptForm, noDeptForm: !st.deptForm,
+      askDept: () => this.setState({ deptForm: true }),
+      cancelDept: () => this.setState({ deptForm: false }),
+      deptOpts: ['Mekanik Tasarım', 'Sistem Mühendisliği'].filter((n) => !st.depts.some((d) => d.name === n)).map((v, i) => ({ v, sel: (st.deptPick || '') === v || (!st.deptPick && i === 0) })),
+      noDeptOpt: ['Mekanik Tasarım', 'Sistem Mühendisliği'].every((n) => st.depts.some((d) => d.name === n)),
+      setDeptPick: (e) => this.setState({ deptPick: e.target.value }),
+      addDept: () => { const free = ['Mekanik Tasarım', 'Sistem Mühendisliği'].filter((n) => !this.state.depts.some((d) => d.name === n)); const name = free.includes(this.state.deptPick) ? this.state.deptPick : free[0]; if (!name) return; this.setState({ depts: this.state.depts.concat([{ name, rows: [] }]), deptForm: false, deptPick: '' }); },
+      chartMax: mn(mMax), chartRows: mVals.map((v, k) => ({ m: mLabel(k), v: tl(mTot[k]) })),
+      hasUndo: !!st.undo, undoTxt: st.undo ? st.undo.text : '',
+      closeUndo: () => this.setState({ undo: null }),
+      undoDel: () => {
+        const u = this.state.undo; if (!u) return;
+        if (u.kind === 'row') this.patch(u.di, (rs) => { const c = rs.slice(); c.splice(u.idx, 0, u.item); return c; });
+        else { const c = this.state.others.slice(); c.splice(u.idx, 0, u.item); this.setState({ others: c }); }
+        this.setState({ undo: null });
+      },
+      addOther: () => this.setState({ others: this.state.others.concat([{ id: 'n' + (this.nextId++), label: '', v: 0, k: 0, hint: '' }]) }),
+      hasRemoved: removed.length > 0,
+      removedTxt: 'Rev.2\'de olup bu Rev\'de çıkarılan: ' + removed.map((id) => OTH_NAMES[id] + ' (' + BASE_OTH[id].v.toLocaleString('tr-TR') + ' ₺)').join(', '),
+      pcts: [
+        mkPct('kp', 'Kurum payı', '#A16207', 7, st.kp, kpAmt, 'Kurumun projeden aldığı pay'),
+        mkPct('tol', 'Tolerans', '#FCD34D', 15, st.tol, tolAmt, 'Öngörülemeyen giderler için')
+      ],
+      pctChanged: st.kp !== 7 || st.tol !== 15,
+      resetPct: () => this.setState({ kp: 7, tol: 15 }),
+      kpLabel: '%' + fmtPct(st.kp), tolLabel: '%' + fmtPct(st.tol),
+      offerUsd: '≈ ' + Math.round(offer / 43).toLocaleString('tr-TR') + ' USD',
+      staffTotal: tl(staff), directTotal: tl(direct), kpTotal: tl(kpAmt), tolTotal: tl(tolAmt), offer: tl(offer),
+      parts: PARTS.map(([label, v, color]) => ({ label, color, pct: pctTr(v), short: mn(v) })),
+      donutBg: 'conic-gradient(' + stops.join(', ') + ')',
+      donutLabel: 'Teklif tutarının dağılımı: ' + PARTS.map(([l, v]) => l + ' ' + pctTr(v)).join(', '),
+      staffPct: pctTr(staff),
+      staffMeta: people + ' kişi · ' + am(amAll) + ' adam-ay',
+      deptLegend: dRaw.map((d) => ({ name: d.name, color: d.color })),
+      months, peak: mLabel(peakI) + ' · ' + tl(mTot[peakI]),
+      monthLabel: 'Aylık personel gideri grafiği. En yoğun ay ' + mLabel(peakI) + ', ' + tl(mTot[peakI]) + '.',
+      unitBg: 'conic-gradient(' + uStops.join(', ') + ')',
+      unitLabel: 'Birimlere göre personel gideri: ' + dRaw.map((d) => d.name + ' ' + uShare(d.subN)).join(', '),
+      unitCount: String(dRaw.length),
+      distUnit: st.dist === 'unit', distTitle: st.dist === 'title',
+      distTabs: [['unit', 'Birimlere göre'], ['title', 'Unvanlara göre']].map(([v, label]) => {
+        const on = st.dist === v;
+        return { label, pressed: on ? 'true' : 'false', bg: on ? '#0F172A' : '#FFFFFF', fg: on ? '#FFFFFF' : '#475569', bd: on ? '#0F172A' : '#CBD5E1', pick: () => this.setState({ dist: v }) };
+      }),
+      unitParts: dRaw.map((d) => ({ name: d.name, color: d.color, share: uShare(d.subN), short: mn(d.subN), meta: d.meta })),
+      byTitle: T.map((t, i) => ({ name: t.name, am: am(tAm[i]) + ' adam-ay', cost: tl(tCost[i]), w: (tCost[i] / maxT * 100).toFixed(1) + '%', color: COL[i], fg: tCost[i] ? '#0F172A' : '#64748B' })).reverse()
+    };
+  }
+}
+</script>
+</body>
+</html>

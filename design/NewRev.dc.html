@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Yeni Rev aç — CostCast</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%231E3A8A%27/%3E%3Crect x=%277%27 y=%2718%27 width=%274.5%27 height=%278%27 rx=%271.2%27 fill=%27%2360A5FA%27/%3E%3Crect x=%2713.75%27 y=%2714%27 width=%274.5%27 height=%2712%27 rx=%271.2%27 fill=%27%23BFDBFE%27/%3E%3Crect x=%2720.5%27 y=%2710.5%27 width=%274.5%27 height=%2715.5%27 rx=%271.2%27 fill=%27%23FFFFFF%27/%3E%3Cpath d=%27M6 14 L12.5 9.5 L17.5 11 L25.5 5.5%27 fill=%27none%27 stroke=%27%23FACC15%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M21.5 5.2 L25.5 5.5 L25 9.4%27 fill=%27none%27 stroke=%27%23FACC15%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F8FAFC}
+a{color:#1E3A8A}a:hover{color:#0F172A}
+.h{font-family:Lexend,system-ui,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.tnav{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;color:#CBD5E1;text-decoration:none;font-weight:600;transition:background-color .2s,color .2s}
+.tnav:hover{background:#1E293B;color:#FFFFFF}
+.tnav.on{background:#1E3A8A;color:#FFFFFF}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:8px;font:600 15px 'Source Sans 3',sans-serif;cursor:pointer;text-decoration:none;transition:background-color .2s,border-color .2s,color .2s}
+.btn.pri{background:#0F172A;color:#FFFFFF;border:1px solid #0F172A}.btn.pri:hover{background:#1E3A8A;color:#FFFFFF}
+.btn.sec{background:#FFFFFF;color:#0F172A;border:1px solid #CBD5E1}.btn.sec:hover{border-color:#0F172A;color:#0F172A}
+.btn[disabled]{background:#E2E8F0;border-color:#E2E8F0;color:#64748B;cursor:not-allowed}
+.seg{min-height:44px;padding:0 16px;border-radius:8px;font:600 15px 'Source Sans 3',sans-serif;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:10px;cursor:pointer;transition:border-color .2s,background-color .2s}
+.opt input{width:20px;height:20px;margin:2px 0 0;accent-color:#1E3A8A;flex:none}
+.fld{width:100%;box-sizing:border-box;min-height:44px;border:1px solid #CBD5E1;border-radius:8px;padding:0 12px;font:500 15px 'Source Sans 3',sans-serif;color:#0F172A;background:#FFFFFF}
+textarea.fld{padding:10px 12px;line-height:1.5;resize:vertical}
+.btn:focus-visible,.tnav:focus-visible,.seg:focus-visible,a:focus-visible,.fld:focus-visible,input:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+.card{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px}
+.lbl{font-size:14px;font-weight:600;color:#0F172A}
+.hint{font-size:13px;color:#475569;line-height:1.45}
+.file{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border:1px solid #86EFAC;border-radius:8px;background:#F0FDF4;font-size:14px;color:#0F172A}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 8px;margin-left:-8px;border-radius:8px;font-size:15px;font-weight:600;color:#1E3A8A;text-decoration:none;transition:background-color .2s}.back:hover{background:#EFF6FF;color:#0F172A}.back:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'Source Sans 3', system-ui, sans-serif; color: #0F172A; background: #F8FAFC">
+  <header style="background: #0F172A; padding: 10px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px">
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; min-height: 44px">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1E3A8A"></rect><rect x="7" y="18" width="4.5" height="8" rx="1.2" fill="#60A5FA"></rect><rect x="13.75" y="14" width="4.5" height="12" rx="1.2" fill="#BFDBFE"></rect><rect x="20.5" y="10.5" width="4.5" height="15.5" rx="1.2" fill="#FFFFFF"></rect><path d="M6 14 L12.5 9.5 L17.5 11 L25.5 5.5" fill="none" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M21.5 5.2 L25.5 5.5 L25 9.4" fill="none" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span class="h" style="font-size: 19px; font-weight: 600; color: #FFFFFF">CostCast</span>
+    </a>
+    <nav aria-label="Ana menü" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a class="tnav on" href="Main.dc.html" aria-current="true">Projeler</a>
+      <a class="tnav" href="Roles.dc.html">Unvanlar ve Maliyetler</a>
+    </nav>
+    <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #CBD5E1; font-size: 14px"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 999px; background: #334155; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">EK</span><span><b style="color: #FFFFFF">E. Kaya</b> · Proje yöneticisi</span></span>
+    <a class="tnav" href="Login.dc.html" style="font-size: 14px">Çıkış</a>
+  </header>
+
+  <div style="background: #FFFFFF; border-bottom: 1px solid #E2E8F0">
+    <div style="max-width: 1180px; margin: 0 auto; padding: 20px 32px 24px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px"><a class="back" href="Project.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"></path></svg>Proje sayfasına dön</a><nav aria-label="Konum" style="font-size: 14px; color: #475569; display: flex; gap: 8px; flex-wrap: wrap"><a href="Main.dc.html" style="text-decoration: none">Projeler</a><span aria-hidden="true">›</span><a href="Project.dc.html" style="text-decoration: none">Akıllı Sensör Platformu</a><span aria-hidden="true">›</span><span>Yeni Rev</span></nav></div>
+      <h1 class="h" style="margin: 0; font-size: 30px; font-weight: 600">Yeni Rev aç</h1>
+    </div>
+  </div>
+
+  <main style="max-width: 1180px; margin: 0 auto; padding: 24px 32px 56px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+    <!-- Form -->
+    <section class="card" aria-label="Bilgiler" style="flex: 999 1 560px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 22px">
+
+      <!-- Mevcut projeye yeni Rev -->
+        <div style="display: flex; gap: 10px; align-items: center; padding: 12px 14px; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; font-size: 15px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E3A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          <span><b>Akıllı Sensör Platformu</b> · son Rev: Rev.3, 3 Ara 2026'da gönderildi olarak işaretlendi.</span>
+        </div>
+        <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+          <legend class="lbl" style="font-size: 16px; padding: 0 0 8px">Neden yeni Rev açıyorsunuz?</legend>
+          <sc-for list="{{ kinds }}" as="k" hint-placeholder-count="2">
+            <label class="opt" style="border: 2px solid {{ k.bd }}; background: {{ k.bg }}">
+              <input type="radio" name="kind" checked="{{ k.on }}" onChange="{{ k.pick }}">
+              <span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">{{ k.label }}</b><span class="hint" style="font-size: 14px">{{ k.hint }}</span></span>
+            </label>
+          </sc-for>
+        </fieldset>
+
+        <sc-if value="{{ isContract }}" hint-placeholder-val="true">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span class="lbl">Müşterinin yeni sözleşmesi</span>
+            <sc-if value="{{ noFile }}" hint-placeholder-val="true">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 18px; border: 2px dashed #CBD5E1; border-radius: 10px; background: #F8FAFC">
+                <span style="flex: 1 1 260px; font-size: 15px">Word dosyasını (.docx) buraya bırakın. Rev.3 sözleşmesiyle karşılaştırılıp değişen maddeler listelenir.</span>
+                <button class="btn sec" type="button" onClick="{{ addFile }}">Dosya seç</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ hasFile }}" hint-placeholder-val="false"><span class="file">Sozlesme_Rev4_musteri.docx · 418 KB</span></sc-if>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isPrice }}" hint-placeholder-val="false">
+          <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Müşteri ne istedi?</span>
+            <textarea class="fld" rows="3" placeholder="Örn. 10 Ara toplantısında %8 indirim ve 20 ay süre istendi." value="{{ reason }}" onInput="{{ setReason }}"></textarea>
+            <span class="hint">Rev geçmişinde "Gelen" yerine bu yazı görünür. Zorunludur.</span>
+          </label>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span class="lbl">Dayanak (isteğe bağlı)</span>
+            <sc-if value="{{ noFile }}" hint-placeholder-val="true">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; border: 2px dashed #CBD5E1; border-radius: 10px; background: #F8FAFC">
+                <span style="flex: 1 1 260px; font-size: 14px; color: #475569">E-posta, toplantı tutanağı ya da yazı. PDF, Word veya .msg olabilir.</span>
+                <button class="btn sec" type="button" onClick="{{ addFile }}">Dosya ekle</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ hasFile }}" hint-placeholder-val="false"><span class="file">Musteri_eposta_10Ara.msg · 36 KB</span></sc-if>
+          </div>
+        </sc-if>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 16px">
+          <label style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 6px"><span class="lbl">Hangi Rev'den kopyalansın?</span>
+            <select class="fld" onChange="{{ setBase }}" style="cursor: pointer">
+              <sc-for list="{{ bases }}" as="b" hint-placeholder-count="4"><option value="{{ b.v }}" selected="{{ b.sel }}">{{ b.label }}</option></sc-for>
+            </select>
+            <span class="hint">Maliyet hesabı, notlar ve açık konular buradan gelir.</span>
+          </label>
+          <label style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px"><span class="lbl">Son yanıt tarihi</span>
+            <input class="fld" type="date" value="2026-12-17">
+          </label>
+        </div>
+
+        <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+          <legend class="lbl" style="font-size: 16px; padding: 0 0 4px">Unvan maliyetleri</legend>
+          <span class="hint" style="margin-top: -2px">{{ tarIntro }}</span>
+          <sc-for list="{{ tars }}" as="k" hint-placeholder-count="2">
+            <label class="opt" style="border: 2px solid {{ k.bd }}; background: {{ k.bg }}">
+              <input type="radio" name="tar" checked="{{ k.on }}" onChange="{{ k.pick }}">
+              <span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">{{ k.label }}</b><span class="hint" style="font-size: 14px">{{ k.hint }}</span></span>
+            </label>
+          </sc-for>
+        </fieldset>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 8px; border-top: 1px solid #E2E8F0">
+        <sc-if value="{{ notDone }}" hint-placeholder-val="true">
+          <button class="btn pri" type="button" disabled="{{ cannot }}" onClick="{{ submit }}">Rev.4'ü aç</button>
+          <a href="Project.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-weight: 600">Vazgeç</a>
+          <span class="hint">{{ submitHint }}</span>
+        </sc-if>
+        <sc-if value="{{ done }}" hint-placeholder-val="false">
+          <span role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; color: #166534">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>{{ doneText }}
+            <a class="btn sec" href="Rev.dc.html">Rev'e git</a>
+          </span>
+        </sc-if>
+      </div>
+    </section>
+
+    <!-- Önizleme -->
+    <aside class="card" aria-label="Rev nasıl başlayacak" style="flex: 1 1 340px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+      <h2 class="h" style="margin: 0; font-size: 18px; font-weight: 600">Rev.4 nasıl başlayacak?</h2>
+      <dl style="margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 15px">
+        <sc-for list="{{ facts }}" as="f" hint-placeholder-count="3">
+          <div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: 13px; font-weight: 600; color: #475569">{{ f.k }}</dt><dd style="margin: 0; line-height: 1.45">{{ f.v }}</dd></div>
+        </sc-for>
+      </dl>
+      <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid #E2E8F0">
+        <span style="font-size: 13px; font-weight: 600; color: #475569">Teklife hazırlık adımları</span>
+        <ol style="margin: 0; padding: 0 0 0 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px">
+          <sc-for list="{{ steps }}" as="s" hint-placeholder-count="4"><li>{{ s }}</li></sc-for>
+        </ol>
+      </div>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  state = { kind: 'price', base: '3', reason: '', file: false, done: false, tar: 'current' };
+
+  renderVals() {
+    const s = this.state;
+    const card = (on) => ({ bd: on ? '#1E3A8A' : '#E2E8F0', bg: on ? '#EFF6FF' : '#FFFFFF' });
+    const KINDS = [
+      { v: 'contract', label: 'Müşteriden yeni sözleşme geldi', hint: 'Word dosyasını yükleyin; değişen maddeler kendiliğinden listelenir.' },
+      { v: 'price', label: 'Sözleşme değişmedi', hint: 'Toplantıda indirim, süre ya da kapsam değişikliği istendi; yalnızca teklif güncellenecek.' }
+    ];
+    const BASES = [['3', 'Rev.3 · son gönderilen · 36.879.866 ₺'], ['s1', 'Rev.3 + kayıtlı senaryo "20 ay" (Pazarlık)'], ['2', 'Rev.2 · 36.069.206 ₺'], ['1', 'Rev.1 · 39.124.000 ₺'], ['0', 'Rev.0 · 42.371.000 ₺']];
+    const isSc = s.base === 's1';
+    const bn = isSc ? '3' : s.base;
+    const baseLbl = 'Rev.' + bn;
+    const ABL = { 0: 'dan', 1: 'den', 2: 'den', 3: 'ten' }[bn];
+    const from = isSc ? '"20 ay" senaryosu uygulanmış Rev.3\'ten' : baseLbl + '\'' + ABL;
+    const fromDiff = baseLbl + '\'' + ABL;
+    const LOC = { 0: 'daki', 1: 'deki', 2: 'deki', 3: 'teki' }[bn], DAT = { 0: 'a', 1: 'e', 2: 'ye', 3: 'e' }[bn];
+    // Unvan maliyetleri: kopyalanan Rev dondurulmuş değerleri taşır; kurum 1 Oca 2027'den geçerli yeni tarife yayımladı
+    const TAR_D = { '3': 842489, 's1': 674713, '2': 830354 }[s.base];
+    const tarTxt = TAR_D ? '+' + TAR_D.toLocaleString('tr-TR') + ' ₺' : 'artış (tutar Rev açılınca gösterilir)';
+    const TARS = [
+      { v: 'current', label: 'Güncel unvan maliyetleri (önerilen)', hint: '1 Ocak 2027 unvan maliyetleri kullanılır. ' + (TAR_D ? 'Aynı kadroyla teklifte yaklaşık ' + tarTxt + ' fark olur;' : 'Teklif artar, tutar Rev açılınca gösterilir;') + ' fark, karşılaştırmada "Unvan maliyetleri ve varsayımlar" satırında ayrı görünür.' },
+      { v: 'frozen', label: baseLbl + '\'' + LOC + ' dondurulmuş maliyetler', hint: 'Müşteriyle konuşulan fiyat tabanı korunur, ancak kurumun güncel maliyetleri yansımaz. Rev sayfasında uyarı görünmeye devam eder.' }
+    ];
+    const tarFact = s.tar === 'current' ? 'Güncel unvan maliyetleri (1 Oca 2027) · ' + baseLbl + '\'' + DAT + ' göre yaklaşık ' + tarTxt : baseLbl + '\'' + LOC + ' dondurulmuş unvan maliyetleri (1 Tem 2026) ve varsayımlar';
+
+    let valid, submitHint, facts, steps;
+    if (s.kind === 'contract') {
+      valid = s.file;
+      submitHint = valid ? '' : 'Önce müşterinin Word dosyasını yükleyin.';
+      facts = [
+        { k: 'Gelen', v: 'Müşterinin Rev.4 sözleşmesi (.docx)' },
+        { k: 'Sözleşme farkları', v: 'Rev.3 sözleşmesiyle karşılaştırılır, değişen maddeler listelenir.' },
+        { k: 'Maliyet hesabı', v: from + ' kopyalanır; ' + fromDiff + ' farklı satırlar işaretli görünür.' },
+        { k: 'Unvan maliyetleri', v: tarFact }
+      ];
+      steps = ['Müşterinin sözleşmesi yüklendi', 'Değişen maddeler değerlendirildi', 'Unvan maliyetleri kararı verildi', 'Bizim sözleşmemiz yüklendi', 'Teklif belgesi güncel'];
+    } else {
+      valid = !!s.reason.trim();
+      submitHint = valid ? '' : 'Müşterinin ne istediğini yazın.';
+      facts = [
+        { k: 'Gelen', v: s.reason.trim() ? '"' + s.reason.trim() + '"' : 'Yeni sözleşme yok; müşterinin isteği yazıyla kaydedilir.' },
+        { k: 'Sözleşme', v: 'Rev.3\'te gönderdiğimiz sözleşme geçerli kalır. Değişiklik önermek isterseniz yeni bir Word dosyası yükleyebilirsiniz.' },
+        { k: 'Maliyet hesabı', v: from + ' kopyalanır. Pazarlık sekmesindeki senaryolar burada da kullanılabilir.' },
+        { k: 'Unvan maliyetleri', v: tarFact }
+      ];
+      steps = ['Müşterinin isteği yazıldı', 'Unvan maliyetleri kararı verildi', 'Teklif belgesi güncel'];
+    }
+
+    return {
+      kinds: KINDS.map((k) => ({ ...k, on: s.kind === k.v, ...card(s.kind === k.v), pick: () => this.setState({ kind: k.v, file: false, done: false }) })),
+      isContract: s.kind === 'contract', isPrice: s.kind === 'price',
+      noFile: !s.file, hasFile: s.file, addFile: () => this.setState({ file: true }),
+      reason: s.reason, setReason: (e) => this.setState({ reason: e.target.value }),
+      bases: BASES.map(([v, label]) => ({ v, label, sel: s.base === v })),
+      tarIntro: baseLbl + ' dondurulmuş unvan maliyetleriyle gönderildi. O tarihten sonra kurum yeni unvan maliyetleri yayımladı. Rev.4 hangisini kullansın?',
+      tars: TARS.map((k) => ({ ...k, on: s.tar === k.v, ...card(s.tar === k.v), pick: () => this.setState({ tar: k.v }) })),
+      setBase: (e) => this.setState({ base: e.target.value }),
+      facts, steps,
+      submitHint, cannot: !valid,
+      done: s.done, notDone: !s.done, doneText: 'Rev.4 açıldı. Maliyet ' + from + ' kopyalandı.',
+      submit: () => this.setState({ done: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

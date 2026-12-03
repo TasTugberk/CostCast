@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Projeler — CostCast</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%231E3A8A%27/%3E%3Crect x=%277%27 y=%2718%27 width=%274.5%27 height=%278%27 rx=%271.2%27 fill=%27%2360A5FA%27/%3E%3Crect x=%2713.75%27 y=%2714%27 width=%274.5%27 height=%2712%27 rx=%271.2%27 fill=%27%23BFDBFE%27/%3E%3Crect x=%2720.5%27 y=%2710.5%27 width=%274.5%27 height=%2715.5%27 rx=%271.2%27 fill=%27%23FFFFFF%27/%3E%3Cpath d=%27M6 14 L12.5 9.5 L17.5 11 L25.5 5.5%27 fill=%27none%27 stroke=%27%23FACC15%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M21.5 5.2 L25.5 5.5 L25 9.4%27 fill=%27none%27 stroke=%27%23FACC15%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F8FAFC}
+a{color:#1E3A8A}a:hover{color:#0F172A}
+.h{font-family:Lexend,system-ui,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.tnav{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;color:#CBD5E1;text-decoration:none;font-weight:600;transition:background-color .2s,color .2s}
+.tnav:hover{background:#1E293B;color:#FFFFFF}
+.tnav.on{background:#1E3A8A;color:#FFFFFF}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;font:600 15px 'Source Sans 3',sans-serif;cursor:pointer;text-decoration:none;transition:background-color .2s,border-color .2s}
+.btn.pri{background:#0F172A;color:#FFFFFF;border:1px solid #0F172A}.btn.pri:hover{background:#1E3A8A;color:#FFFFFF}
+.btn.sec{background:#FFFFFF;color:#0F172A;border:1px solid #CBD5E1}.btn.sec:hover{border-color:#0F172A}
+.btn:focus-visible,.tnav:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+.card{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px}
+.prow{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;padding:20px 24px;border-bottom:1px solid #F1F5F9;text-decoration:none;color:#0F172A;transition:background-color .2s}
+.prow:hover{background:#F8FAFC;color:#0F172A}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'Source Sans 3', system-ui, sans-serif; color: #0F172A; background: #F8FAFC">
+  <header style="background: #0F172A; padding: 10px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px">
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; min-height: 44px">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1E3A8A"></rect><rect x="7" y="18" width="4.5" height="8" rx="1.2" fill="#60A5FA"></rect><rect x="13.75" y="14" width="4.5" height="12" rx="1.2" fill="#BFDBFE"></rect><rect x="20.5" y="10.5" width="4.5" height="15.5" rx="1.2" fill="#FFFFFF"></rect><path d="M6 14 L12.5 9.5 L17.5 11 L25.5 5.5" fill="none" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M21.5 5.2 L25.5 5.5 L25 9.4" fill="none" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span class="h" style="font-size: 19px; font-weight: 600; color: #FFFFFF">CostCast</span>
+    </a>
+    <nav aria-label="Ana menü" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a class="tnav on" href="Main.dc.html" aria-current="page">Projeler</a>
+      <sc-if value="{{ leader }}" hint-placeholder-val="false"><a class="tnav" href="Team.dc.html">Ekip</a></sc-if>
+      <a class="tnav" href="Roles.dc.html">Unvanlar ve Maliyetler</a>
+    </nav>
+    <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #CBD5E1; font-size: 14px"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 999px; background: #334155; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">{{ meIni }}</span><span><b style="color: #FFFFFF">{{ meName }}</b> · {{ meRole }}</span></span>
+    <a class="tnav" href="Login.dc.html" style="font-size: 14px">Çıkış</a>
+  </header>
+
+  <main style="max-width: 1180px; margin: 0 auto; padding: 36px 32px 56px; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h1 class="h" style="margin: 0; font-size: 32px; font-weight: 600">{{ title }}</h1>
+        <p style="margin: 0; font-size: 17px; color: #475569">{{ subtitle }}</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px">
+        <a class="btn pri" href="NewProject.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Yeni proje</a>
+      </div>
+    </div>
+
+    <!-- Nasıl çalışır -->
+    <section aria-label="Nasıl çalışır" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px">
+      <div class="card" style="padding: 18px 20px; display: flex; gap: 14px; align-items: flex-start">
+        <span class="h" style="flex: none; width: 32px; height: 32px; border-radius: 999px; background: #DBEAFE; color: #1E3A8A; display: inline-flex; align-items: center; justify-content: center; font-weight: 600">1</span>
+        <span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">Sözleşmeyi yükleyin</b><span style="font-size: 15px; color: #475569">Müşterinin Word dosyasını yükleyin; değişen maddeler kendiliğinden listelenir.</span></span>
+      </div>
+      <div class="card" style="padding: 18px 20px; display: flex; gap: 14px; align-items: flex-start">
+        <span class="h" style="flex: none; width: 32px; height: 32px; border-radius: 999px; background: #DBEAFE; color: #1E3A8A; display: inline-flex; align-items: center; justify-content: center; font-weight: 600">2</span>
+        <span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">Maliyeti güncelleyin</b><span style="font-size: 15px; color: #475569">Önceki Rev'in hesabı kopyalanır. Yalnızca değişen kalemleri düzeltin.</span></span>
+      </div>
+      <div class="card" style="padding: 18px 20px; display: flex; gap: 14px; align-items: flex-start">
+        <span class="h" style="flex: none; width: 32px; height: 32px; border-radius: 999px; background: #FEF3C7; color: #854D0E; display: inline-flex; align-items: center; justify-content: center; font-weight: 600">3</span>
+        <span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">Teklif belgesini oluşturun</b><span style="font-size: 15px; color: #475569">Belgeleri müşteriye her zamanki yoldan gönderin, Rev'i gönderildi olarak işaretleyin; Rev dondurulur. Rev'leri istediğiniz an karşılaştırın.</span></span>
+      </div>
+    </section>
+
+    <!-- Liste -->
+    <section class="card" aria-label="Proje listesi">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid #E2E8F0">
+        <label style="flex: 0 1 360px; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #CBD5E1; border-radius: 8px; color: #475569">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+          <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Proje ara</span>
+          <input type="search" placeholder="Proje ara…" style="border: 0; outline: none; flex: 1; font: inherit; font-size: 15px; background: transparent; min-width: 0">
+        </label>
+        <span class="num" style="font-size: 15px; color: #475569">{{ count }} · <b style="color: #854D0E">{{ usTxt }}</b> · açık tekliflerde <b style="color: #0F172A">{{ openTxt }}</b> <span>({{ openUsd }})</span> · kabul edilen <b style="color: #0F172A">{{ wonTxt }}</b></span>
+        <sc-if value="{{ leader }}" hint-placeholder-val="false">
+          <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #475569">Proje yöneticisi
+            <select class="fld" onChange="{{ setPm }}" style="min-height: 44px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0 10px; font: 600 14px 'Source Sans 3', sans-serif; cursor: pointer">
+              <sc-for list="{{ pmOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}" selected="{{ o.sel }}">{{ o.label }}</option></sc-for>
+            </select>
+          </label>
+        </sc-if>
+      </div>
+      <sc-if value="{{ empty }}" hint-placeholder-val="false"><p style="margin: 0; padding: 24px; font-size: 15px; color: #475569">Bu seçimde proje yok.</p></sc-if>
+      <sc-for list="{{ projects }}" as="p" hint-placeholder-count="5">
+        <a class="prow" href="Project.dc.html">
+          <div style="flex: 2 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+            <span style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><span class="h" style="font-size: 18px; font-weight: 600">{{ p.name }}</span><span style="display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: {{ p.sBg }}; color: {{ p.sFg }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ p.icon }}"></path></svg>{{ p.status }}</span><span class="num" style="font-size: 14px; color: #475569">{{ p.rev }}</span></span>
+            <span style="display: flex; flex-wrap: wrap; gap: 6px">
+              <sc-for list="{{ p.units }}" as="u" hint-placeholder-count="2"><span style="font-size: 13px; padding: 2px 8px; border-radius: 6px; background: #F1F5F9; color: #334155">{{ u }}</span></sc-for>
+            </span>
+            <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: #475569">PM
+              <sc-for list="{{ p.pmList }}" as="m" hint-placeholder-count="2"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; border-radius: 999px; border: 1px solid #E2E8F0; color: #0F172A; font-weight: 600"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 999px; background: {{ m.bg }}; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 10px">{{ m.ini }}</span>{{ m.name }}</span></sc-for>
+            </span>
+          </div>
+          <div style="flex: 1 1 150px; display: flex; flex-direction: column; gap: 2px; font-size: 15px"><span style="color: #475569; font-size: 13px">Süre</span><span class="num">{{ p.period }}</span></div>
+          <div style="flex: 1 1 120px; display: flex; flex-direction: column; gap: 2px; font-size: 15px"><span style="color: #475569; font-size: 13px">Personel</span><span class="num">{{ p.staff }}</span></div>
+          <div style="flex: 1 1 170px; display: flex; flex-direction: column; gap: 2px; align-items: flex-end; text-align: right"><span style="color: #475569; font-size: 13px">Teklif tutarı</span><span class="h num" style="font-size: 20px; font-weight: 600">{{ p.total }}</span><span class="num" style="font-size: 13px; color: #475569">{{ p.usd }}</span><span style="font-size: 13px; color: #475569">{{ p.updated }}</span></div>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        </a>
+      </sc-for>
+    </section>
+    <div style="display: flex; justify-content: flex-end"><button type="button" onClick="{{ toggleLeader }}" style="background: none; border: 0; min-height: 44px; font: 600 13px 'Source Sans 3', sans-serif; color: #475569; text-decoration: underline; cursor: pointer">{{ leaderDemo }}</button></div>
+    <p style="margin: 0; font-size: 14px; color: #475569">USD tutarları 1 USD = 43,00 ₺ · kuru siz girersiniz. Görünen projeler giriş yapan kişinin rolüne göre gelir. Tutarlar örnek verilerdir.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  state = { user: 'ek', pm: 'all' };
+  renderVals() {
+    const st = this.state, USD = 43;
+    const USERS = [['ek', 'E. Kaya', 'Proje yöneticisi', '#1E3A8A'], ['sa', 'S. Arslan', 'Proje yöneticisi', '#0E7490'], ['my', 'M. Yıldız', 'Proje yöneticisi', '#7C3AED'], ['ad', 'A. Demir', 'Takım lideri', '#334155']];
+    const U = Object.fromEntries(USERS.map((u) => [u[0], u]));
+    const leader = st.user === 'ad';
+    const S = {
+      us: { status: 'Sıra bizde', sBg: '#FEF3C7', sFg: '#854D0E', icon: 'M12 3v12M7 10l5 5 5-5M5 21h14' },
+      them: { status: 'Müşteride', sBg: '#DBEAFE', sFg: '#1E40AF', icon: 'M22 2L11 13M22 2l-7 20-4-9-9-4z' },
+      won: { status: 'Kabul edildi', sBg: '#DCFCE7', sFg: '#166534', icon: 'M20 6L9 17l-5-5' },
+      lost: { status: 'Kaybedildi', sBg: '#FEE2E2', sFg: '#991B1B', icon: 'M18 6L6 18M6 6l12 12' },
+      cancel: { status: 'İptal edildi', sBg: '#F1F5F9', sFg: '#334155', icon: 'M5 12h14' }
+    };
+    const ALL = [
+      { name: 'Akıllı Sensör Platformu', units: ['Yazılım Geliştirme', 'Elektronik Tasarım', 'Test ve Doğrulama'], period: '24 ay · Oca 2027 – Ara 2028', staff: '10 kişi · 160 adam-ay', amt: 36879866, pms: ['ek', 'sa'], total: '36.879.866 ₺', updated: 'Rev.3 taslağı', rev: 'Rev.3 · son yanıt 12 Ara (9 gün)', s: 'us' },
+      { name: 'Test Altyapısı Kurulumu', units: ['Test ve Doğrulama'], period: '18 ay · Mar 2027 – Ağu 2028', staff: '4 kişi · 52 adam-ay', amt: 6190000, pms: ['sa'], total: '6.190.000 ₺', updated: 'Rev.0 taslağı', rev: 'Rev.0 · son yanıt 20 Ara (17 gün)', s: 'us' },
+      { name: 'Haberleşme Modülü Yenileme', units: ['Elektronik Tasarım', 'Yazılım Geliştirme'], period: '12 ay · Oca 2027 – Ara 2027', staff: '6 kişi · 64 adam-ay', amt: 9820000, pms: ['ek'], total: '9.820.000 ₺', updated: 'Rev.1 · 24 Kas\'ta gönderildi', rev: 'Rev.1 · 9 gündür müşteride', s: 'them' },
+      { name: 'Otonom Kara Aracı Yazılımı', units: ['Yazılım Geliştirme', 'Mekanik Tasarım', 'Elektronik Tasarım', 'Test ve Doğrulama'], period: '36 ay · Tem 2027 – Haz 2030', staff: '14 kişi · 312 adam-ay', amt: 41280000, pms: ['my'], total: '41.280.000 ₺', updated: 'Kabul edilen teklif · Rev.5', rev: 'Rev.5 · 14 Kas 2026', s: 'won' },
+      { name: 'Liman Gözetim Sistemi', units: ['Yazılım Geliştirme', 'Elektronik Tasarım'], period: '20 ay · Eki 2026 – May 2028', staff: '7 kişi · 118 adam-ay', amt: 18450000, pms: ['ek', 'my'], total: '18.450.000 ₺', updated: 'Fiyat · rakip teklif %18 daha düşük', rev: 'Rev.2 · 28 Eki 2026', s: 'lost' }
+    ].map((p) => ({ ...p, ...S[p.s], usd: '≈ ' + Math.round(p.amt / USD).toLocaleString('tr-TR') + ' USD',
+      pmList: p.pms.map((id) => ({ name: U[id][1], ini: U[id][1].replace('. ', '').slice(0, 2).toLocaleUpperCase('tr-TR'), bg: U[id][3] })) }));
+    const list = leader ? (st.pm === 'all' ? ALL : ALL.filter((p) => p.pms.includes(st.pm))) : ALL.filter((p) => p.pms.includes(st.user));
+    const sum = (k) => list.filter((p) => k.includes(p.s)).reduce((a, p) => a + p.amt, 0);
+    const mn = (v) => (v / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' milyon';
+    const open = sum(['us', 'them']), usN = list.filter((p) => p.s === 'us').length;
+    return {
+      projects: list, empty: list.length === 0, leader,
+      title: leader ? 'Ekibin projeleri' : 'Projelerim',
+      subtitle: leader ? 'A. Demir · takım lideri olarak tüm proje yöneticilerinin projelerini görüyorsunuz.' : U[st.user][1] + ' · yönettiğiniz ve ortak yürüttüğünüz projeler.',
+      count: list.length + ' proje', usTxt: 'sıra bizde: ' + usN,
+      openTxt: mn(open) + ' ₺', openUsd: '≈ ' + (open / USD / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' milyon USD',
+      wonTxt: sum(['won']) ? mn(sum(['won'])) + ' ₺' : 'yok',
+      users: USERS.map(([v, n, r]) => ({ v, label: n + ' · ' + r, sel: v === st.user })),
+      setUser: (e) => this.setState({ user: e.target.value, pm: 'all' }),
+      meName: U[st.user][1], meRole: U[st.user][2], meIni: U[st.user][1].replace('. ', '').slice(0, 2).toLocaleUpperCase('tr-TR'),
+      leaderDemo: leader ? 'Proje yöneticisi (E. Kaya) görünümüne dön' : 'Örnek: takım lideri (A. Demir) olarak giriş yapılmış olsun',
+      toggleLeader: () => this.setState({ user: this.state.user === 'ad' ? 'ek' : 'ad', pm: 'all' }),
+      pmOpts: [{ v: 'all', label: 'Tümü', sel: st.pm === 'all' }].concat(USERS.filter((u) => u[0] !== 'ad').map(([v, n]) => ({ v, label: n, sel: st.pm === v }))),
+      setPm: (e) => this.setState({ pm: e.target.value })
+    };
+  }
+}
+</script>
+</body>
+</html>

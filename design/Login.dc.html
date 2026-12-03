@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Giriş — CostCast</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%231E3A8A%27/%3E%3Crect x=%277%27 y=%2718%27 width=%274.5%27 height=%278%27 rx=%271.2%27 fill=%27%2360A5FA%27/%3E%3Crect x=%2713.75%27 y=%2714%27 width=%274.5%27 height=%2712%27 rx=%271.2%27 fill=%27%23BFDBFE%27/%3E%3Crect x=%2720.5%27 y=%2710.5%27 width=%274.5%27 height=%2715.5%27 rx=%271.2%27 fill=%27%23FFFFFF%27/%3E%3Cpath d=%27M6 14 L12.5 9.5 L17.5 11 L25.5 5.5%27 fill=%27none%27 stroke=%27%23FACC15%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M21.5 5.2 L25.5 5.5 L25 9.4%27 fill=%27none%27 stroke=%27%23FACC15%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0F172A}
+a{color:#1E3A8A}a:hover{color:#0F172A}
+.h{font-family:Lexend,system-ui,sans-serif}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 18px;border-radius:10px;font:600 16px 'Source Sans 3',sans-serif;cursor:pointer;text-decoration:none;transition:background-color .2s,border-color .2s,color .2s}
+.btn.pri{background:#1E3A8A;color:#FFFFFF;border:1px solid #1E3A8A}.btn.pri:hover{background:#0F172A;color:#FFFFFF}
+.btn.sec{background:#FFFFFF;color:#0F172A;border:1px solid #CBD5E1}.btn.sec:hover{border-color:#0F172A}
+.btn[disabled]{background:#E2E8F0;border-color:#E2E8F0;color:#64748B;cursor:not-allowed}
+.fld{width:100%;box-sizing:border-box;min-height:48px;border:1px solid #CBD5E1;border-radius:10px;padding:0 14px;font:400 16px 'Source Sans 3',sans-serif;color:#0F172A;background:#FFFFFF}
+.lnk{background:none;border:0;padding:0;min-height:44px;font:600 15px 'Source Sans 3',sans-serif;color:#1E3A8A;cursor:pointer;text-decoration:underline}
+.btn:focus-visible,.fld:focus-visible,.lnk:focus-visible,a:focus-visible{outline:3px solid #A16207;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'Source Sans 3', system-ui, sans-serif; color: #0F172A; background: radial-gradient(1200px 600px at 20% 0%, #1E3A8A 0%, #0F172A 60%); display: flex; align-items: center; justify-content: center; padding: 32px 16px; box-sizing: border-box">
+  <main style="width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; align-items: center; gap: 12px; color: #FFFFFF">
+      <svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1E3A8A"></rect><rect x="7" y="18" width="4.5" height="8" rx="1.2" fill="#60A5FA"></rect><rect x="13.75" y="14" width="4.5" height="12" rx="1.2" fill="#BFDBFE"></rect><rect x="20.5" y="10.5" width="4.5" height="15.5" rx="1.2" fill="#FFFFFF"></rect><path d="M6 14 L12.5 9.5 L17.5 11 L25.5 5.5" fill="none" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M21.5 5.2 L25.5 5.5 L25 9.4" fill="none" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span style="display: flex; flex-direction: column"><span class="h" style="font-size: 26px; font-weight: 600">CostCast</span><span style="font-size: 15px; color: #CBD5E1">Proje maliyet öngörüsü ve teklif yönetimi</span></span>
+    </div>
+
+    <section aria-labelledby="lg-h" style="background: #FFFFFF; border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 20px 50px rgba(2,6,23,.45)">
+      <h1 id="lg-h" class="h" style="margin: 0; font-size: 22px; font-weight: 600">Giriş yapın</h1>
+
+      <sc-if value="{{ isSso }}" hint-placeholder-val="true">
+        <div style="display: flex; flex-direction: column; gap: 14px">
+          <span style="font-size: 15px; color: #475569; line-height: 1.5">Bu bilgisayarda kurum hesabınızla oturum açık. Parola girmeden devam edebilirsiniz.</span>
+          <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #E2E8F0; border-radius: 10px; background: #F8FAFC">
+            <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: #1E3A8A; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-weight: 700">EK</span>
+            <span style="display: flex; flex-direction: column"><b style="font-size: 16px">E. Kaya</b><span style="font-size: 14px; color: #475569">KURUM\ekaya · Proje yöneticisi</span></span>
+          </div>
+          <a class="btn pri" href="Main.dc.html" style="width: 100%; box-sizing: border-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>Windows oturumuyla devam et</a>
+          <button class="lnk" type="button" onClick="{{ toForm }}" style="align-self: center">Başka bir hesapla giriş yap</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isForm }}" hint-placeholder-val="false">
+        <form onSubmit="{{ submit }}" style="display: flex; flex-direction: column; gap: 14px">
+          <span style="font-size: 15px; color: #475569; line-height: 1.5">Kurum kullanıcı adınız ve parolanızla (bilgisayarınıza girerken kullandığınız) giriş yapın.</span>
+          <sc-if value="{{ hasError }}" hint-placeholder-val="false">
+            <div role="alert" style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; background: #FEF2F2; border: 1px solid #FCA5A5; border-radius: 10px; font-size: 15px; color: #7F1D1D; line-height: 1.45">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>
+              <span>{{ error }}</span>
+            </div>
+          </sc-if>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #334155">Kullanıcı adı
+            <input class="fld" autocomplete="username" placeholder="ör. ekaya" value="{{ user }}" onInput="{{ setUser }}">
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #334155">Parola
+            <span style="position: relative; display: block">
+              <input class="fld" type="{{ pwType }}" autocomplete="current-password" value="{{ pw }}" onInput="{{ setPw }}" style="padding-right: 96px">
+              <button class="lnk" type="button" onClick="{{ togglePw }}" aria-label="{{ pwLabel }}" style="position: absolute; right: 12px; top: 2px; font-size: 14px">{{ pwBtn }}</button>
+            </span>
+          </label>
+          <button class="btn pri" type="submit" style="width: 100%">Giriş yap</button>
+          <sc-if value="{{ ok }}" hint-placeholder-val="false"><a class="btn sec" href="Main.dc.html" style="width: 100%; box-sizing: border-box">Giriş başarılı · Projelere git</a></sc-if>
+          <button class="lnk" type="button" onClick="{{ toSso }}" style="align-self: center">Windows oturumuyla devam et</button>
+        </form>
+      </sc-if>
+
+      <div style="display: flex; gap: 10px; align-items: flex-start; padding-top: 14px; border-top: 1px solid #F1F5F9; font-size: 14px; color: #475569; line-height: 1.5">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        <span>Hesabınız yoksa ya da rolünüz yanlışsa (proje yöneticisi, takım lideri, yönetici) sistem yöneticinize başvurun. Parolanız CostCast'te saklanmaz; kurum dizininde doğrulanır.</span>
+      </div>
+    </section>
+    <span style="font-size: 13px; color: #94A3B8; text-align: center">Kurum ağı içinde çalışır · İnternet bağlantısı gerekmez</span>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { mode: 'sso', user: '', pw: '', show: false, error: '', ok: false };
+  renderVals() {
+    const s = this.state;
+    return {
+      isSso: s.mode === 'sso', isForm: s.mode === 'form',
+      toForm: () => this.setState({ mode: 'form', error: '', ok: false }),
+      toSso: () => this.setState({ mode: 'sso', error: '', ok: false }),
+      user: s.user, pw: s.pw,
+      setUser: (e) => this.setState({ user: e.target.value, error: '' }),
+      setPw: (e) => this.setState({ pw: e.target.value, error: '' }),
+      pwType: s.show ? 'text' : 'password', pwBtn: s.show ? 'Gizle' : 'Göster', pwLabel: s.show ? 'Parolayı gizle' : 'Parolayı göster',
+      togglePw: () => this.setState({ show: !this.state.show }),
+      hasError: !!s.error, error: s.error, ok: s.ok,
+      submit: (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        const u = this.state.user.trim(), p = this.state.pw;
+        if (!u || !p) return this.setState({ error: 'Kullanıcı adı ve parolayı girin.', ok: false });
+        if (p.length < 6) return this.setState({ error: 'Kullanıcı adı ya da parola hatalı. Art arda hatalı denemelerde hesabınız kurum kuralına göre kilitlenebilir.', ok: false });
+        this.setState({ error: '', ok: true });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>
