@@ -1,3 +1,4 @@
+using CostCast.Api.Admin;
 using CostCast.Api.Auth;
 using CostCast.Infrastructure;
 using CostCast.Infrastructure.Data;
@@ -34,6 +35,7 @@ app.MapGet("/api/health", async (CostCastDbContext db) =>
     return Results.Ok(new { status = dbOk ? "ok" : "database unavailable", database = dbOk, time = DateTimeOffset.Now });
 }).AllowAnonymous();
 app.MapAuthEndpoints();
+app.MapUserEndpoints();
 
 // React routes fall back to index.html (public; the app shows the login page when /api/auth/me says 401).
 app.MapFallbackToFile("index.html").AllowAnonymous();
