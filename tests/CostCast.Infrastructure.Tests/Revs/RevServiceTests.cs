@@ -99,11 +99,7 @@ public class RevServiceTests
         if (r.Cost.People == 0) await _revs.SaveCostAsync(_kaya, _pid, n, DesignRev3(r.Version));
         await _revs.UploadAsync(_kaya, _pid, n, DocumentKind.ClientContract, "Sozlesme_musteri.docx", "application/octet-stream", Docx);
         await _revs.UploadAsync(_kaya, _pid, n, DocumentKind.OurContract, "Sozlesme_yanit.docx", "application/octet-stream", Docx);
-        await _revs.UploadAsync(_kaya, _pid, n, DocumentKind.OfferLetter, "Teklif.docx", "application/octet-stream", Docx);
-        // Stands in for offer-letter generation (next feature): the document records the amount it was made with.
-        var offer = (await _revs.GetAsync(_kaya, _pid, n)).Cost.Offer;
-        _db.Documents.Single(d => d.Kind == DocumentKind.OfferLetter && !d.Replaced && d.RevId == _db.Revs.Single(x => x.ProjectId == _pid && x.Number == n).Id).OfferAmount = Math.Round(offer);
-        await _db.SaveChangesAsync();
+        await _revs.GenerateOfferLetterAsync(_kaya, _pid, n);
     }
 
     [Fact]
@@ -139,6 +135,25 @@ public class RevServiceTests
         var step = (await Rev0()).Checklist.Single(s => s.Key == "offer-letter");
         Assert.False(step.Done);
         Assert.Equal("Belgede eski tutar var", step.Detail);
+
+        // Generating again makes it current; the old letter is kept as history.
+        await _revs.GenerateOfferLetterAsync(_kaya, _pid, 0);
+        var after = await Rev0();
+        Assert.True(after.Checklist.Single(s => s.Key == "offer-letter").Done);
+        Assert.Equal(2, after.Documents.Count(d => d.Kind == DocumentKind.OfferLetter));
+    }
+
+    [Fact]
+    public async Task Offer_letter_needs_cost_and_a_full_payment_plan()
+    {
+        var noCost = await Assert.ThrowsAsync<RevException>(() => _revs.GenerateOfferLetterAsync(_kaya, _pid, 0));
+        Assert.Equal("Önce maliyet hesabını girin.", noCost.Message);
+        await _revs.SaveCostAsync(_kaya, _pid, 0, DesignRev3((await Rev0()).Version));
+        await _revs.SavePaymentPlanAsync(_kaya, _pid, 0, [new("İmzada", 30), new("Teslimde", 60)]);
+        var plan = await Assert.ThrowsAsync<RevException>(() => _revs.GenerateOfferLetterAsync(_kaya, _pid, 0));
+        Assert.Equal("Ödeme planının toplamı %100 olmalı (şu an %90).", plan.Message);
+        var preview = await _revs.PreviewOfferLetterAsync(_kaya, _pid, 0);
+        Assert.Equal(36_879_866m, preview.Total);
     }
 
     [Fact]

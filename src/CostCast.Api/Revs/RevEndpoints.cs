@@ -64,6 +64,11 @@ public static class RevEndpoints
         g.MapPost("/issues", (int pid, int n, IssueRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => Results.Ok(new { id = await s.AddIssueAsync(Actor(me), pid, n, req.Text, req.ArticleNo, ct) })));
 
+        g.MapGet("/offer-letter/preview", (int pid, int n, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => Results.Ok(await s.PreviewOfferLetterAsync(Actor(me), pid, n, ct))));
+        g.MapPost("/offer-letter/generate", (int pid, int n, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => Results.Ok(new { id = await s.GenerateOfferLetterAsync(Actor(me), pid, n, ct) })));
+
         g.MapPost("/send", (int pid, int n, SendRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => { await s.SendAsync(Actor(me), pid, n, req.SentOn, ct); return Results.NoContent(); }));
         g.MapPost("/unlock", (int pid, int n, UnlockRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>

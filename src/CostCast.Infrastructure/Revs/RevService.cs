@@ -3,6 +3,7 @@ using CostCast.Domain.Costing;
 using CostCast.Domain.Model;
 using CostCast.Infrastructure.AzureDevOps;
 using CostCast.Infrastructure.Data;
+using CostCast.Infrastructure.Documents;
 using CostCast.Infrastructure.Projects;
 using Microsoft.EntityFrameworkCore;
 using DomainTable = CostCast.Domain.Costing.TitleCostTable;
@@ -221,11 +222,18 @@ public sealed class RevService(CostCastDbContext db, IAzureDevOpsClient azure, T
             throw new RevException("Dayanak dosyası PDF, Word, e-posta (.msg, .eml) ya da metin olabilir.");
 
         foreach (var old in rev.Documents.Where(d => d.Kind == kind && !d.Replaced && kind != DocumentKind.BackingFile)) old.Replaced = true;
+        decimal? offerAmount = null;
+        if (kind == DocumentKind.OfferLetter)
+        {
+            // A letter edited in Word and uploaded again: it must still carry the current amount (checked by the team; recorded here).
+            var current = rev.Documents.Where(d => d.Kind == DocumentKind.OfferLetter).OrderByDescending(d => d.UploadedAt).FirstOrDefault();
+            offerAmount = current?.OfferAmount;
+        }
         var doc = new Document
         {
             RevId = rev.Id, Kind = kind, FileName = Path.GetFileName(fileName), ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType,
             Size = content.Length, Sha256 = Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant(), Content = new DocumentContent { Bytes = content },
-            UploadedAt = clock.GetUtcNow(), UploadedById = actor.Id
+            UploadedAt = clock.GetUtcNow(), UploadedById = actor.Id, OfferAmount = offerAmount
         };
         rev.Documents.Add(doc);
         Audit(actor, "rev.upload", rev, kind + " · " + doc.FileName);
@@ -371,6 +379,47 @@ public sealed class RevService(CostCastDbContext db, IAzureDevOpsClient azure, T
         await Save(ct);
         return rev.Number;
     }
+
+    // ---------------------------------------------------------------- offer letter
+
+    /// <summary>What the offer letter will say with the current numbers and settings (used for the on-screen preview).</summary>
+    public async Task<OfferLetterContent> PreviewOfferLetterAsync(Actor actor, int projectId, int number, CancellationToken ct = default) =>
+        Compose(await GetAsync(actor, projectId, number, ct));
+
+    /// <summary>Creates the Word offer letter. It records the amount it was made with, so it shows as stale when the cost changes.</summary>
+    public async Task<int> GenerateOfferLetterAsync(Actor actor, int projectId, int number, CancellationToken ct = default)
+    {
+        var detail = await GetAsync(actor, projectId, number, ct);
+        if (!detail.Editable) throw new RevException("Bu Rev gönderildi ve donduruldu; teklif belgesi değiştirilemez.", 409);
+        if (detail.Cost.People == 0) throw new RevException("Önce maliyet hesabını girin.");
+        var paySum = detail.PaymentPlan.Sum(p => p.Percent);
+        if (detail.OfferLetter.ShowPaymentPlan && paySum != 100)
+            throw new RevException($"Ödeme planının toplamı %100 olmalı (şu an %{paySum:0.##}).");
+
+        var content = Compose(detail);
+        var bytes = OfferLetterDocx.Build(content);
+        var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
+        foreach (var old in rev.Documents.Where(d => d.Kind == DocumentKind.OfferLetter && !d.Replaced)) old.Replaced = true;
+        var doc = new Document
+        {
+            RevId = rev.Id, Kind = DocumentKind.OfferLetter, FileName = $"Teklif_{content.Number}.docx",
+            ContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            Size = bytes.Length, Sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), Content = new DocumentContent { Bytes = bytes },
+            OfferAmount = content.Total, UploadedAt = clock.GetUtcNow(), UploadedById = actor.Id
+        };
+        rev.Documents.Add(doc);
+        Audit(actor, "rev.offer-letter", rev, content.Number + " · " + content.Total);
+        Touch(rev);
+        await Save(ct);
+        return doc.Id;
+    }
+
+    private OfferLetterContent Compose(RevDetail d) => OfferLetterComposer.Compose(
+        d.ProjectId, d.ProjectName, d.Client, d.Number, d.Kind, d.ReceivedOn, DateOnly.FromDateTime(clock.GetLocalNow().DateTime),
+        d.Assumptions.ProjectStart, d.Assumptions.DurationMonths, d.Assumptions.UsdRate, d.Assumptions.UsdRateDate,
+        d.Cost.Units.Select(u => (u.Unit, u.Cost, u.PersonMonths)).ToList(), d.Cost.Other,
+        d.Assumptions.KurumPayiPercent, d.Assumptions.TolerancePercent, d.Cost.Offer,
+        d.PaymentPlan.Select(p => (p.Condition, p.Percent)).ToList(), d.OfferLetter);
 
     // ---------------------------------------------------------------- helpers
 
