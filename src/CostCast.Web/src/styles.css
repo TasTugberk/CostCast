@@ -1,0 +1,35 @@
+/* Design tokens from design/ (Swiss minimal) */
+:root {
+  --ink: #0f172a;
+  --navy: #1e3a8a;
+  --gold: #ca8a04;
+  --gold-ink: #854d0e;
+  --ground: #f8fafc;
+  --muted: #475569;
+  --line: #e2e8f0;
+  --up: #9a3412;
+  --down: #166534;
+  --focus: #a16207;
+  --font-head: 'Lexend', system-ui, sans-serif;
+  --font-body: 'Source Sans 3', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-body); }
+a { color: var(--navy); }
+a:hover { color: var(--ink); }
+.h { font-family: var(--font-head); }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.topbar { background: var(--ink); padding: 10px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; min-height: 44px; }
+.brand span { font-size: 19px; font-weight: 600; color: #fff; }
+.tnav { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px; color: #cbd5e1; text-decoration: none; font-weight: 600; }
+.tnav:hover { background: #1e293b; color: #fff; }
+.tnav.active { background: var(--navy); color: #fff; }
+
+.page { max-width: 1180px; margin: 0 auto; padding: 36px 32px 56px; display: flex; flex-direction: column; gap: 24px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
