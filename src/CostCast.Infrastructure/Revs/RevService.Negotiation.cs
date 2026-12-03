@@ -29,12 +29,36 @@ public sealed record ScenarioResultDto(
     string Name, int DurationMonths, decimal Offer, decimal Personnel, decimal Other, decimal KurumPayi, decimal Tolerance,
     decimal PersonMonths, int People, List<ScenarioUnitDto> Units, List<ScenarioRowDto> Rows, List<ScenarioOtherResultDto> Others);
 
+/// <param name="Month">"2027-04": the later start month.</param>
+public sealed record StartShiftDto(string Month, decimal Difference);
+public sealed record SensitivityDto(decimal SalaryRaisePlus1, decimal PriceIncreasePlus5, List<StartShiftDto> LaterStart);
+
 public sealed record SaveScenarioRequest(string? Note, ScenarioChanges Changes);
 public sealed record ApplyScenarioRequest(uint Version, ScenarioChanges Changes);
 public sealed record TargetRequest(decimal? TargetOffer);
 
 public sealed partial class RevService
 {
+    // ---------------------------------------------------------------- Varsayımlar ne kadar etkili?
+
+    /// <summary>
+    /// How much the offer moves when an assumption is off: salary raise +1 point, price increase +5 points, and a
+    /// later start (1–6 months, same team and duration). Differences between rounded amounts, as shown on screen.
+    /// </summary>
+    public async Task<SensitivityDto> SensitivityAsync(Actor actor, int projectId, int number, CancellationToken ct = default)
+    {
+        var (_, rev) = await Load(actor, projectId, number, ct);
+        var ctx = await ScenarioContext(rev, ct);
+        var a = ctx.Assumptions;
+        decimal R(decimal v) => Math.Round(v, MidpointRounding.AwayFromZero);
+        var baseOffer = R(ctx.OfferWith(a));
+        decimal Diff(CostAssumptions x) => R(ctx.OfferWith(x)) - baseOffer;
+        return new SensitivityDto(
+            Diff(a with { SalaryRaisePercent = a.SalaryRaisePercent + 1 }),
+            Diff(a with { PriceIncreasePercent = a.PriceIncreasePercent + 5 }),
+            Enumerable.Range(1, 6).Select(k => new StartShiftDto(a.ProjectStart.AddMonths(k).ToString(), Diff(a with { ProjectStart = a.ProjectStart.AddMonths(k) }))).ToList());
+    }
+
     // ---------------------------------------------------------------- Pazarlık (negotiation scenarios)
 
     public async Task<NegotiationDto> GetNegotiationAsync(Actor actor, int projectId, int number, CancellationToken ct = default)
@@ -183,7 +207,11 @@ public sealed partial class RevService
     /// <summary>A Rev's lines and assumptions, ready to calculate scenarios against.</summary>
     private sealed class ScenarioCalc(CostAssumptions assumptions, List<PersonnelLine> lines, List<OtherCostLine> others, Dictionary<int, string> units, Dictionary<int, string> titles)
     {
+        public CostAssumptions Assumptions => assumptions;
         public List<PersonnelLine> Lines => lines;
+
+        /// <summary>The Rev's lines priced with other assumptions (Varsayımlar ne kadar etkili?).</summary>
+        public decimal OfferWith(CostAssumptions a) => CostEngine.Calculate(a, Rows.Select(r => r.Item2), Items.Select(o => o.Item2)).Offer;
         public List<OtherCostLine> Others => others;
         public Dictionary<int, string> Units => units;
         public Dictionary<int, string> Titles => titles;

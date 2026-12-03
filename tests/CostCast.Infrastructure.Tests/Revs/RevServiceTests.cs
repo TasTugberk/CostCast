@@ -230,6 +230,20 @@ public class RevServiceTests
     }
 
     [Fact]
+    public async Task Sensitivity_matches_the_design_numbers()
+    {
+        await _revs.SaveCostAsync(_kaya, _pid, 0, DesignRev3((await Rev0()).Version));
+        var s = await _revs.SensitivityAsync(_kaya, _pid, 0);
+
+        Assert.True(s.SalaryRaisePlus1 > 0);
+        Assert.True(s.PriceIncreasePlus5 > 0);
+        Assert.Equal(6, s.LaterStart.Count);
+        Assert.Equal("2027-04", s.LaterStart[2].Month);
+        Assert.Equal(2_263_328m, s.LaterStart[2].Difference); // golden number: April instead of January
+        Assert.True(s.LaterStart.Zip(s.LaterStart.Skip(1)).All(p => p.Second.Difference >= p.First.Difference));
+    }
+
+    [Fact]
     public async Task Compare_needs_two_revs()
     {
         var e = await Assert.ThrowsAsync<RevException>(() => _revs.CompareAsync(_kaya, _pid, null, null));
