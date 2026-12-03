@@ -1,19 +1,37 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Route, Routes } from 'react-router-dom';
 import { Logo } from './components/Logo';
+import { initials, roleLabel, useAuth } from './auth/AuthContext';
+import { LoginPage } from './pages/LoginPage';
+import { api } from './api';
 
 export function App() {
+  const { me, loading, logout } = useAuth();
+
+  if (loading) return <div className="splash" aria-busy="true"><Logo size={44} /></div>;
+  if (!me) return <LoginPage />;
+
+  const lead = me.roles.includes('TeamLead') || me.roles.includes('Admin');
+  const nav = ({ isActive }: { isActive: boolean }) => 'tnav' + (isActive ? ' active' : '');
+
   return (
     <div style={{ minHeight: '100vh' }}>
       <header className="topbar">
         <NavLink to="/" className="brand"><Logo /><span className="h">CostCast</span></NavLink>
-        <nav aria-label="Ana menü" style={{ display: 'flex', gap: 4 }}>
-          <NavLink to="/" end className={({ isActive }) => 'tnav' + (isActive ? ' active' : '')}>Projeler</NavLink>
-          <NavLink to="/unvanlar" className={({ isActive }) => 'tnav' + (isActive ? ' active' : '')}>Unvanlar ve Maliyetler</NavLink>
+        <nav aria-label="Ana menü" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+          <NavLink to="/" end className={nav}>Projeler</NavLink>
+          {lead && <NavLink to="/ekip" className={nav}>Ekip</NavLink>}
+          <NavLink to="/unvanlar" className={nav}>Unvanlar ve Maliyetler</NavLink>
         </nav>
+        <span className="me">
+          <span className="avatar sm" aria-hidden="true">{initials(me.displayName)}</span>
+          <span><b>{me.displayName}</b> · {roleLabel(me.roles)}</span>
+        </span>
+        <button className="tnav" type="button" onClick={logout}>Çıkış</button>
       </header>
       <Routes>
-        <Route path="/" element={<Placeholder title="Projeler" />} />
+        <Route path="/" element={<Placeholder title={lead ? 'Ekibin projeleri' : 'Projelerim'} />} />
+        <Route path="/ekip" element={<Placeholder title="Ekip görünümü" />} />
         <Route path="/unvanlar" element={<Placeholder title="Unvanlar ve Maliyetler" />} />
         <Route path="*" element={<Placeholder title="Sayfa bulunamadı" />} />
       </Routes>
@@ -24,10 +42,9 @@ export function App() {
 function Placeholder({ title }: { title: string }) {
   const [health, setHealth] = useState('kontrol ediliyor…');
   useEffect(() => {
-    fetch('/api/health')
-      .then((r) => (r.ok ? 'çalışıyor' : 'yanıt vermiyor (' + r.status + ')'))
-      .catch(() => 'yanıt vermiyor')
-      .then(setHealth);
+    api<{ database: boolean }>('/api/health')
+      .then((h) => setHealth(h.database ? 'çalışıyor' : 'veritabanına ulaşılamıyor'))
+      .catch(() => setHealth('yanıt vermiyor'));
   }, []);
   return (
     <main className="page">

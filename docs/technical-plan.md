@@ -119,6 +119,7 @@ Features: list my Azure DevOps projects (pick when creating a project, or link l
 
 - Packages: NuGet and npm packages must come from an internal feed (Azure Artifacts on the Azure DevOps Server can host both) or from an offline cache prepared once. To check with IT.
 - Build: `dotnet publish` + `npm run build` → one folder → copied to the IIS site. A PowerShell deploy script is part of phase 1; the pipeline comes with phase 3.
+- IIS site: enable both Anonymous and Windows Authentication (the app decides per endpoint; only /api/auth/windows asks for the Windows sign-in). Directory settings: `Directory` section of appsettings.json (single place).
 - Server prerequisites: ASP.NET Core 10 Hosting Bundle, IIS Windows Authentication feature, PostgreSQL, a service account with read access to the directory.
 - Operations: Serilog file logs, nightly `pg_dump` backup, health endpoint.
 

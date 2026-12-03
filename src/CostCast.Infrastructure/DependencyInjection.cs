@@ -1,3 +1,4 @@
+using CostCast.Infrastructure.Auth;
 using CostCast.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -12,6 +13,17 @@ public static class DependencyInjection
         var cs = config.GetConnectionString("CostCast")
             ?? throw new InvalidOperationException("Connection string 'CostCast' is missing (appsettings or environment variable ConnectionStrings__CostCast).");
         services.AddDbContext<CostCastDbContext>(o => o.UseNpgsql(cs));
+
+        // Directory: all settings come from the "Directory" section only.
+        services.Configure<DirectoryOptions>(config.GetSection(DirectoryOptions.Section));
+        var mode = config.GetSection(DirectoryOptions.Section)["Mode"] ?? "Ldap";
+        if (string.Equals(mode, "Development", StringComparison.OrdinalIgnoreCase))
+            services.AddSingleton<IDirectoryAuthenticator, DevelopmentDirectoryAuthenticator>();
+        else
+            services.AddSingleton<IDirectoryAuthenticator, LdapDirectoryAuthenticator>();
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<SignInService>();
         return services;
     }
 }
