@@ -128,6 +128,31 @@ Then set `"Enabled": true`, run `iisreset` (or recycle the app pool), and check 
 
 Use `-Root` to put these folders somewhere else.
 
+## Logs
+
+CostCast writes one file per day to `C:\CostCast\logs\costcast-YYYYMMDD.log` and keeps the last 30 days. Change this with `Logs:RetainDays`. Each line has the time, level, account and message:
+
+```
+2026-12-03 22:15:32.720 +03:00 [INF] kurum\ekaya Serilog.AspNetCore.RequestLoggingMiddleware: GET /api/projects → 200 in 294 ms
+2026-12-03 22:15:33.112 +03:00 [WRN] - Auth: Failed sign-in (password): ekaya
+```
+
+**What is logged:**
+- every API call, with its status and duration
+- sign-ins, refused sign-ins and sign-outs
+- errors, including directory and Azure DevOps failures
+- startup failures
+
+**What is never logged:** passwords, the database connection, file contents.
+
+Levels are set in the `Serilog` section of `appsettings.json`. For more detail while troubleshooting, add this to `appsettings.Production.json`:
+
+```json
+"Serilog": { "MinimumLevel": { "Default": "Debug" } }
+```
+
+Only administrators and the app pool can read the logs folder.
+
 ## Troubleshooting
 
 | Symptom | Where to look |

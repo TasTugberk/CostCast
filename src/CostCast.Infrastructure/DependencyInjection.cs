@@ -17,7 +17,9 @@ public static class DependencyInjection
     {
         var cs = config.GetConnectionString("CostCast")
             ?? throw new InvalidOperationException("Connection string 'CostCast' is missing (appsettings or environment variable ConnectionStrings__CostCast).");
-        services.AddDbContext<CostCastDbContext>(o => o.UseNpgsql(cs));
+        // Split queries: loading a project with its members and Revs (several lists at once) runs one SQL query per
+        // list instead of one joined query whose rows multiply as data grows.
+        services.AddDbContext<CostCastDbContext>(o => o.UseNpgsql(cs, n => n.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
 
         // Directory: all settings come from the "Directory" section only.
         services.Configure<DirectoryOptions>(config.GetSection(DirectoryOptions.Section));
