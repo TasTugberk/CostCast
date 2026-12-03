@@ -62,6 +62,13 @@ script again.
 **This file is the only place to change server settings.** Deploys never overwrite it, and every value in it
 overrides the defaults in `appsettings.json`.
 
+The file holds the database password, so the script makes it readable only by:
+- Administrators and SYSTEM
+- the person who ran the script
+- the CostCast app pool (read only)
+
+Other local users can't open it. Edit it with an editor started **as administrator**. The `backups` and `keys` folders get the same protection. Backups contain a copy of the settings file.
+
 The second run:
 
 - checks the prerequisites

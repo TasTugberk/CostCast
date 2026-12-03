@@ -71,6 +71,20 @@ function Set-Offline {
 
 function Set-Online { if (Test-Path $offline) { Remove-Item $offline -Force } }
 
+# Secrets (database password, keys, backups that contain the settings) must not be readable by every local user,
+# which is the default for folders under C:\. Inherited rights are removed; only Administrators, SYSTEM, the person
+# running this script and (when given) the CostCast app pool get access. SIDs are used because group names are
+# localised (Administrators is "Yoneticiler" on Turkish Windows).
+function Protect-Path([string]$Path, [string]$PoolRights = '', [switch]$Folder) {
+    $inherit = if ($Folder) { '(OI)(CI)' } else { '' }
+    $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $grants = @("*S-1-5-32-544:${inherit}F", "*S-1-5-18:${inherit}F", "${me}:${inherit}F")
+    if ($PoolRights) { $grants += "IIS AppPool\${AppPool}:${inherit}$PoolRights" }
+    $icaclsArgs = @($Path, '/inheritance:r') + ($grants | ForEach-Object { '/grant:r'; $_ }) + @('/Q')
+    icacls @icaclsArgs | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Could not set permissions on $Path (icacls exit code $LASTEXITCODE)." }
+}
+
 function Test-Health {
     if ($SkipHealthCheck) { return }
     $binding = (Get-Website -Name $SiteName).bindings.Collection | Where-Object protocol -eq 'http' | Select-Object -First 1
@@ -146,9 +160,12 @@ if (-not (Test-Path $settings)) {
     $json = Get-Content (Join-Path $Package 'appsettings.Production.template.json') -Raw -Encoding UTF8
     $json = $json.Replace('__KEYS_PATH__', $keys.Replace('\', '\\'))
     [IO.File]::WriteAllText($settings, $json, (New-Object Text.UTF8Encoding $false))
+    Protect-Path $settings
+    Protect-Path $backups -Folder
     Write-Host ''
     Write-Host "Created $settings" -ForegroundColor Yellow
     Write-Host 'Fill in the database connection and the directory (LDAP) settings in that file, then run this script again.' -ForegroundColor Yellow
+    Write-Host 'Only administrators can read it: open it with an editor started as administrator.' -ForegroundColor Yellow
     exit 0
 }
 
@@ -193,7 +210,9 @@ Set-WebConfigurationProperty -PSPath $apphost -Location $SiteName -Filter 'syste
 
 $identity = "IIS AppPool\$AppPool"
 icacls $app /grant "${identity}:(OI)(CI)RX" /Q | Out-Null
-icacls $keys /grant "${identity}:(OI)(CI)M" /Q | Out-Null
+Protect-Path $settings -PoolRights 'R'
+Protect-Path $keys -PoolRights 'M' -Folder
+Protect-Path $backups -Folder
 
 # ---- Deploy ---------------------------------------------------------------------------------------------------
 
