@@ -5,6 +5,12 @@ import { dateTr, parseTr, tl, usd } from '../format';
 import { useRev } from './RevLayout';
 import type { RevDetail } from './types';
 
+interface Sensitivity { salaryRaisePlus1: number; priceIncreasePlus5: number; laterStart: { month: string; difference: number }[] }
+const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+/** "2027-04" → "Nisan 2027" */
+export const monthLong = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+const signedTl = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '±') + tl(Math.abs(v));
+
 /** Varsayımlar ve dönemler (design/Forecast.dc.html): the assumptions this Rev is calculated with, frozen when sent. */
 export function AssumptionsTab() {
   const { rev, base, run, setRev } = useRev();
@@ -19,6 +25,9 @@ export function AssumptionsTab() {
   const [f, setF] = useState(initial);
   useEffect(() => setF(initial()), [rev]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(f) !== JSON.stringify(initial());
+  const [sens, setSens] = useState<Sensitivity | null>(null);
+  const [slip, setSlip] = useState(2);
+  useEffect(() => { api<Sensitivity>(`${base}/sensitivity`).then(setSens).catch(() => setSens(null)); }, [base, rev]);
 
   const save = () => run(async () => setRev(await api<RevDetail>(`${base}/assumptions`, {
     method: 'PUT', body: JSON.stringify({
@@ -68,6 +77,22 @@ export function AssumptionsTab() {
           {field('tol', 'Tolerans', 'Öngörülemeyen giderler için.', { pct: true, width: 90 })}
         </div>
         <p className="muted small" style={{ margin: 0 }}>Kurum payı ve tolerans pazarlıkta değiştirilmez; yalnızca kurum kararıyla değişir.</p>
+        {sens && (
+          <div className="stack" style={{ gap: 10, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+            <h3 className="h" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Varsayımlar ne kadar etkili?</h3>
+            <span className="kv"><span className="muted">Maaş artışı 1 puan fazla olursa</span><b className="num">{signedTl(sens.salaryRaisePlus1)}</b></span>
+            <span className="kv"><span className="muted">Fiyat artışı 5 puan fazla olursa</span><b className="num">{signedTl(sens.priceIncreasePlus5)}</b></span>
+            <span className="kv" style={{ flexWrap: 'wrap', gap: '8px 12px' }}>
+              <label className="row muted" style={{ alignItems: 'center', gap: 8 }}>Proje {monthLong(a.projectStart.slice(0, 7))} yerine
+                <select className="input" style={{ width: 'auto' }} value={slip} onChange={(e) => setSlip(Number(e.target.value))}>
+                  {sens.laterStart.map((s, i) => <option key={s.month} value={i}>{monthLong(s.month)}</option>)}
+                </select>
+                başlarsa</label>
+              <b className="num">{signedTl(sens.laterStart[slip].difference)}</b>
+            </span>
+            <span className="muted small">Kayıtlı varsayımlarla hesaplanır; aynı kadro ve süre. Maaş güncellemeleri yine Ocak ve Temmuz'da. Teklif tutarını değiştirmez.</span>
+          </div>
+        )}
         <div className="stack" style={{ gap: 8, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
           <b>Döviz kuru</b>
           <div className="row">

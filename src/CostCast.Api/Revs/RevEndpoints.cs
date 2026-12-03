@@ -75,6 +75,9 @@ public static class RevEndpoints
         g.MapPost("/offer-letter/generate", (int pid, int n, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => Results.Ok(new { id = await s.GenerateOfferLetterAsync(Actor(me), pid, n, ct) })));
 
+        g.MapGet("/sensitivity", (int pid, int n, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => Results.Ok(await s.SensitivityAsync(Actor(me), pid, n, ct))));
+
         // Pazarlık: scenarios never change the Rev until applied (draft only).
         g.MapGet("/negotiation", (int pid, int n, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => Results.Ok(await s.GetNegotiationAsync(Actor(me), pid, n, ct))));
