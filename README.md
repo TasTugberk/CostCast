@@ -41,7 +41,7 @@ Tests: `dotnet test`
 ./scripts/build-release.ps1      # tests + one zip in out/
 ```
 
-On the server, run `deploy-iis.ps1` from the unzipped package as administrator. See [docs/deployment.md](docs/deployment.md).
+On the server, run `deploy-iis.ps1` from the unzipped package as administrator. See [docs/deployment.md](docs/deployment.md), or the Turkish step-by-step guide with HTTPS certificates: [docs/kurulum-iis.md](docs/kurulum-iis.md).
 
 ## Branching
 
