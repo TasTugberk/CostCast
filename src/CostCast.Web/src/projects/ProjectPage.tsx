@@ -201,7 +201,7 @@ function AzureLink({ p, act }: { p: ProjectDetail; act: (fn: () => Promise<unkno
       ) : (
         <>
           <span className="muted small">Bağlı değil. Notlar yalnızca CostCast'te kalır.</span>
-          {listError && <span className="alert-warn small">{listError} Bağlamayı daha sonra tekrar deneyin; notlar bu arada CostCast'te kalır.</span>}
+          {listError && <span className="alert-warn small">{listError} {listError.includes('Hesabım') ? <Link to="/hesabim">Hesabım'a git</Link> : "Bağlamayı daha sonra tekrar deneyin; notlar bu arada CostCast'te kalır."}</span>}
           {!listError && <span className="row">
             <select aria-label="Azure DevOps projesi" className="grow" value={pick} onChange={(e) => setPick(e.target.value)}>{list.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}</select>
             <button className="btn-sec" type="button" disabled={!pick} onClick={() => set(pick, pick + ' projesine bağlandı.')}>Bağla</button>

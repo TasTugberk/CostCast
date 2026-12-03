@@ -8,9 +8,11 @@ using Microsoft.Extensions.Options;
 namespace CostCast.Infrastructure.AzureDevOps;
 
 /// <summary>A failure talking to Azure DevOps Server, with a message a PM can act on.</summary>
-public sealed class AzureDevOpsException(string message, HttpStatusCode? status = null, Exception? inner = null) : Exception(message, inner)
+public sealed class AzureDevOpsException(string message, HttpStatusCode? status = null, Exception? inner = null, bool tokenRejected = false) : Exception(message, inner)
 {
     public HttpStatusCode? Status { get; } = status;
+    /// <summary>The user's own token was refused (expired, revoked or missing scopes): they must enter a new one.</summary>
+    public bool TokenRejected { get; } = tokenRejected;
 }
 
 /// <summary>
@@ -41,7 +43,7 @@ public sealed class HttpAzureDevOpsClient : IAzureDevOpsClient, IDisposable
         };
         _http = new HttpClient(handler) { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(Math.Clamp(_o.TimeoutSeconds, 5, 120)) };
         _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        if (!windows)
+        if (!windows && !_o.PerUser)
         {
             if (string.IsNullOrWhiteSpace(_o.PersonalAccessToken))
                 throw new InvalidOperationException("AzureDevOps:Auth = Pat için AzureDevOps:PersonalAccessToken gerekli.");
@@ -49,9 +51,9 @@ public sealed class HttpAzureDevOpsClient : IAzureDevOpsClient, IDisposable
         }
     }
 
-    public async Task<IReadOnlyList<AzureProject>> ListProjectsAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<AzureProject>> ListProjectsAsync(string? userToken = null, CancellationToken ct = default)
     {
-        var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, $"_apis/projects?$top=500&api-version={_o.ApiVersion}"), null, ct);
+        var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, $"_apis/projects?$top=500&api-version={_o.ApiVersion}"), null, userToken, ct);
         return (json["value"]?.AsArray() ?? [])
             .Select(p => new AzureProject(
                 p?["name"]?.GetValue<string>() ?? "?",
@@ -63,7 +65,7 @@ public sealed class HttpAzureDevOpsClient : IAzureDevOpsClient, IDisposable
 
     public string ProjectUrl(string project) => _o.BaseUrl.TrimEnd('/') + "/" + Uri.EscapeDataString(project);
 
-    public async Task<int> CreateWorkItemAsync(string project, string title, string description, CancellationToken ct = default)
+    public async Task<int> CreateWorkItemAsync(string project, string title, string description, string? userToken = null, CancellationToken ct = default)
     {
         // JSON Patch document; the description field is HTML.
         var html = string.Join("<br>", description.Replace("\r\n", "\n").Split('\n').Select(WebUtility.HtmlEncode));
@@ -75,14 +77,19 @@ public sealed class HttpAzureDevOpsClient : IAzureDevOpsClient, IDisposable
         {
             Content = new StringContent(patch.ToJsonString(), Encoding.UTF8, "application/json-patch+json")
         };
-        var json = await SendAsync(req, project, ct);
+        var json = await SendAsync(req, project, userToken, ct);
         return json["id"]?.GetValue<int>() ?? throw new AzureDevOpsException("Azure DevOps iş öğesi numarası dönmedi.");
     }
 
     public string WorkItemUrl(string project, int id) => ProjectUrl(project) + "/_workitems/edit/" + id;
 
-    private async Task<JsonNode> SendAsync(HttpRequestMessage req, string? project, CancellationToken ct)
+    private async Task<JsonNode> SendAsync(HttpRequestMessage req, string? project, string? userToken, CancellationToken ct)
     {
+        if (!string.IsNullOrWhiteSpace(userToken))
+            req.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.ASCII.GetBytes(":" + userToken.Trim())));
+        else if (_o.PerUser)
+            throw new AzureDevOpsException("Azure DevOps anahtarınız girilmemiş. Hesabım sayfasından girin.", null, null, tokenRejected: true);
+
         HttpResponseMessage res;
         try { res = await _http.SendAsync(req, ct); }
         catch (TaskCanceledException ex) when (!ct.IsCancellationRequested) { throw new AzureDevOpsException("Azure DevOps Server zamanında yanıt vermedi.", null, ex); }
@@ -91,17 +98,25 @@ public sealed class HttpAzureDevOpsClient : IAzureDevOpsClient, IDisposable
         using (res)
         {
             var body = await res.Content.ReadAsStringAsync(ct);
+            var personal = !string.IsNullOrWhiteSpace(userToken);
+            if (personal && res.StatusCode is HttpStatusCode.Unauthorized)
+                throw new AzureDevOpsException("Azure DevOps anahtarınız geçersiz ya da süresi dolmuş. Hesabım sayfasından yenisini girin.", res.StatusCode, null, tokenRejected: true);
             if (!res.IsSuccessStatusCode)
                 throw new AzureDevOpsException(res.StatusCode switch
                 {
                     HttpStatusCode.Unauthorized => "Azure DevOps Server CostCast'in girişini kabul etmedi (yetki).",
-                    HttpStatusCode.Forbidden => project is null ? "CostCast'in Azure DevOps hesabının bu işlem için izni yok." : $"CostCast'in hesabı \"{project}\" projesinde iş öğesi oluşturamıyor.",
+                    HttpStatusCode.Forbidden => personal
+                        ? (project is null ? "Azure DevOps anahtarınızın bu işlem için izni yok (kapsamları kontrol edin)." : $"Azure DevOps anahtarınızla \"{project}\" projesinde iş öğesi oluşturulamıyor (kapsamları ya da proje üyeliğinizi kontrol edin).")
+                        : (project is null ? "CostCast'in Azure DevOps hesabının bu işlem için izni yok." : $"CostCast'in hesabı \"{project}\" projesinde iş öğesi oluşturamıyor."),
                     HttpStatusCode.NotFound => project is null ? "Azure DevOps adresi bulunamadı; AzureDevOps:BaseUrl ayarını kontrol edin." : $"\"{project}\" projesi Azure DevOps'ta bulunamadı.",
                     _ => $"Azure DevOps Server hata verdi ({(int)res.StatusCode}). {ServerMessage(body)}".Trim()
                 }, res.StatusCode);
             // A sign-in page instead of JSON means the request was redirected to a login form.
+            // (Azure DevOps answers an invalid token this way too: 203 with a sign-in page.)
             if (res.Content.Headers.ContentType?.MediaType?.Contains("json") != true)
-                throw new AzureDevOpsException("Azure DevOps Server JSON yerine başka bir sayfa döndürdü; giriş ayarlarını kontrol edin.", res.StatusCode);
+                throw personal
+                    ? new AzureDevOpsException("Azure DevOps anahtarınız geçersiz ya da süresi dolmuş. Hesabım sayfasından yenisini girin.", res.StatusCode, null, tokenRejected: true)
+                    : new AzureDevOpsException("Azure DevOps Server JSON yerine başka bir sayfa döndürdü; giriş ayarlarını kontrol edin.", res.StatusCode);
             try { return JsonNode.Parse(body) ?? new JsonObject(); }
             catch (JsonException ex) { throw new AzureDevOpsException("Azure DevOps Server'ın yanıtı okunamadı.", res.StatusCode, ex); }
         }

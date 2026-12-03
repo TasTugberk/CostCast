@@ -37,6 +37,8 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
             e.HasIndex(x => x.Account).IsUnique();
             e.Property(x => x.DisplayName).HasMaxLength(200);
             e.Property(x => x.Email).HasMaxLength(320);
+            e.Property(x => x.AzureToken).HasMaxLength(2000);
+            e.Property(x => x.AzureTokenError).HasMaxLength(300);
         });
 
         b.Entity<Unit>(e => { e.Property(x => x.Name).HasMaxLength(120); e.HasIndex(x => x.Name).IsUnique(); });

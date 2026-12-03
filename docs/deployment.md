@@ -122,24 +122,28 @@ database, restore the database backup as well.
 
 ## Connecting Azure DevOps Server
 
-CostCast lists Azure DevOps projects, so a CostCast project can be linked to one. It also turns meeting notes into work items. It signs in to Azure DevOps as itself, not as each user, so the project list shows what CostCast's account can see.
+CostCast lists each PM's Azure DevOps projects, so a CostCast project can be linked to one. It also turns meeting notes into work items in that project.
 
-In `appsettings.Production.json`, set `AzureDevOps:BaseUrl` to the collection address, for example `https://azuredevops.kurum.local/KurumKoleksiyonu`. Then choose how CostCast signs in.
+**How users sign in to Azure DevOps (default `"Auth": "UserPat"`):** each person uses their own personal access token (PAT). Nothing has to be set up for CostCast's own account.
 
-**Windows sign-in** (`"Auth": "Windows"`, recommended)
+1. In Azure DevOps, the person creates a token: their picture → *Security* → *Personal access tokens* → *New Token*. Scopes:
+   - **Work Items: Read & write**
+   - **Project and Team: Read**
+   Azure DevOps shows the token once, together with its expiry date.
+2. In CostCast, the person opens **Hesabım** (their name at the top right), pastes the token and the expiry date, and saves.
+3. CostCast checks the token with the server before saving it. It stores the token encrypted with the server's Data Protection keys (`C:\CostCast\keys`, DPAPI) and never shows it again.
+4. The PM then sees **the projects they can see** in Azure DevOps. Notes they mark for publishing become work items **created by them**.
+5. **When a token expires or is revoked:** CostCast stops using it, shows "anahtarınız geçersiz" on Hesabım and on waiting notes, and publishes the notes once a new token is entered. Hesabım also reminds the person two weeks before the expiry date they entered.
 
-The app pool's account signs in.
-- With the default `IIS AppPool\CostCast` identity, the server appears on the network as its computer account (`KURUM\SUNUCU$`). Add that account to the Azure DevOps projects, or run the app pool as a domain service account.
-- The account needs to see projects and create work items (Contributor).
+If `C:\CostCast\keys` is lost, stored tokens can't be read anymore, and each person simply enters theirs again.
 
-**Personal access token** (`"Auth": "Pat"`)
+**Turning it on.** In `appsettings.Production.json`, set `AzureDevOps:BaseUrl` to the collection address, for example `https://azuredevops.kurum.local/KurumKoleksiyonu`, and `"Enabled": true`. Then run `iisreset` or recycle the app pool. Ask IT whether personal access tokens are allowed and what their longest lifetime is.
 
-Create a token for a CostCast service user, with the "Work Items: Read & write" and "Project and Team: Read" scopes. Put it in `PersonalAccessToken`, or better in the app pool environment variable `AzureDevOps__PersonalAccessToken`.
+**Alternatives (one account for everyone):**
+- `"Auth": "Windows"`: CostCast signs in with the app pool's Windows account. With the default identity that is the server's computer account (`KURUM\SUNUCU$`), so IT must add that account to the projects.
+- `"Auth": "Pat"`: one service user's token, in `AzureDevOps:PersonalAccessToken` or the environment variable `AzureDevOps__PersonalAccessToken`.
 
-Then set `"Enabled": true`, run `iisreset` (or recycle the app pool), and check the result:
-- **Project page:** "Azure DevOps projesi" lists the real projects. If the server can't be reached, it says why, and projects can still be created without a link.
-- **Meeting notes:** notes marked for publishing become work items within 15 seconds. A failure shows its reason on the note, and the note is retried.
-
+In both alternatives every PM sees the same project list, and Azure shows CostCast's account as the creator of the work items.
 ## Folders on the server
 
 | Folder | Contents |

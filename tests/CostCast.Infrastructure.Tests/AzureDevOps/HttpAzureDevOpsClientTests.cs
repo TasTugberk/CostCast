@@ -81,6 +81,24 @@ public class HttpAzureDevOpsClientTests
     }
 
     [Fact]
+    public async Task Per_user_mode_sends_the_users_token_and_reports_a_refused_one()
+    {
+        var server = new FakeServer((req, _) => req.Headers.Authorization!.Parameter == Convert.ToBase64String(Encoding.ASCII.GetBytes(":good-token"))
+            ? Json("""{"value":[]}""")
+            : new HttpResponseMessage(HttpStatusCode.NonAuthoritativeInformation) { Content = new StringContent("<html>Sign in</html>", Encoding.UTF8, "text/html") });
+        var client = Client(server, auth: "UserPat");
+
+        await client.ListProjectsAsync("good-token");
+        var rejected = await Assert.ThrowsAsync<AzureDevOpsException>(() => client.ListProjectsAsync("expired-token"));
+        Assert.True(rejected.TokenRejected);
+        Assert.Contains("Hesabım", rejected.Message);
+
+        var none = await Assert.ThrowsAsync<AzureDevOpsException>(() => client.ListProjectsAsync(null));
+        Assert.True(none.TokenRejected);
+        Assert.Equal(2, server.Requests.Count); // nothing sent without a token
+    }
+
+    [Fact]
     public async Task A_login_page_instead_of_json_is_reported()
     {
         var server = new FakeServer((_, _) => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html>Oturum aç</html>", Encoding.UTF8, "text/html") });

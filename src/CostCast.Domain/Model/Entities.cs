@@ -14,6 +14,14 @@ public class User
     public bool Active { get; set; } = true;
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastSignInAt { get; set; }
+
+    /// <summary>The user's own Azure DevOps personal access token, encrypted (never stored or shown in plain text).</summary>
+    public string? AzureToken { get; set; }
+    public DateTimeOffset? AzureTokenSetAt { get; set; }
+    /// <summary>Expiry date the user entered (Azure DevOps shows it when the token is created); used for reminders.</summary>
+    public DateOnly? AzureTokenExpiresOn { get; set; }
+    /// <summary>Set when Azure DevOps refused the token (expired or revoked); cleared when a new token is saved.</summary>
+    public string? AzureTokenError { get; set; }
 }
 
 public class Unit
