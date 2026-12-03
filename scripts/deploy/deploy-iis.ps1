@@ -23,6 +23,7 @@
   .\deploy-iis.ps1
   .\deploy-iis.ps1 -Port 8080
   .\deploy-iis.ps1 -HostName costcast.kurum.local
+  .\deploy-iis.ps1 -HostName costcast.kurum.local -CertificateThumbprint 3F2A...   (HTTPS)
   .\deploy-iis.ps1 -Rollback
 #>
 [CmdletBinding()]
@@ -35,6 +36,11 @@ param(
     # Used only when the site is created; later binding changes (e.g. HTTPS) are made in IIS Manager and kept.
     [int]$Port = 80,
     [string]$HostName = '',
+    # Certificate (thumbprint, from Cert:\LocalMachine\My) for HTTPS. Without one the site runs over HTTP.
+    [string]$CertificateThumbprint = '',
+    [int]$HttpsPort = 443,
+    # Remove the HTTPS binding and go back to HTTP only.
+    [switch]$DisableHttps,
     [int]$KeepBackups = 5,
     [switch]$SkipMigrations,
     [switch]$SkipHealthCheck,
@@ -203,6 +209,38 @@ if (-not (Get-Website -Name $SiteName)) {
     Set-ItemProperty "IIS:\Sites\$SiteName" -Name applicationPool -Value $AppPool
 }
 Set-ItemProperty "IIS:\Sites\$SiteName" -Name applicationDefaults.preloadEnabled -Value $true
+# ---- HTTPS (optional) -------------------------------------------------------------------------------------------
+# With a certificate: an HTTPS binding is added and CostCast switches to HTTPS-only (HTTP redirects to HTTPS, the
+# sign-in cookie never travels over HTTP). The mode is kept on later runs; -DisableHttps goes back to HTTP only.
+$appcmd = "$env:windir\System32\inetsrv\appcmd.exe"
+function Set-PoolVariable([string]$Name, [string]$Value) {
+    & $appcmd set config -section:system.applicationHost/applicationPools "/-[name='$AppPool'].environmentVariables.[name='$Name']" /commit:apphost 2>$null | Out-Null
+    if ($Value) {
+        & $appcmd set config -section:system.applicationHost/applicationPools "/+[name='$AppPool'].environmentVariables.[name='$Name',value='$Value']" /commit:apphost | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Could not set $Name on the app pool (appcmd exit code $LASTEXITCODE)." }
+    }
+    $global:LASTEXITCODE = 0
+}
+if ($CertificateThumbprint) {
+    $thumb = $CertificateThumbprint -replace '\s', ''
+    if (-not (Test-Path "Cert:\LocalMachine\My\$thumb")) { Stop-Deploy "Certificate $thumb is not in the computer's Personal store (Cert:\LocalMachine\My)." }
+    Write-Step "HTTPS on port $HttpsPort"
+    $https = Get-WebBinding -Name $SiteName -Protocol https
+    if (-not $https) {
+        New-WebBinding -Name $SiteName -Protocol https -Port $HttpsPort -HostHeader $HostName -SslFlags $(if ($HostName) { 1 } else { 0 }) | Out-Null
+        $https = Get-WebBinding -Name $SiteName -Protocol https
+    }
+    $https.AddSslCertificate($thumb, 'My')
+    Set-PoolVariable 'Security__HttpsOnly' 'true'
+    Set-PoolVariable 'Security__HttpsPort' "$HttpsPort"
+} elseif ($DisableHttps) {
+    Write-Step 'Back to HTTP only'
+    Get-WebBinding -Name $SiteName -Protocol https | Remove-WebBinding
+    Set-PoolVariable 'Security__HttpsOnly' ''
+    Set-PoolVariable 'Security__HttpsPort' ''
+} elseif (-not (Get-WebBinding -Name $SiteName -Protocol https)) {
+    Write-Warning 'The site runs over HTTP: passwords typed on the login page cross the network unencrypted. With a certificate from IT: .\deploy-iis.ps1 -CertificateThumbprint <thumbprint>'
+}
 
 # Both are needed: pages and the API are anonymous at the IIS level (the app checks its own sign-in cookie),
 # and /api/auth/windows asks the browser for the Windows sign-in.

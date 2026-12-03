@@ -50,6 +50,18 @@ try
         var dp = builder.Services.AddDataProtection().SetApplicationName("CostCast").PersistKeysToFileSystem(new DirectoryInfo(keysPath));
         if (OperatingSystem.IsWindows()) dp.ProtectKeysWithDpapi();
     }
+    // HTTPS-only mode (Security:HttpsOnly, set by deploy-iis.ps1 -CertificateThumbprint): HTTP is redirected to HTTPS,
+    // browsers are told to stay on HTTPS, and the sign-in cookie is never sent over HTTP. Without a certificate the
+    // site works over HTTP and the login page warns that the connection is not encrypted.
+    var httpsOnly = builder.Configuration.GetValue<bool>("Security:HttpsOnly");
+    if (httpsOnly)
+    {
+        builder.Services.AddHttpsRedirection(o => o.HttpsPort = builder.Configuration.GetValue("Security:HttpsPort", 443));
+        builder.Services.AddHsts(o => o.MaxAge = TimeSpan.FromDays(180));
+        builder.Services.PostConfigure<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>(
+            Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme,
+            o => o.Cookie.SecurePolicy = CookieSecurePolicy.Always);
+    }
     // Enums travel as names ("Contract", "Won"), not numbers.
     builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -67,6 +79,12 @@ try
     {
         StatusCodeSelector = ex => ex is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError
     });
+    if (httpsOnly)
+    {
+        if (!app.Environment.IsDevelopment()) app.UseHsts();
+        // The health check stays reachable over HTTP so the deploy script can check the site on the server itself.
+        app.UseWhen(ctx => !ctx.Request.Path.StartsWithSegments("/api/health"), b => b.UseHttpsRedirection());
+    }
     // Static files (the React app, fonts) are public; the API needs a signed-in user.
     app.UseDefaultFiles();
     app.UseStaticFiles();

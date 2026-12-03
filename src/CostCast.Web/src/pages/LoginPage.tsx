@@ -17,6 +17,8 @@ export function LoginPage() {
   const [userName, setUserName] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
+  // Plain HTTP from another machine (no certificate on the server): the password would cross the network readable.
+  const unencrypted = window.location.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -119,6 +121,11 @@ export function LoginPage() {
                   </button>
                 </span>
               </label>
+              {unencrypted && (
+                <p className="alert-warn small" style={{ margin: 0 }}>
+                  Bu bağlantı şifrelenmiyor (HTTPS değil): parolanız ağda okunabilir biçimde gider.{windows?.registered ? ' Mümkünse "Windows oturumuyla devam et"i kullanın.' : ''}
+                </p>
+              )}
               <button className="btn-pri" type="submit" disabled={busy}>
                 {busy ? 'Giriş yapılıyor…' : 'Giriş yap'}
               </button>
