@@ -1,5 +1,6 @@
 using CostCast.Infrastructure.Auth;
 using CostCast.Infrastructure.Data;
+using CostCast.Infrastructure.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,7 @@ public static class DependencyInjection
 
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<SignInService>();
+        services.AddScoped<UserAdminService>();
         return services;
     }
 }

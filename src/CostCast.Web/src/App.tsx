@@ -4,6 +4,7 @@ import { Logo } from './components/Logo';
 import { initials, roleLabel, useAuth } from './auth/AuthContext';
 import { LoginPage } from './pages/LoginPage';
 import { api } from './api';
+import { UsersPage } from './pages/admin/UsersPage';
 
 export function App() {
   const { me, loading, logout } = useAuth();
@@ -22,6 +23,7 @@ export function App() {
           <NavLink to="/" end className={nav}>Projeler</NavLink>
           {lead && <NavLink to="/ekip" className={nav}>Ekip</NavLink>}
           <NavLink to="/unvanlar" className={nav}>Unvanlar ve Maliyetler</NavLink>
+          {me.roles.includes('Admin') && <NavLink to="/yonetim/kullanicilar" className={nav}>Kullanıcılar</NavLink>}
         </nav>
         <span className="me">
           <span className="avatar sm" aria-hidden="true">{initials(me.displayName)}</span>
@@ -33,6 +35,7 @@ export function App() {
         <Route path="/" element={<Placeholder title={lead ? 'Ekibin projeleri' : 'Projelerim'} />} />
         <Route path="/ekip" element={<Placeholder title="Ekip görünümü" />} />
         <Route path="/unvanlar" element={<Placeholder title="Unvanlar ve Maliyetler" />} />
+        {me.roles.includes('Admin') && <Route path="/yonetim/kullanicilar" element={<UsersPage />} />}
         <Route path="*" element={<Placeholder title="Sayfa bulunamadı" />} />
       </Routes>
     </div>
