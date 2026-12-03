@@ -23,7 +23,9 @@ param(
     # Where the package goes (relative to the repo root).
     [string]$Output = 'out',
     # Skip the .NET and frontend tests (not recommended).
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    # Also write .NET test results as .trx files here (used by the Azure DevOps pipeline to show each test).
+    [string]$TestResults = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,7 +42,7 @@ function Invoke-Step([string]$Name, [scriptblock]$Body) {
 }
 
 $sha = (git rev-parse --short HEAD).Trim()
-$dirty = (git status --porcelain) -ne $null
+$dirty = [bool](git status --porcelain)
 $version = (Get-Date -Format 'yyyyMMdd-HHmm') + "-$sha" + ($(if ($dirty) { '-dirty' } else { '' }))
 $out = Join-Path $repo $Output
 $stage = Join-Path $out "CostCast-$version"
@@ -56,7 +58,10 @@ Invoke-Step 'Frontend build (into the API wwwroot)' { Push-Location $web; try { 
 
 Invoke-Step 'dotnet tool restore' { dotnet tool restore }
 if (-not $SkipTests) {
-    Invoke-Step '.NET tests' { dotnet test CostCast.sln --configuration Release --nologo }
+    Invoke-Step '.NET tests' {
+        if ($TestResults) { dotnet test CostCast.sln --configuration Release --nologo --logger trx --results-directory $TestResults }
+        else { dotnet test CostCast.sln --configuration Release --nologo }
+    }
 }
 Invoke-Step 'Publish the site' {
     dotnet publish src/CostCast.Api/CostCast.Api.csproj --configuration Release --output (Join-Path $stage 'app') --nologo

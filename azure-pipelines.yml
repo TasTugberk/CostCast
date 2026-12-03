@@ -1,0 +1,55 @@
+# CostCast build for Azure DevOps Server (on the institution's network).
+#
+# Runs on a self-hosted Windows agent, because the network is closed: the agent needs the .NET 10 SDK, Node.js 22
+# and access to the NuGet/npm packages (the internal feed, see docs/deployment.md). The build is the same script
+# developers run locally, so a green pipeline means the same zip a developer would build.
+#
+# Every push to main and to feature/* or fix/* branches runs the tests; main also publishes the release package.
+
+trigger:
+  branches:
+    include:
+      - main
+      - feature/*
+      - fix/*
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  name: Default        # the self-hosted agent pool; change to the institution's pool name
+  demands:
+    - Agent.OS -equals Windows_NT
+
+variables:
+  isMain: $[eq(variables['Build.SourceBranch'], 'refs/heads/main')]
+
+steps:
+  - checkout: self
+    clean: true
+
+  - task: PowerShell@2
+    displayName: Build, test and package
+    inputs:
+      filePath: scripts/build-release.ps1
+      arguments: -Output out -TestResults $(Agent.TempDirectory)/TestResults
+      pwsh: false
+      workingDirectory: $(Build.SourcesDirectory)
+
+  - task: PublishTestResults@2
+    displayName: Publish test results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: VSTest
+      testResultsFiles: '**/*.trx'
+      searchFolder: $(Agent.TempDirectory)/TestResults
+      testRunTitle: CostCast
+
+  - task: PublishBuildArtifacts@1
+    displayName: Publish release package
+    condition: and(succeeded(), eq(variables.isMain, true))
+    inputs:
+      PathtoPublish: out
+      ArtifactName: CostCast
