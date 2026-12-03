@@ -71,6 +71,7 @@ One C# implementation in `CostCast.Domain`, used by every screen through the API
 - Personnel row: Σ over active months of people × ratio × title cost × raise factor.
 - Other cost: price × (1 + yearly increase)^((purchase month − price date) / 12).
 - Offer = cost × (1 + kurum payı + tolerans). USD = offer / user-entered rate (display only).
+- Differences (Rev.3 vs Rev.2, scenario vs Rev) are taken between the rounded amounts shown on screen, so the numbers on a screen always add up.
 - Golden tests reproduce the design numbers (cost 30.229.398 ₺, offer 36.879.866 ₺, Rev.2 36.069.206 ₺, title-cost update +842.489 ₺, 20-month scenario, etc.) so the app and the prototype cannot drift.
 
 ## 6. Word documents (OpenXML SDK)
