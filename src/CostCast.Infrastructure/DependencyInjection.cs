@@ -1,5 +1,7 @@
 using CostCast.Infrastructure.Auth;
+using CostCast.Infrastructure.AzureDevOps;
 using CostCast.Infrastructure.Catalog;
+using CostCast.Infrastructure.Projects;
 using CostCast.Infrastructure.Data;
 using CostCast.Infrastructure.Users;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +30,12 @@ public static class DependencyInjection
         services.AddScoped<SignInService>();
         services.AddScoped<UserAdminService>();
         services.AddScoped<CatalogService>();
+        services.AddScoped<RevCalculator>();
+        services.AddScoped<ProjectService>();
+
+        // Azure DevOps Server: the fake client is used until the integration is switched on (AzureDevOps:Enabled).
+        services.Configure<AzureDevOpsOptions>(config.GetSection(AzureDevOpsOptions.Section));
+        services.AddSingleton<IAzureDevOpsClient, FakeAzureDevOpsClient>();
         return services;
     }
 }

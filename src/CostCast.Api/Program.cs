@@ -1,6 +1,8 @@
 using CostCast.Api.Admin;
 using CostCast.Api.Auth;
 using CostCast.Api.Catalog;
+using CostCast.Api.Projects;
+using System.Text.Json.Serialization;
 using CostCast.Infrastructure;
 using CostCast.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +11,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddCostCastInfrastructure(builder.Configuration);
 builder.Services.AddCostCastAuth();
 builder.Services.AddProblemDetails();
+// Enums travel as names ("Contract", "Won"), not numbers.
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 var app = builder.Build();
 
@@ -38,6 +42,7 @@ app.MapGet("/api/health", async (CostCastDbContext db) =>
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
 app.MapCatalogEndpoints();
+app.MapProjectEndpoints();
 
 // React routes fall back to index.html (public; the app shows the login page when /api/auth/me says 401).
 app.MapFallbackToFile("index.html").AllowAnonymous();
