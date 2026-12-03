@@ -1,0 +1,336 @@
+import { useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { api, ApiError } from '../api';
+import { tl, usd } from '../format';
+import { numSuffix, revWith, shortDate } from '../projects/types';
+import { Section, useRev } from './RevLayout';
+import { fileSize, type ContractChange, type CostImpact, type Doc, type DocumentKind } from './types';
+
+const IMPACT: { v: CostImpact; label: string; bg: string; fg: string; bd: string }[] = [
+  { v: 'Yes', label: 'Evet', bg: '#FFEDD5', fg: '#9A3412', bd: '#EA580C' },
+  { v: 'No', label: 'Hayır', bg: '#DCFCE7', fg: '#166534', bd: '#16A34A' },
+  { v: 'Unknown', label: 'Henüz bilinmiyor', bg: '#E2E8F0', fg: '#0F172A', bd: '#334155' }
+];
+const STATUS: Record<CostImpact, [string, string, string]> = {
+  Yes: ['Maliyeti etkiliyor', '#FFF7ED', '#9A3412'], No: ['Etkilemiyor', '#F0FDF4', '#166534'],
+  Unknown: ['Henüz bilinmiyor', '#F1F5F9', '#334155'], NotEvaluated: ['Değerlendirilmedi', '#FFFBEB', '#854D0E']
+};
+
+/** Rev özeti (design/Rev.dc.html). */
+export function RevSummaryTab() {
+  const { rev, base, run } = useRev();
+  const edit = rev.editable;
+  const current = (k: DocumentKind) => rev.documents.find((d) => d.kind === k && !d.replaced);
+  const upload = (kind: DocumentKind, file: File, ok: string) => run(async () => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch(`${base}/documents?kind=${kind}`, { method: 'POST', body: fd, credentials: 'same-origin' });
+    if (!res.ok) { const b = await res.json().catch(() => ({})); throw new ApiError(res.status, b.detail ?? 'Dosya yüklenemedi.'); }
+  }, ok);
+  const tu = rev.titleCostUpdate;
+  const offerDoc = current('OfferLetter');
+  const offerCurrent = rev.checklist.find((s) => s.key === 'offer-letter')?.done;
+  const prevOffer = rev.previous?.offer;
+
+  return (
+    <>
+      {edit && tu && tu.decided === null && (
+        <div id="unvan-uyari" role="alert" className="banner gold" style={{ scrollMarginTop: 16 }}>
+          <span className="grow"><b>Kurum yeni unvan maliyetlerini kaydetti</b> ({shortDate(tu.newTableDate)} {tu.newTableDate.slice(0, 4)}'{numSuffix(Number(tu.newTableDate.slice(0, 4)), 'abl')} geçerli). Bu Rev, önceki tutarlar ve varsayılan maaş artışıyla hesaplandı.
+            Yeni tutarlarla teklif <b className="num">{(tu.offerWithNew >= tu.offerWithCurrent ? '+' : '−') + tl(Math.abs(Math.round(tu.offerWithNew) - Math.round(tu.offerWithCurrent)))}</b> değişir ve <b className="num">{tl(tu.offerWithNew)}</b> olur. Rev gönderilmeden önce birini seçin. <Link to="/unvanlar">Unvanlar ve Maliyetler</Link></span>
+          <span className="row">
+            <button className="btn-pri small-btn" type="button" onClick={() => run(() => api(`${base}/title-costs`, { method: 'POST', body: JSON.stringify({ useNew: true }) }), 'Rev yeni unvan maliyetleriyle güncellendi.')}>Yeni tutarlarla güncelle</button>
+            <button className="btn-sec" type="button" onClick={() => run(() => api(`${base}/title-costs`, { method: 'POST', body: JSON.stringify({ useNew: false }) }), 'Eski tutarlarla devam ediliyor.')}>Eski tutarlarla devam et</button>
+          </span>
+        </div>
+      )}
+      {edit && tu && tu.decided !== null && (
+        <div role="status" className="banner">
+          <span className="grow">{tu.decided ? `Bu Rev ${shortDate(tu.newTableDate)} ${tu.newTableDate.slice(0, 4)} unvan maliyetleriyle hesaplanıyor.` : 'Bu Rev önceki unvan maliyetleri ve varsayılan maaş artışıyla devam ediyor. Gönderilince bu değerler dondurulur.'}</span>
+        </div>
+      )}
+
+      <div className="cols">
+        <div className="stack" style={{ flex: '999 1 640px', minWidth: 0, gap: 20 }}>
+          {rev.kind === 'PriceOnly' ? (
+            <Section title="Müşterinin isteği" id="gelen">
+              <p style={{ margin: 0, lineHeight: 1.6 }}>{rev.reason}</p>
+              <p className="muted small">Sözleşme değişmedi; {revWith(rev.copiedFromNumber ?? 0, 'loc')} gönderilen sözleşme geçerli.</p>
+              <Files kind="BackingFile" docs={rev.documents.filter((d) => d.kind === 'BackingFile')} base={base} edit={edit} label="Dayanak (isteğe bağlı): e-posta, tutanak ya da yazı" onUpload={(f) => upload('BackingFile', f, 'Dosya eklendi.')} onRemove={(d) => run(() => api(`${base}/documents/${d.id}`, { method: 'DELETE' }), 'Dosya kaldırıldı.')} />
+            </Section>
+          ) : (
+            <Section title={rev.kind === 'Specification' ? 'Müşterinin şartnamesi' : 'Müşterinin sözleşmesi'} id="gelen">
+              <FileRow doc={current('ClientContract')} base={base} empty="Henüz yüklenmedi." />
+              {edit && <UploadButton label={current('ClientContract') ? 'Düzeltilmiş dosya geldi' : 'Dosya seç (.docx)'} accept=".docx" onPick={(f) => upload('ClientContract', f, current('ClientContract') ? 'Dosya değiştirildi; ilk dosya geçmişte saklanıyor.' : 'Müşterinin dosyası yüklendi.')} />}
+              {rev.documents.some((d) => d.kind === 'ClientContract' && d.replaced) && <p className="muted small">Önceki dosyalar: {rev.documents.filter((d) => d.kind === 'ClientContract' && d.replaced).map((d) => d.fileName).join(', ')}</p>}
+            </Section>
+          )}
+
+          {rev.kind === 'Contract' && <Changes />}
+
+          {rev.kind === 'Contract' && (
+            <Section title="Bizim sözleşmemiz" id="bizim-sozlesme">
+              <p className="muted small" style={{ marginTop: 0 }}>Müşterinin dosyasını Word'de izlenen değişiklikler açıkken düzenleyin ve buraya yükleyin. Yalnızca .docx kabul edilir.</p>
+              <FileRow doc={current('OurContract')} base={base} empty="Henüz yüklenmedi." />
+              {edit && (
+                <span className="row">
+                  <UploadButton label={current('OurContract') ? 'Yeni sürümü yükle' : 'Dosya seç (.docx)'} accept=".docx" onPick={(f) => upload('OurContract', f, 'Bizim sözleşmemiz yüklendi.')} />
+                  {current('OurContract') && <button className="btn-sec" type="button" onClick={() => run(() => api(`${base}/documents/${current('OurContract')!.id}`, { method: 'DELETE' }), 'Dosya kaldırıldı.')}>Dosyayı kaldır</button>}
+                </span>
+              )}
+            </Section>
+          )}
+
+          <Notes />
+        </div>
+
+        <aside className="side">
+          <Readiness />
+          <section className="card pad stack" aria-labelledby="cost-h">
+            <h2 id="cost-h" className="h side-title">Teklif tutarı</h2>
+            {rev.cost.people > 0 ? (
+              <>
+                <span className="h num" style={{ fontSize: 30, fontWeight: 600, color: 'var(--gold-ink)' }}>{tl(rev.cost.offer)}</span>
+                <span className="muted num">{usd(rev.cost.offer, rev.assumptions.usdRate)} · <Link to="varsayimlar">1 USD = {rev.assumptions.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺</Link></span>
+                {prevOffer !== undefined && prevOffer > 0 && (() => {
+                  const d = Math.round(rev.cost.offer) - Math.round(prevOffer);
+                  return <span className="num" style={{ fontWeight: 600, color: d > 0 ? 'var(--up)' : d < 0 ? 'var(--down)' : 'var(--muted)' }}>{revWith(rev.previous!.number, 'dat')} göre {d === 0 ? 'değişmedi' : (d > 0 ? '+' : '−') + tl(Math.abs(d)) + ' (%' + Math.abs((d / prevOffer) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ')'}</span>;
+                })()}
+                <div className="breakdown">
+                  <div className="kv"><span className="muted">Maliyet</span><span className="num">{tl(rev.cost.cost)}</span></div>
+                  <div className="kv"><span className="muted">+ Kurum payı %{rev.assumptions.kurumPayiPercent.toLocaleString('tr-TR')}</span><span className="num">{tl(rev.cost.kurumPayi)}</span></div>
+                  <div className="kv"><span className="muted">+ Tolerans %{rev.assumptions.tolerancePercent.toLocaleString('tr-TR')}</span><span className="num">{tl(rev.cost.tolerance)}</span></div>
+                </div>
+              </>
+            ) : <p className="muted">Maliyet henüz girilmedi.</p>}
+            <Link className="btn-sec link-btn" to="maliyet">Maliyet hesabını aç</Link>
+          </section>
+          <section className="card pad stack" aria-labelledby="offer-h">
+            <h2 id="offer-h" className="h side-title">Teklif belgesi</h2>
+            {!offerDoc && <p className="muted">Henüz oluşturulmadı. Teklif belgesi sekmesinde, ödeme planıyla birlikte hazırlanır.</p>}
+            {offerDoc && offerCurrent && <p style={{ margin: 0, color: 'var(--down)' }}>Güncel · {offerDoc.fileName}</p>}
+            {offerDoc && !offerCurrent && <p className="alert-warn" style={{ margin: 0 }}>Belge eski tutarla oluşturuldu ({tl(offerDoc.offerAmount ?? 0)}); güncel tutar {tl(rev.cost.offer)}.</p>}
+            <Link className="btn-sec link-btn" to="teklif">Teklif belgesine git</Link>
+          </section>
+          <Issues />
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function Readiness() {
+  const { rev, base, run } = useRev();
+  const [confirm, setConfirm] = useState(false);
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [unlock, setUnlock] = useState(false);
+  const [reason, setReason] = useState('');
+  const done = rev.checklist.filter((s) => s.done).length;
+  const ready = done === rev.checklist.length;
+  const href: Record<string, string> = { 'client-file': '#gelen', request: '#gelen', articles: '#maddeler', 'title-costs': '#unvan-uyari', 'our-contract': '#bizim-sozlesme', cost: 'maliyet', 'offer-letter': 'teklif' };
+
+  if (rev.status === 'Sent') {
+    return (
+      <section className="card pad stack" aria-labelledby="ready-h">
+        <h2 id="ready-h" className="h side-title">Gönderildi</h2>
+        <p className="muted">Müşteri yeni sözleşme gönderdiğinde ya da sözleşme değişmeden yeni teklif istediğinde yeni Rev açın.</p>
+        {rev.isLatest && rev.projectOpen && <Link className="btn-pri link-btn" to={`/projeler/${rev.projectId}/rev/yeni`}>Yeni Rev aç</Link>}
+        {rev.isLatest && rev.projectOpen && !unlock && <button className="btn-sec" type="button" onClick={() => setUnlock(true)}>Kilidi aç</button>}
+        {unlock && (
+          <div className="stack">
+            <label className="field">Kilidi neden açıyorsunuz? (notlara eklenir)<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Örn. yanlış teklif belgesi işaretlendi" /></label>
+            <span className="row">
+              <button className="btn-pri small-btn" type="button" disabled={!reason.trim()} onClick={async () => { if (await run(() => api(`${base}/unlock`, { method: 'POST', body: JSON.stringify({ reason }) }), 'Kilit açıldı; Rev yeniden taslak.')) { setUnlock(false); setReason(''); } }}>Kilidi aç</button>
+              <button className="btn-sec" type="button" onClick={() => setUnlock(false)}>Vazgeç</button>
+            </span>
+          </div>
+        )}
+        {!rev.isLatest && <p className="muted small">Daha yeni bir Rev açıldığı için bu Rev'in kilidi açılamaz.</p>}
+      </section>
+    );
+  }
+
+  return (
+    <section className="card pad stack" aria-labelledby="ready-h" style={{ borderColor: ready ? 'var(--gold)' : undefined }}>
+      <div className="kv"><h2 id="ready-h" className="h side-title">Teklife hazırlık</h2><span className="muted num">{done}/{rev.checklist.length} adım</span></div>
+      <ul className="checklist">
+        {rev.checklist.map((s) => (
+          <li key={s.key}>
+            <span className={'dot' + (s.done ? ' ok' : '')} aria-hidden="true">{s.done ? '✓' : ''}</span>
+            <span className="stack" style={{ gap: 1 }}>
+              {s.done ? <b>{s.label}</b>
+                : href[s.key]?.startsWith('#') ? <a href={href[s.key]} className="strong-link" style={{ minHeight: 28 }}>{s.label} →</a>
+                : <Link to={href[s.key] ?? '.'} className="strong-link" style={{ minHeight: 28 }}>{s.label} →</Link>}
+              <span className="muted small">{s.done ? 'Tamam' : 'Eksik'} · {s.detail}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {rev.editable && !confirm && <button className="btn-gold" type="button" disabled={!ready} onClick={() => setConfirm(true)}>Gönderildi olarak işaretle</button>}
+      {rev.editable && !confirm && <span className="muted small">{ready ? 'İşaretleyince bu Rev dondurulur.' : `${rev.checklist.length - done} adım eksik. Eksik adımın adına tıklayarak tamamlayın.`} Belgeleri müşteriye her zamanki yoldan siz gönderirsiniz; uygulama yalnızca kaydeder.</span>}
+      {confirm && (
+        <div role="alertdialog" aria-labelledby="cf-h" className="confirm">
+          <b id="cf-h">Rev.{rev.number} gönderildi olarak işaretlensin mi?</b>
+          <span>Rev dondurulur: sözleşme, maliyet, unvan maliyetleri ve varsayımlar değiştirilemez. Toplantı notları ve açık konular eklenmeye devam eder. Daha yeni bir Rev açılmadıkça kilidi açabilirsiniz.</span>
+          <label className="field">Gönderim tarihi<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+          <span className="row">
+            <button className="btn-pri small-btn" type="button" onClick={async () => { if (await run(() => api(`${base}/send`, { method: 'POST', body: JSON.stringify({ sentOn: date }) }), `Rev.${rev.number} gönderildi olarak işaretlendi ve donduruldu.`)) setConfirm(false); }}>İşaretle ve dondur</button>
+            <button className="btn-sec" type="button" onClick={() => setConfirm(false)}>Vazgeç</button>
+          </span>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Changes() {
+  const { rev, base, run } = useRev();
+  const [open, setOpen] = useState<Record<number, boolean>>({});
+  const [form, setForm] = useState(false);
+  const [f, setF] = useState({ articleNo: '', title: '', before: '', after: '', clientComment: '' });
+  const list = rev.contractChanges;
+  const evaluated = list.filter((c) => c.impact === 'Yes' || c.impact === 'No').length;
+  const unknown = list.filter((c) => c.impact === 'Unknown').length;
+
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    if (await run(() => api(`${base}/changes`, { method: 'POST', body: JSON.stringify(f) }), 'Madde eklendi.')) { setForm(false); setF({ articleNo: '', title: '', before: '', after: '', clientComment: '' }); }
+  }
+
+  return (
+    <Section id="maddeler" title={`Değişen maddeler (${list.length})`} aside={list.length > 0 && <span className="num small" style={{ fontWeight: 600, color: evaluated === list.length ? 'var(--down)' : 'var(--gold-ink)' }}>{evaluated}/{list.length} değerlendirildi{unknown ? ` · ${unknown} henüz bilinmiyor` : ''}</span>}>
+      {rev.number === 0 && <p className="muted small" style={{ marginTop: 0 }}>İlk Rev: önceki sözleşme olmadığı için karşılaştırma yapılmaz.</p>}
+      {rev.number > 0 && <p className="muted small" style={{ marginTop: 0 }}>Word karşılaştırması sonraki aşamada eklenecek; şimdilik değişen maddeleri elle ekleyin. Her değişikliği değerlendirin: maliyeti etkiliyor mu? "Henüz bilinmiyor" geçicidir; gönderilmeden önce Evet ya da Hayır'a çevrilmelidir.</p>}
+      <ol className="arts">
+        {list.map((c) => <Article key={c.id} c={c} open={!!open[c.id]} toggle={() => setOpen({ ...open, [c.id]: !open[c.id] })} />)}
+      </ol>
+      {rev.editable && !form && <button className="btn-ghost" type="button" onClick={() => setForm(true)}>+ Maddeyi elle ekle</button>}
+      {form && (
+        <form className="stack card pad" onSubmit={add} aria-label="Maddeyi elle ekle" style={{ background: 'var(--ground)' }}>
+          <div className="row">
+            <label className="field" style={{ width: 120 }}>Madde no<input value={f.articleNo} onChange={(e) => setF({ ...f, articleNo: e.target.value })} placeholder="ör. 8.1" /></label>
+            <label className="field grow">Başlık<input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="ör. Ödeme koşulları" /></label>
+          </div>
+          <label className="field">Önceki metin (isteğe bağlı)<textarea rows={2} value={f.before} onChange={(e) => setF({ ...f, before: e.target.value })} /></label>
+          <label className="field">Müşterinin yeni metni<textarea rows={2} value={f.after} onChange={(e) => setF({ ...f, after: e.target.value })} /></label>
+          <label className="field">Müşterinin yorumu (isteğe bağlı)<input value={f.clientComment} onChange={(e) => setF({ ...f, clientComment: e.target.value })} /></label>
+          <span className="row"><button className="btn-pri small-btn" type="submit" disabled={!f.articleNo.trim() || !f.after.trim()}>Listeye ekle</button><button className="btn-sec" type="button" onClick={() => setForm(false)}>Vazgeç</button></span>
+        </form>
+      )}
+    </Section>
+  );
+}
+
+function Article({ c, open, toggle }: { c: ContractChange; open: boolean; toggle: () => void }) {
+  const { rev, base, run } = useRev();
+  const st = STATUS[c.impact];
+  return (
+    <li className="art">
+      <button className="art-hd" type="button" aria-expanded={open} onClick={toggle}>
+        <span aria-hidden="true" style={{ transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .2s' }}>›</span>
+        <b className="h">Madde {c.articleNo}</b><span>{c.title}</span>
+        <span className="pill" style={{ background: c.kind === 'Added' ? '#DCFCE7' : c.kind === 'AddedManually' ? '#F1F5F9' : '#DBEAFE', color: c.kind === 'Added' ? '#166534' : c.kind === 'AddedManually' ? '#334155' : '#1E40AF' }}>{c.kind === 'Added' ? 'Yeni madde' : c.kind === 'AddedManually' ? 'Elle eklendi' : c.kind === 'Removed' ? 'Çıkarıldı' : 'Değişti'}</span>
+        <span className="pill" style={{ marginLeft: 'auto', background: st[1], color: st[2] }}>{st[0]}</span>
+      </button>
+      {open && (
+        <div className="art-body">
+          {c.before && <div className="diff before"><span>REV.{Math.max(0, rev.number - 1)}</span>{c.before}</div>}
+          {c.after && <div className="diff after"><span>REV.{rev.number}</span>{c.after}</div>}
+          {c.clientComment && <div className="note"><b>Müşterinin yorumu:</b> {c.clientComment}</div>}
+          <div className="row" style={{ alignItems: 'center' }}>
+            <span className="lbl">Maliyeti etkiliyor mu?</span>
+            <span role="group" aria-label={`Madde ${c.articleNo} maliyeti etkiliyor mu`} className="row" style={{ gap: 6 }}>
+              {IMPACT.map((o) => {
+                const on = c.impact === o.v;
+                return <button key={o.v} type="button" className="seg" aria-pressed={on} disabled={!rev.editable}
+                  style={on ? { background: o.bg, color: o.fg, borderColor: o.bd, borderWidth: 2 } : undefined}
+                  onClick={() => run(() => api(`${base}/changes/${c.id}`, { method: 'PUT', body: JSON.stringify({ impact: on ? 'NotEvaluated' : o.v, costLink: null }) }))}>{on ? '✓ ' : ''}{o.label}</button>;
+              })}
+            </span>
+            {c.kind === 'AddedManually' && rev.editable && <button className="lnk" type="button" onClick={() => run(() => api(`${base}/changes/${c.id}`, { method: 'DELETE' }), 'Madde silindi.')}>Sil</button>}
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function Notes() {
+  const { rev, base, run } = useRev();
+  const [text, setText] = useState('');
+  const [publish, setPublish] = useState(true);
+  return (
+    <Section title="Toplantı notları" aside={<span className="muted small">Proje yöneticisi tutar · serbest metin</span>}>
+      <ul className="notes">
+        {rev.notes.length === 0 && <li className="muted">Henüz not yok.</li>}
+        {rev.notes.map((n) => (
+          <li key={n.id}>
+            <span className="muted small">{new Date(n.createdAt).toLocaleString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} · {n.author}</span>
+            <span style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>{n.text}</span>
+            {n.publishState === 'Published' && n.azureUrl && <a className="file" href={n.azureUrl} target="_blank" rel="noreferrer">Azure DevOps · Toplantı görevi #{n.azureWorkItemId}</a>}
+            {n.publishState === 'Pending' && <span className="muted small">{rev.azureDevOpsProject ? 'Azure DevOps\'a yayımlanıyor…' : 'Proje Azure DevOps\'a bağlanınca yayımlanacak.'}{n.publishError ? ' ' + n.publishError : ''}</span>}
+          </li>
+        ))}
+      </ul>
+      <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (await run(() => api(`${base}/notes`, { method: 'POST', body: JSON.stringify({ text, publish }) }), 'Not eklendi.')) setText(''); }}>
+        <label className="field">Yeni not<textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Toplantıda ne konuşuldu, ne kararlaştırıldı?" /></label>
+        <span className="row" style={{ alignItems: 'center' }}>
+          <label className="chk grow"><input type="checkbox" checked={publish} onChange={() => setPublish(!publish)} />
+            <span className="stack" style={{ gap: 0 }}><span>Azure DevOps'a toplantı görevi olarak yayımla</span><span className="muted small">{rev.azureDevOpsProject ? rev.azureDevOpsProject : 'Proje henüz bağlı değil; bağlanınca yayımlanır'}</span></span>
+          </label>
+          <button className="btn-pri small-btn" type="submit" disabled={!text.trim()}>Notu ekle</button>
+        </span>
+      </form>
+    </Section>
+  );
+}
+
+function Issues() {
+  const { rev, base, run } = useRev();
+  const [text, setText] = useState('');
+  const open = rev.issues.filter((i) => !i.done).length;
+  return (
+    <section className="card pad stack" aria-labelledby="iss-h">
+      <div className="kv"><h2 id="iss-h" className="h side-title">Açık konular</h2><span className="muted num">{open} açık</span></div>
+      <ul className="issues">
+        {rev.issues.map((i) => (
+          <li key={i.id}>
+            <label className="chk" style={{ alignItems: 'flex-start' }}>
+              <input type="checkbox" checked={i.done} style={{ marginTop: 3 }} onChange={() => run(() => api(`/api/projects/${rev.projectId}/issues/${i.id}`, { method: 'PUT', body: JSON.stringify({ done: !i.done }) }))} />
+              <span className="stack" style={{ gap: 1 }}><span style={{ textDecoration: i.done ? 'line-through' : 'none', color: i.done ? 'var(--muted)' : undefined }}>{i.text}</span><span className="muted small">{i.revNumber !== null ? 'Rev.' + i.revNumber : ''}{i.articleNo ? ' · Madde ' + i.articleNo : ''}</span></span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <form className="row" onSubmit={async (e) => { e.preventDefault(); if (await run(() => api(`${base}/issues`, { method: 'POST', body: JSON.stringify({ text, articleNo: null }) }))) setText(''); }}>
+        <label className="grow"><span className="sr">Yeni konu</span><input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Yeni açık konu" /></label>
+        <button className="btn-sec" type="submit" disabled={!text.trim()}>Ekle</button>
+      </form>
+    </section>
+  );
+}
+
+function FileRow({ doc, base, empty }: { doc: Doc | undefined; base: string; empty: string }) {
+  if (!doc) return <p className="muted" style={{ margin: 0 }}>{empty}</p>;
+  return <a className="file" href={`${base}/documents/${doc.id}`}>{doc.fileName} · {fileSize(doc.size)} · {doc.uploadedBy}, {new Date(doc.uploadedAt).toLocaleDateString('tr-TR')}</a>;
+}
+
+function Files({ docs, base, edit, label, onUpload, onRemove }: { kind: DocumentKind; docs: Doc[]; base: string; edit: boolean; label: string; onUpload: (f: File) => void; onRemove: (d: Doc) => void }) {
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <span className="lbl">{label}</span>
+      {docs.map((d) => <span key={d.id} className="row" style={{ alignItems: 'center' }}><FileRow doc={d} base={base} empty="" />{edit && <button className="lnk" type="button" onClick={() => onRemove(d)}>Kaldır</button>}</span>)}
+      {edit && <UploadButton label="Dosya ekle" accept=".pdf,.docx,.msg,.eml,.txt" onPick={onUpload} />}
+    </div>
+  );
+}
+
+function UploadButton({ label, accept, onPick }: { label: string; accept: string; onPick: (f: File) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input ref={ref} type="file" accept={accept} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f); e.target.value = ''; }} />
+      <button className="btn-sec" type="button" onClick={() => ref.current?.click()} style={{ alignSelf: 'flex-start' }}>{label}</button>
+    </>
+  );
+}

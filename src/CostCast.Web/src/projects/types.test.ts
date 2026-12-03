@@ -19,6 +19,14 @@ describe('revWith (Turkish suffix after a Rev number)', () => {
   });
 });
 
+describe('revWith ablative', () => {
+  it('adds n to the locative', () => {
+    expect(revWith(2, 'abl')).toBe("Rev.2'den");
+    expect(revWith(3, 'abl')).toBe("Rev.3'ten");
+    expect(revWith(0, 'abl')).toBe("Rev.0'dan");
+  });
+});
+
 describe('period', () => {
   it('shows start and end month', () => {
     expect(period('2027-01-01', 24)).toBe('24 ay · Oca 2027 – Ara 2028');
