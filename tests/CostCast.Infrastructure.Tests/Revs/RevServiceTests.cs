@@ -1,0 +1,227 @@
+using CostCast.Domain.Model;
+using CostCast.Infrastructure.AzureDevOps;
+using CostCast.Infrastructure.Data;
+using CostCast.Infrastructure.Projects;
+using CostCast.Infrastructure.Revs;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace CostCast.Infrastructure.Tests.Revs;
+
+internal sealed class FixedClock(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
+    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.CreateCustomTimeZone("TR", TimeSpan.FromHours(3), "TR", "TR");
+}
+
+public class RevServiceTests
+{
+    private readonly CostCastDbContext _db;
+    private readonly RevService _revs;
+    private readonly ProjectService _projects;
+    private readonly IAzureDevOpsClient _azure = new FakeAzureDevOpsClient(Options.Create(new AzureDevOpsOptions()));
+    private readonly Actor _kaya;
+    private readonly int _pid;
+    private static long R(decimal v) => (long)Math.Round(v, MidpointRounding.AwayFromZero);
+    private static readonly byte[] Docx = [(byte)'P', (byte)'K', 3, 4, 1, 2, 3];
+
+    public RevServiceTests()
+    {
+        _db = new(new DbContextOptionsBuilder<CostCastDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        _db.Database.EnsureCreated();
+        var clock = new FixedClock(new DateTimeOffset(2026, 12, 3, 9, 0, 0, TimeSpan.Zero));
+        _revs = new RevService(_db, _azure, clock);
+        _projects = new ProjectService(_db, new RevCalculator(_db), clock);
+        var u = new User { Account = "kurum\\ekaya", DisplayName = "E. Kaya", Roles = UserRoles.ProjectManager };
+        _db.Users.Add(u);
+        _db.SaveChanges();
+        _kaya = new Actor(u.Id, UserRoles.ProjectManager);
+        _pid = _projects.CreateAsync(_kaya, new NewProject("Akıllı Sensör Platformu", "Örnek Müşteri A.Ş.", new DateOnly(2027, 1, 1), 24,
+            [u.Id], [1, 2, 4], RevKind.Contract, new DateOnly(2026, 12, 12), "SENSOR-PLATFORM")).Result;
+    }
+
+    // The design's Rev.3: Yazılım (unit 1), Elektronik (2), Test (4); titles 1..5 = Araştırmacı … Kıdemli Başuzman.
+    private static SaveCostRequest DesignRev3(uint version) => new(version,
+    [
+        new(null, 1, 3, 1, 0, 24, 100, null), new(null, 1, 2, 2, 0, 24, 100, null), new(null, 1, 1, 2, 3, 18, 100, null),
+        new(null, 2, 4, 1, 0, 24, 50, null), new(null, 2, 2, 1, 0, 18, 100, null),
+        new(null, 4, 2, 1, 12, 12, 100, null), new(null, 4, 1, 1, 12, 12, 50, null), new(null, 4, 2, 1, 20, 4, 100, null)
+    ],
+    [
+        new(null, "Makine ve teçhizat", null, 1_850_000, 3, null), new(null, "Sarf malzemesi", null, 640_000, 9, null),
+        new(null, "Seyahat", null, 220_000, 21, null), new(null, "Hizmet alımı", null, 900_000, 15, null)
+    ]);
+
+    private async Task<RevDetail> Rev0() => await _revs.GetAsync(_kaya, _pid, 0);
+
+    [Fact]
+    public async Task Saved_cost_matches_the_design_numbers()
+    {
+        var r = await Rev0();
+        Assert.Equal(new DateOnly(2026, 12, 1), r.Assumptions.PriceDate);
+        await _revs.SaveCostAsync(_kaya, _pid, 0, DesignRev3(r.Version));
+
+        var after = await Rev0();
+        Assert.Equal(36_879_866, R(after.Cost.Offer));
+        Assert.Equal(160m, after.Cost.PersonMonths);
+        Assert.Equal(8, after.Personnel.Count);
+        Assert.Equal(16_707_198, R(after.Cost.Units.Single(u => u.Unit == "Yazılım Geliştirme").Cost));
+    }
+
+    [Fact]
+    public async Task Newer_title_costs_need_a_decision_before_sending()
+    {
+        await _revs.SaveCostAsync(_kaya, _pid, 0, DesignRev3((await Rev0()).Version));
+        _db.TitleCostTables.Add(new Domain.Model.TitleCostTable
+        {
+            EffectiveFrom = new DateOnly(2027, 1, 1), SavedAt = DateTimeOffset.UtcNow,
+            Entries = [.. new[] { (1, 95_000m), (2, 118_000m), (3, 142_000m), (4, 168_000m), (5, 196_000m) }
+                .Select(x => new TitleCostEntry { TitleId = x.Item1, MonthlyCost = x.Item2 * 1.15m })]
+        });
+        await _db.SaveChangesAsync();
+
+        var r = await Rev0();
+        Assert.NotNull(r.TitleCostUpdate);
+        Assert.Null(r.TitleCostUpdate!.Decided);
+        Assert.Equal(37_722_355, R(r.TitleCostUpdate.OfferWithNew));
+        Assert.False(r.Checklist.Single(s => s.Key == "title-costs").Done);
+
+        await _revs.DecideTitleCostsAsync(_kaya, _pid, 0, useNew: true);
+        r = await Rev0();
+        Assert.Equal(37_722_355, R(r.Cost.Offer));
+        Assert.True(r.Checklist.Single(s => s.Key == "title-costs").Done);
+    }
+
+    private async Task MakeReadyToSend(int n = 0)
+    {
+        var r = await _revs.GetAsync(_kaya, _pid, n);
+        if (r.Cost.People == 0) await _revs.SaveCostAsync(_kaya, _pid, n, DesignRev3(r.Version));
+        await _revs.UploadAsync(_kaya, _pid, n, DocumentKind.ClientContract, "Sozlesme_musteri.docx", "application/octet-stream", Docx);
+        await _revs.UploadAsync(_kaya, _pid, n, DocumentKind.OurContract, "Sozlesme_yanit.docx", "application/octet-stream", Docx);
+        await _revs.UploadAsync(_kaya, _pid, n, DocumentKind.OfferLetter, "Teklif.docx", "application/octet-stream", Docx);
+        // Stands in for offer-letter generation (next feature): the document records the amount it was made with.
+        var offer = (await _revs.GetAsync(_kaya, _pid, n)).Cost.Offer;
+        _db.Documents.Single(d => d.Kind == DocumentKind.OfferLetter && !d.Replaced && d.RevId == _db.Revs.Single(x => x.ProjectId == _pid && x.Number == n).Id).OfferAmount = Math.Round(offer);
+        await _db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Sending_needs_every_step_and_freezes_the_rev()
+    {
+        var blocked = await Assert.ThrowsAsync<RevException>(() => _revs.SendAsync(_kaya, _pid, 0, new DateOnly(2026, 12, 3)));
+        Assert.StartsWith("Önce tamamlayın:", blocked.Message);
+
+        await MakeReadyToSend();
+        Assert.All((await Rev0()).Checklist, s => Assert.True(s.Done, s.Label));
+        await _revs.SendAsync(_kaya, _pid, 0, new DateOnly(2026, 12, 3));
+
+        var sent = await Rev0();
+        Assert.Equal(RevStatus.Sent, sent.Status);
+        Assert.False(sent.Editable);
+        var frozen = await Assert.ThrowsAsync<RevException>(() => _revs.SaveCostAsync(_kaya, _pid, 0, DesignRev3(sent.Version)));
+        Assert.Equal(409, frozen.Status);
+        // Notes and open issues stay open after sending.
+        await _revs.AddNoteAsync(_kaya, _pid, 0, "Müşteri toplantısı: indirim istendi.", publish: false);
+        await _revs.AddIssueAsync(_kaya, _pid, 0, "Saha testinin yeri netleşmeli.", "9.3");
+        Assert.Single((await Rev0()).Notes);
+    }
+
+    [Fact]
+    public async Task Offer_letter_becomes_stale_when_the_cost_changes()
+    {
+        await MakeReadyToSend();
+        var r = await Rev0();
+        Assert.True(r.Checklist.Single(s => s.Key == "offer-letter").Done);
+
+        var smaller = DesignRev3(r.Version) with { Others = [] };
+        await _revs.SaveCostAsync(_kaya, _pid, 0, smaller);
+        var step = (await Rev0()).Checklist.Single(s => s.Key == "offer-letter");
+        Assert.False(step.Done);
+        Assert.Equal("Belgede eski tutar var", step.Detail);
+    }
+
+    [Fact]
+    public async Task Unlock_with_reason_only_while_no_newer_rev_and_next_rev_copies_lines()
+    {
+        await MakeReadyToSend();
+        await _revs.SendAsync(_kaya, _pid, 0, new DateOnly(2026, 12, 3));
+
+        await Assert.ThrowsAsync<RevException>(() => _revs.UnlockAsync(_kaya, _pid, 0, " "));
+        await _revs.UnlockAsync(_kaya, _pid, 0, "yanlış teklif belgesi işaretlendi");
+        var unlocked = await Rev0();
+        Assert.Equal(RevStatus.Draft, unlocked.Status);
+        Assert.Contains(unlocked.Notes, n => n.Text == "Kilit açıldı: yanlış teklif belgesi işaretlendi");
+
+        var draftBlocks = await Assert.ThrowsAsync<RevException>(() => _revs.OpenNextAsync(_kaya, _pid, new NewRevRequest(RevKind.Contract, null, 0, true, null)));
+        Assert.Contains("henüz gönderilmedi", draftBlocks.Message);
+
+        await _revs.SendAsync(_kaya, _pid, 0, new DateOnly(2026, 12, 4));
+        await Assert.ThrowsAsync<RevException>(() => _revs.OpenNextAsync(_kaya, _pid, new NewRevRequest(RevKind.PriceOnly, "", 0, true, null)));
+        var n = await _revs.OpenNextAsync(_kaya, _pid, new NewRevRequest(RevKind.PriceOnly, "10 Ara toplantısında %8 indirim istendi", 0, true, null));
+        Assert.Equal(1, n);
+
+        var rev1 = await _revs.GetAsync(_kaya, _pid, 1);
+        Assert.Equal(RevKind.PriceOnly, rev1.Kind);
+        Assert.Equal(0, rev1.CopiedFromNumber);
+        Assert.Equal(8, rev1.Personnel.Count);
+        Assert.All(rev1.Personnel, l => Assert.NotNull(l.CopiedFromLineId));
+        Assert.Equal(R(unlocked.Cost.Offer), R(rev1.Cost.Offer));
+        Assert.Equal(R(unlocked.Cost.Offer), R(rev1.Previous!.Offer));
+        Assert.Equal("price", rev1.OfferLetter.Intro);
+
+        var old = await Assert.ThrowsAsync<RevException>(() => _revs.UnlockAsync(_kaya, _pid, 0, "geri dön"));
+        Assert.Contains("Daha yeni bir Rev", old.Message);
+    }
+
+    [Fact]
+    public async Task Contract_changes_marking_and_manual_entry()
+    {
+        await MakeReadyToSend();
+        await _revs.SendAsync(_kaya, _pid, 0, new DateOnly(2026, 12, 3));
+        await _revs.OpenNextAsync(_kaya, _pid, new NewRevRequest(RevKind.Contract, null, 0, false, null));
+
+        var id = await _revs.AddContractChangeAsync(_kaya, _pid, 1, new NewContractChange("17.2", "Gecikme cezası", "binde iki", "binde bir", null));
+        var step = (await _revs.GetAsync(_kaya, _pid, 1)).Checklist.Single(s => s.Key == "articles");
+        Assert.False(step.Done);
+
+        await _revs.SetImpactAsync(_kaya, _pid, 1, id, CostImpact.Unknown, null);
+        Assert.Contains("1 henüz bilinmiyor", (await _revs.GetAsync(_kaya, _pid, 1)).Checklist.Single(s => s.Key == "articles").Detail);
+        await _revs.SetImpactAsync(_kaya, _pid, 1, id, CostImpact.No, null);
+        Assert.True((await _revs.GetAsync(_kaya, _pid, 1)).Checklist.Single(s => s.Key == "articles").Done);
+        await _revs.DeleteContractChangeAsync(_kaya, _pid, 1, id);
+    }
+
+    [Fact]
+    public async Task Only_word_files_for_contracts_and_replaced_files_are_kept()
+    {
+        var bad = await Assert.ThrowsAsync<RevException>(() => _revs.UploadAsync(_kaya, _pid, 0, DocumentKind.ClientContract, "a.pdf", "application/pdf", [1, 2, 3]));
+        Assert.Equal("Yalnızca Word (.docx) dosyası yüklenebilir.", bad.Message);
+
+        await _revs.UploadAsync(_kaya, _pid, 0, DocumentKind.ClientContract, "v1.docx", "x", Docx);
+        await _revs.UploadAsync(_kaya, _pid, 0, DocumentKind.ClientContract, "v2.docx", "x", Docx);
+        var docs = (await Rev0()).Documents;
+        Assert.Equal(2, docs.Count);
+        Assert.True(docs.Single(d => d.FileName == "v1.docx").Replaced);
+        Assert.Equal("v2.docx", (await Rev0()).Checklist.Single(s => s.Key == "client-file").Detail);
+
+        var (meta, bytes) = await _revs.DownloadAsync(_kaya, _pid, 0, docs.Single(d => d.FileName == "v2.docx").Id);
+        Assert.Equal(Docx, bytes);
+        Assert.Equal("v2.docx", meta.FileName);
+    }
+
+    [Fact]
+    public async Task Notes_marked_for_publishing_become_azure_work_items()
+    {
+        await _revs.AddNoteAsync(_kaya, _pid, 0, "Rev.0 değerlendirme toplantısı", publish: true);
+        await _revs.AddNoteAsync(_kaya, _pid, 0, "Yalnızca CostCast'te kalsın", publish: false);
+
+        var published = await new NotePublisher(_db, _azure, NullLogger<NotePublisher>.Instance).PublishPendingAsync();
+        Assert.Equal(1, published);
+        var notes = (await Rev0()).Notes;
+        var n = notes.Single(x => x.PublishState == PublishState.Published);
+        Assert.NotNull(n.AzureWorkItemId);
+        Assert.Contains("/SENSOR-PLATFORM/_workitems/edit/", n.AzureUrl);
+        Assert.Equal(PublishState.NotRequested, notes.Single(x => x.Text.StartsWith("Yalnızca")).PublishState);
+    }
+}

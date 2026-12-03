@@ -21,6 +21,11 @@ public interface IAzureDevOpsClient
     Task<IReadOnlyList<AzureProject>> ListProjectsAsync(CancellationToken ct = default);
 
     string ProjectUrl(string project);
+
+    /// <summary>Creates a work item (meeting task) and returns its id.</summary>
+    Task<int> CreateWorkItemAsync(string project, string title, string description, CancellationToken ct = default);
+
+    string WorkItemUrl(string project, int id);
 }
 
 /// <summary>Used until the real server is connected (AzureDevOps:Enabled = false). Returns sample projects.</summary>
@@ -37,4 +42,11 @@ public sealed class FakeAzureDevOpsClient(IOptions<AzureDevOpsOptions> options) 
         Task.FromResult<IReadOnlyList<AzureProject>>(Sample);
 
     public string ProjectUrl(string project) => options.Value.BaseUrl.TrimEnd('/') + "/" + Uri.EscapeDataString(project);
+
+    private static int _next = 48230;
+
+    public Task<int> CreateWorkItemAsync(string project, string title, string description, CancellationToken ct = default) =>
+        Task.FromResult(Interlocked.Increment(ref _next));
+
+    public string WorkItemUrl(string project, int id) => ProjectUrl(project) + "/_workitems/edit/" + id;
 }

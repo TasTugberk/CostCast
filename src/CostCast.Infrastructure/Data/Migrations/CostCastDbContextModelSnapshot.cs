@@ -163,10 +163,6 @@ namespace CostCast.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<byte[]>("Content")
-                        .IsRequired()
-                        .HasColumnType("bytea");
-
                     b.Property<string>("ContentType")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -211,6 +207,20 @@ namespace CostCast.Infrastructure.Data.Migrations
                     b.HasIndex("RevId");
 
                     b.ToTable("Documents");
+                });
+
+            modelBuilder.Entity("CostCast.Domain.Model.DocumentContent", b =>
+                {
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("DocumentId");
+
+                    b.ToTable("DocumentContents", (string)null);
                 });
 
             modelBuilder.Entity("CostCast.Domain.Model.Issue", b =>
@@ -540,6 +550,12 @@ namespace CostCast.Infrastructure.Data.Migrations
                     b.Property<bool?>("UsesNewTitleCosts")
                         .HasColumnType("boolean");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ProjectId", "Number")
@@ -822,6 +838,15 @@ namespace CostCast.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CostCast.Domain.Model.DocumentContent", b =>
+                {
+                    b.HasOne("CostCast.Domain.Model.Document", null)
+                        .WithOne("Content")
+                        .HasForeignKey("CostCast.Domain.Model.DocumentContent", "DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CostCast.Domain.Model.Issue", b =>
                 {
                     b.HasOne("CostCast.Domain.Model.Project", null)
@@ -1063,6 +1088,11 @@ namespace CostCast.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("SavedBy");
+                });
+
+            modelBuilder.Entity("CostCast.Domain.Model.Document", b =>
+                {
+                    b.Navigation("Content");
                 });
 
             modelBuilder.Entity("CostCast.Domain.Model.Project", b =>

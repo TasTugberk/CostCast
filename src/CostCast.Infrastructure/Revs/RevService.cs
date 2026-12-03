@@ -1,0 +1,497 @@
+using System.Security.Cryptography;
+using CostCast.Domain.Costing;
+using CostCast.Domain.Model;
+using CostCast.Infrastructure.AzureDevOps;
+using CostCast.Infrastructure.Data;
+using CostCast.Infrastructure.Projects;
+using Microsoft.EntityFrameworkCore;
+using DomainTable = CostCast.Domain.Costing.TitleCostTable;
+
+namespace CostCast.Infrastructure.Revs;
+
+/// <summary>
+/// One negotiation round. A draft Rev can be edited; a sent Rev is frozen (contract, cost, title costs, assumptions),
+/// but notes and open issues can always be added. A sent Rev can be unlocked only while no newer Rev exists.
+/// </summary>
+public sealed class RevService(CostCastDbContext db, IAzureDevOpsClient azure, TimeProvider clock)
+{
+    public const long MaxFileBytes = 25L * 1024 * 1024;
+
+    // ---------------------------------------------------------------- read
+
+    public async Task<RevDetail> GetAsync(Actor actor, int projectId, int number, CancellationToken ct = default)
+    {
+        var (project, rev) = await Load(actor, projectId, number, ct);
+        var tables = await Tables(ct);
+        var units = await db.Units.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name, ct);
+        var pinned = tables.FirstOrDefault(t => t.Id == rev.Assumptions.TitleCostTableId) ?? tables.Last();
+        var cost = Calculate(rev, tables, pinned, units);
+
+        TitleCostUpdateDto? update = null;
+        var newest = tables.Last();
+        if (rev.Status == RevStatus.Draft && newest.EffectiveFrom > pinned.EffectiveFrom)
+            update = new TitleCostUpdateDto(newest.Id, newest.EffectiveFrom, rev.UsesNewTitleCosts, cost.Offer, Calculate(rev, tables, newest, units).Offer);
+        else if (rev.UsesNewTitleCosts is not null && rev.Status == RevStatus.Draft)
+            update = new TitleCostUpdateDto(pinned.Id, pinned.EffectiveFrom, rev.UsesNewTitleCosts, cost.Offer, cost.Offer);
+
+        var latestNumber = project.Revs.Max(r => r.Number);
+        var previous = rev.CopiedFromRevId is { } fromId ? await PreviousAsync(fromId, tables, units, ct) : null;
+        var users = await db.Users.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
+        var issues = await db.Issues.AsNoTracking().Where(i => i.ProjectId == projectId).OrderBy(i => i.Done).ThenBy(i => i.Id).ToListAsync(ct);
+        var revNumbers = project.Revs.ToDictionary(r => r.Id, r => r.Number);
+
+        var dto = new RevDetail(
+            rev.Id, project.Id, project.Name, project.Client, project.Status == ProjectStatus.Open, project.AzureDevOpsProject,
+            rev.Number, rev.Kind, rev.Status, rev.Reason, rev.ReceivedOn, rev.ResponseDue,
+            rev.SentOn, rev.SentById is { } s ? users.GetValueOrDefault(s) : null,
+            rev.CopiedFromRevId is { } c ? revNumbers.GetValueOrDefault(c) : null,
+            rev.Number == latestNumber, Editable(project, rev), rev.Version,
+            new AssumptionsDto(rev.Assumptions.ProjectStart, rev.Assumptions.DurationMonths, rev.Assumptions.PriceDate,
+                rev.Assumptions.SalaryRaisePercent, rev.Assumptions.PriceIncreasePercent, rev.Assumptions.KurumPayiPercent, rev.Assumptions.TolerancePercent,
+                rev.Assumptions.UsdRate, rev.Assumptions.UsdRateDate, pinned.Id, pinned.EffectiveFrom),
+            update, ToDto(cost, rev),
+            rev.PersonnelLines.OrderBy(l => l.SortOrder).Select(ToDto).ToList(),
+            rev.OtherCostLines.OrderBy(o => o.SortOrder).Select(ToDto).ToList(),
+            previous,
+            rev.ContractChanges.OrderBy(c => c.Id).Select(c => new ContractChangeDto(c.Id, c.ArticleNo, c.Title, c.Kind, c.Before, c.After, c.ClientComment, c.Impact, c.CostLink)).ToList(),
+            rev.Notes.OrderBy(n => n.CreatedAt).Select(n => new NoteDto(n.Id, users.GetValueOrDefault(n.AuthorId, "?"), n.CreatedAt, n.Text, n.PublishState, n.AzureWorkItemId,
+                n.AzureWorkItemId is { } w && project.AzureDevOpsProject is { } ap ? azure.WorkItemUrl(ap, w) : null, n.PublishError)).ToList(),
+            issues.Select(i => new IssueDto(i.Id, i.Text, i.ArticleNo, i.RevId is { } r ? revNumbers.GetValueOrDefault(r) : null, i.Done)).ToList(),
+            rev.Documents.OrderByDescending(d => d.UploadedAt).Select(d => new DocumentDto(d.Id, d.Kind, d.FileName, d.Size, d.UploadedAt, users.GetValueOrDefault(d.UploadedById, "?"), d.Replaced, d.OfferAmount)).ToList(),
+            rev.PaymentPlan.OrderBy(p => p.SortOrder).Select(p => new PaymentItemDto(p.Condition, p.Percent)).ToList(),
+            rev.OfferLetter, Checklist(rev, cost, update), project.Revs.Select(r => r.Number).OrderBy(n => n).ToList());
+        return dto;
+    }
+
+    // ---------------------------------------------------------------- edit (draft only)
+
+    public async Task SaveCostAsync(Actor actor, int projectId, int number, SaveCostRequest req, CancellationToken ct = default)
+    {
+        var (project, rev) = await LoadForEdit(actor, projectId, number, req.Version, ct);
+        var titleIds = await db.Titles.Select(t => t.Id).ToListAsync(ct);
+        var unitIds = await db.Units.Select(u => u.Id).ToListAsync(ct);
+        var dur = rev.Assumptions.DurationMonths;
+
+        foreach (var l in req.Personnel ?? [])
+        {
+            if (!titleIds.Contains(l.TitleId)) throw new RevException("Tanımlı olmayan bir unvan seçildi.");
+            if (!unitIds.Contains(l.UnitId)) throw new RevException("Tanımlı olmayan bir birim seçildi.");
+            if (l.People is < 1 or > 99) throw new RevException("Kişi sayısı 1 ile 99 arasında olmalı.");
+            if (l.StartMonth < 0 || l.StartMonth >= dur) throw new RevException("Başlangıç ayı proje süresinin içinde olmalı.");
+            if (l.Months < 1) throw new RevException("Süre en az 1 ay olmalı.");
+            if (l.WorkRatioPercent is <= 0 or > 100) throw new RevException("Çalışma oranı %1 ile %100 arasında olmalı.");
+        }
+        foreach (var o in req.Others ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(o.Name)) throw new RevException("Her gider kaleminin bir adı olmalı.");
+            if (o.Price < 0) throw new RevException("Fiyat negatif olamaz.");
+            if (o.PurchaseMonth < 0 || o.PurchaseMonth >= dur) throw new RevException("Alım ayı proje süresinin içinde olmalı.");
+        }
+
+        db.RemoveRange(rev.PersonnelLines);
+        db.RemoveRange(rev.OtherCostLines);
+        rev.PersonnelLines = (req.Personnel ?? []).Select((l, i) => new PersonnelLine
+        {
+            RevId = rev.Id, UnitId = l.UnitId, TitleId = l.TitleId, People = l.People, StartMonth = l.StartMonth, Months = l.Months,
+            WorkRatioPercent = l.WorkRatioPercent, SortOrder = i, CopiedFromLineId = l.CopiedFromLineId
+        }).ToList();
+        rev.OtherCostLines = (req.Others ?? []).Select((o, i) => new OtherCostLine
+        {
+            RevId = rev.Id, Name = o.Name.Trim(), Hint = string.IsNullOrWhiteSpace(o.Hint) ? null : o.Hint.Trim(), Price = o.Price,
+            PurchaseMonth = o.PurchaseMonth, SortOrder = i, CopiedFromLineId = o.CopiedFromLineId
+        }).ToList();
+        Touch(rev);
+        await Save(ct);
+    }
+
+    public async Task SaveAssumptionsAsync(Actor actor, int projectId, int number, SaveAssumptionsRequest req, CancellationToken ct = default)
+    {
+        var (_, rev) = await LoadForEdit(actor, projectId, number, req.Version, ct);
+        static bool Pct(decimal v) => v >= 0 && v <= 100;
+        if (!Pct(req.SalaryRaisePercent) || !Pct(req.PriceIncreasePercent) || !Pct(req.KurumPayiPercent) || !Pct(req.TolerancePercent))
+            throw new RevException("Oranlar %0 ile %100 arasında olmalı.");
+        if (req.UsdRate <= 0) throw new RevException("Döviz kuru sıfırdan büyük olmalı.");
+        var a = rev.Assumptions;
+        if (req.DurationMonths is { } d)
+        {
+            if (d is < 1 or > 120) throw new RevException("Süre 1 ile 120 ay arasında olmalı.");
+            if (rev.PersonnelLines.Any(l => l.StartMonth >= d) || rev.OtherCostLines.Any(o => o.PurchaseMonth >= d))
+                throw new RevException("Yeni süre, başlangıç ya da alım ayı süre dışında kalan satırlar var; önce o satırları düzeltin.");
+            a.DurationMonths = d;
+        }
+        if (req.ProjectStart is { } ps) a.ProjectStart = new DateOnly(ps.Year, ps.Month, 1);
+        if (req.PriceDate is { } pd) a.PriceDate = new DateOnly(pd.Year, pd.Month, 1);
+        a.SalaryRaisePercent = req.SalaryRaisePercent;
+        a.PriceIncreasePercent = req.PriceIncreasePercent;
+        a.KurumPayiPercent = req.KurumPayiPercent;
+        a.TolerancePercent = req.TolerancePercent;
+        a.UsdRate = req.UsdRate;
+        a.UsdRateDate = req.UsdRateDate;
+        Touch(rev);
+        await Save(ct);
+    }
+
+    /// <summary>The title-cost banner: use the newer table, or keep the current one (decision is required before sending).</summary>
+    public async Task DecideTitleCostsAsync(Actor actor, int projectId, int number, bool useNew, CancellationToken ct = default)
+    {
+        var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
+        var newest = await db.TitleCostTables.OrderByDescending(t => t.EffectiveFrom).FirstAsync(ct);
+        if (useNew) rev.Assumptions.TitleCostTableId = newest.Id;
+        rev.UsesNewTitleCosts = useNew;
+        Audit(actor, "rev.title-costs", rev, useNew ? "yeni tutarlar " + newest.EffectiveFrom.ToString("yyyy-MM-dd") : "eski tutarlarla devam");
+        Touch(rev);
+        await Save(ct);
+    }
+
+    public async Task<int> AddContractChangeAsync(Actor actor, int projectId, int number, NewContractChange req, CancellationToken ct = default)
+    {
+        var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
+        var no = (req.ArticleNo ?? "").Trim();
+        if (no.Length == 0) throw new RevException("Madde numarasını girin.");
+        if (string.IsNullOrWhiteSpace(req.After)) throw new RevException("Maddenin yeni metnini girin.");
+        var c = new ContractChange
+        {
+            RevId = rev.Id, ArticleNo = no, Title = req.Title?.Trim(), Kind = ContractChangeKind.AddedManually,
+            Before = string.IsNullOrWhiteSpace(req.Before) ? null : req.Before.Trim(), After = req.After.Trim(),
+            ClientComment = string.IsNullOrWhiteSpace(req.ClientComment) ? null : req.ClientComment.Trim(), Impact = CostImpact.NotEvaluated
+        };
+        rev.ContractChanges.Add(c);
+        Touch(rev);
+        await Save(ct);
+        return c.Id;
+    }
+
+    public async Task SetImpactAsync(Actor actor, int projectId, int number, int changeId, CostImpact impact, string? costLink, CancellationToken ct = default)
+    {
+        var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
+        var c = rev.ContractChanges.FirstOrDefault(x => x.Id == changeId) ?? throw new RevException("Madde bulunamadı.", 404);
+        c.Impact = impact;
+        if (costLink is not null) c.CostLink = string.IsNullOrWhiteSpace(costLink) ? null : costLink.Trim();
+        Touch(rev);
+        await Save(ct);
+    }
+
+    public async Task DeleteContractChangeAsync(Actor actor, int projectId, int number, int changeId, CancellationToken ct = default)
+    {
+        var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
+        var c = rev.ContractChanges.FirstOrDefault(x => x.Id == changeId) ?? throw new RevException("Madde bulunamadı.", 404);
+        if (c.Kind != ContractChangeKind.AddedManually) throw new RevException("Yalnızca elle eklenen maddeler silinebilir.");
+        db.Remove(c);
+        Touch(rev);
+        await Save(ct);
+    }
+
+    public async Task SavePaymentPlanAsync(Actor actor, int projectId, int number, List<PaymentItemDto> items, CancellationToken ct = default)
+    {
+        var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
+        if (items.Any(i => string.IsNullOrWhiteSpace(i.Condition) || i.Percent <= 0)) throw new RevException("Her ödemenin bir koşulu ve sıfırdan büyük bir oranı olmalı.");
+        db.RemoveRange(rev.PaymentPlan);
+        rev.PaymentPlan = items.Select((i, n) => new PaymentPlanItem { RevId = rev.Id, Condition = i.Condition.Trim(), Percent = i.Percent, SortOrder = n }).ToList();
+        Touch(rev);
+        await Save(ct);
+    }
+
+    public async Task SaveOfferLetterSettingsAsync(Actor actor, int projectId, int number, OfferLetterSettings s, CancellationToken ct = default)
+    {
+        var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
+        if (s.ValidityDays is < 1 or > 365) throw new RevException("Geçerlilik 1 ile 365 gün arasında olmalı.");
+        if (s.Intro is not ("contract" or "price" or "spec")) throw new RevException("Giriş paragrafı seçin.");
+        rev.OfferLetter = s;
+        Touch(rev);
+        await Save(ct);
+    }
+
+    // ---------------------------------------------------------------- documents
+
+    public async Task<int> UploadAsync(Actor actor, int projectId, int number, DocumentKind kind, string fileName, string contentType, byte[] content, CancellationToken ct = default)
+    {
+        // Our contract and backing files are part of the frozen Rev; the client's file may be replaced only in a draft.
+        var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
+        if (content.Length == 0) throw new RevException("Dosya boş.");
+        if (content.Length > MaxFileBytes) throw new RevException("Dosya 25 MB'tan büyük olamaz.");
+        var ext = Path.GetExtension(fileName).ToLowerInvariant();
+        if (kind is DocumentKind.ClientContract or DocumentKind.OurContract or DocumentKind.OfferLetter)
+        {
+            // Word only (.docx is a zip package: starts with "PK").
+            if (ext != ".docx" || content.Length < 4 || content[0] != 'P' || content[1] != 'K')
+                throw new RevException(rev.Kind == RevKind.Specification && kind == DocumentKind.ClientContract
+                    ? "Şartname için Word (.docx) dosyası yükleyin." : "Yalnızca Word (.docx) dosyası yüklenebilir.");
+        }
+        else if (ext is not (".pdf" or ".docx" or ".msg" or ".eml" or ".txt"))
+            throw new RevException("Dayanak dosyası PDF, Word, e-posta (.msg, .eml) ya da metin olabilir.");
+
+        foreach (var old in rev.Documents.Where(d => d.Kind == kind && !d.Replaced && kind != DocumentKind.BackingFile)) old.Replaced = true;
+        var doc = new Document
+        {
+            RevId = rev.Id, Kind = kind, FileName = Path.GetFileName(fileName), ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType,
+            Size = content.Length, Sha256 = Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant(), Content = new DocumentContent { Bytes = content },
+            UploadedAt = clock.GetUtcNow(), UploadedById = actor.Id
+        };
+        rev.Documents.Add(doc);
+        Audit(actor, "rev.upload", rev, kind + " · " + doc.FileName);
+        Touch(rev);
+        await Save(ct);
+        return doc.Id;
+    }
+
+    public async Task<(Document Meta, byte[] Bytes)> DownloadAsync(Actor actor, int projectId, int number, int documentId, CancellationToken ct = default)
+    {
+        var (_, rev) = await Load(actor, projectId, number, ct);
+        var doc = rev.Documents.FirstOrDefault(d => d.Id == documentId) ?? throw new RevException("Dosya bulunamadı.", 404);
+        var bytes = await db.Set<DocumentContent>().AsNoTracking().Where(c => c.DocumentId == documentId).Select(c => c.Bytes).FirstAsync(ct);
+        return (doc, bytes);
+    }
+
+    public async Task RemoveDocumentAsync(Actor actor, int projectId, int number, int documentId, CancellationToken ct = default)
+    {
+        var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
+        var doc = rev.Documents.FirstOrDefault(d => d.Id == documentId) ?? throw new RevException("Dosya bulunamadı.", 404);
+        if (doc.Kind == DocumentKind.ClientContract) throw new RevException("Müşterinin dosyası silinmez; düzeltilmiş dosya geldiyse yenisini yükleyin.");
+        db.Remove(doc);
+        Audit(actor, "rev.remove-file", rev, doc.Kind + " · " + doc.FileName);
+        Touch(rev);
+        await Save(ct);
+    }
+
+    // ---------------------------------------------------------------- notes and issues (also on sent Revs)
+
+    public async Task<int> AddNoteAsync(Actor actor, int projectId, int number, string text, bool publish, CancellationToken ct = default)
+    {
+        var (project, rev) = await Load(actor, projectId, number, ct, track: true);
+        if (string.IsNullOrWhiteSpace(text)) throw new RevException("Not boş olamaz.");
+        var note = new Note
+        {
+            RevId = rev.Id, AuthorId = actor.Id, CreatedAt = clock.GetUtcNow(), Text = text.Trim(),
+            // Published by the background publisher once the project is linked to an Azure DevOps project.
+            PublishState = publish ? PublishState.Pending : PublishState.NotRequested
+        };
+        rev.Notes.Add(note);
+        await Save(ct);
+        return note.Id;
+    }
+
+    public async Task<int> AddIssueAsync(Actor actor, int projectId, int number, string text, string? articleNo, CancellationToken ct = default)
+    {
+        var (project, rev) = await Load(actor, projectId, number, ct);
+        if (string.IsNullOrWhiteSpace(text)) throw new RevException("Konu boş olamaz.");
+        var issue = new Issue { ProjectId = project.Id, RevId = rev.Id, ArticleNo = string.IsNullOrWhiteSpace(articleNo) ? null : articleNo.Trim(), Text = text.Trim(), CreatedAt = clock.GetUtcNow() };
+        db.Issues.Add(issue);
+        await Save(ct);
+        return issue.Id;
+    }
+
+    public async Task SetIssueDoneAsync(Actor actor, int projectId, int issueId, bool done, CancellationToken ct = default)
+    {
+        var project = await Project(actor, projectId, ct);
+        var issue = await db.Issues.FirstOrDefaultAsync(i => i.Id == issueId && i.ProjectId == project.Id, ct) ?? throw new RevException("Konu bulunamadı.", 404);
+        issue.Done = done;
+        await Save(ct);
+    }
+
+    // ---------------------------------------------------------------- lifecycle
+
+    public async Task SendAsync(Actor actor, int projectId, int number, DateOnly sentOn, CancellationToken ct = default)
+    {
+        var detail = await GetAsync(actor, projectId, number, ct);
+        if (!detail.Editable) throw new RevException("Bu Rev zaten gönderildi ya da proje sonuçlandırıldı.", 409);
+        var missing = detail.Checklist.Where(s => !s.Done).Select(s => s.Label).ToList();
+        if (missing.Count > 0) throw new RevException("Önce tamamlayın: " + string.Join(", ", missing) + ".");
+        var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
+        rev.Status = RevStatus.Sent;
+        rev.SentOn = sentOn;
+        rev.SentById = actor.Id;
+        Audit(actor, "rev.send", rev, "Rev." + rev.Number + " · " + sentOn.ToString("yyyy-MM-dd"));
+        await Save(ct);
+    }
+
+    public async Task UnlockAsync(Actor actor, int projectId, int number, string reason, CancellationToken ct = default)
+    {
+        var (project, rev) = await Load(actor, projectId, number, ct, track: true);
+        if (string.IsNullOrWhiteSpace(reason)) throw new RevException("Kilidi neden açtığınızı yazın.");
+        if (rev.Status != RevStatus.Sent) throw new RevException("Bu Rev zaten taslak.");
+        if (project.Revs.Any(r => r.Number > rev.Number)) throw new RevException("Daha yeni bir Rev açıldığı için bu Rev'in kilidi açılamaz.", 409);
+        if (project.Status != ProjectStatus.Open) throw new RevException("Proje sonuçlandırılmış; önce sonucu geri alın.", 409);
+        rev.Status = RevStatus.Draft;
+        rev.SentOn = null;
+        rev.SentById = null;
+        rev.Notes.Add(new Note { RevId = rev.Id, AuthorId = actor.Id, CreatedAt = clock.GetUtcNow(), Text = "Kilit açıldı: " + reason.Trim(), PublishState = PublishState.NotRequested });
+        Audit(actor, "rev.unlock", rev, reason.Trim());
+        await Save(ct);
+    }
+
+    /// <summary>Opens the next Rev, copied from a sent Rev. Only when the latest Rev has been sent.</summary>
+    public async Task<int> OpenNextAsync(Actor actor, int projectId, NewRevRequest req, CancellationToken ct = default)
+    {
+        var project = await Project(actor, projectId, ct, track: true);
+        if (project.Status != ProjectStatus.Open) throw new RevException("Proje sonuçlandırılmış.", 409);
+        var latest = project.Revs.OrderByDescending(r => r.Number).First();
+        if (latest.Status != RevStatus.Sent)
+            throw new RevException($"Rev.{latest.Number} henüz gönderilmedi. Müşteri düzeltilmiş dosya gönderdiyse Rev.{latest.Number} içinde dosyayı değiştirin.", 409);
+        if (req.Kind == RevKind.PriceOnly && string.IsNullOrWhiteSpace(req.Reason)) throw new RevException("Müşterinin ne istediğini yazın.");
+        if (req.Kind == RevKind.Specification) throw new RevException("Şartname yalnızca ilk teklifte kullanılır.");
+
+        var baseRev = await db.Revs.Include(r => r.PersonnelLines).Include(r => r.OtherCostLines).Include(r => r.PaymentPlan).AsSplitQuery()
+            .FirstOrDefaultAsync(r => r.ProjectId == project.Id && r.Number == req.BaseNumber, ct) ?? throw new RevException("Kopyalanacak Rev bulunamadı.");
+        var newest = await db.TitleCostTables.OrderByDescending(t => t.EffectiveFrom).FirstAsync(ct);
+        var settings = await db.Settings.SingleAsync(ct);
+        var now = clock.GetUtcNow();
+        var a = baseRev.Assumptions;
+        var useNew = req.UseCurrentTitleCosts && newest.Id != a.TitleCostTableId;
+
+        var rev = new Rev
+        {
+            ProjectId = project.Id, Number = latest.Number + 1, Kind = req.Kind, Status = RevStatus.Draft,
+            Reason = string.IsNullOrWhiteSpace(req.Reason) ? null : req.Reason.Trim(),
+            ReceivedOn = DateOnly.FromDateTime(clock.GetLocalNow().DateTime), ResponseDue = req.ResponseDue,
+            CopiedFromRevId = baseRev.Id, CreatedAt = now, CreatedById = actor.Id,
+            // The choice made when opening counts as the title-cost decision.
+            UsesNewTitleCosts = newest.Id != a.TitleCostTableId ? useNew : null,
+            Assumptions = new RevAssumptions
+            {
+                ProjectStart = a.ProjectStart, DurationMonths = a.DurationMonths, PriceDate = a.PriceDate,
+                SalaryRaisePercent = a.SalaryRaisePercent, PriceIncreasePercent = a.PriceIncreasePercent,
+                KurumPayiPercent = a.KurumPayiPercent, TolerancePercent = a.TolerancePercent,
+                UsdRate = settings.UsdRate, UsdRateDate = settings.UsdRateDate,
+                TitleCostTableId = useNew ? newest.Id : a.TitleCostTableId
+            },
+            PersonnelLines = baseRev.PersonnelLines.OrderBy(l => l.SortOrder).Select(l => new PersonnelLine
+            {
+                UnitId = l.UnitId, TitleId = l.TitleId, People = l.People, StartMonth = l.StartMonth, Months = l.Months,
+                WorkRatioPercent = l.WorkRatioPercent, SortOrder = l.SortOrder, CopiedFromLineId = l.Id
+            }).ToList(),
+            OtherCostLines = baseRev.OtherCostLines.OrderBy(o => o.SortOrder).Select(o => new OtherCostLine
+            {
+                Name = o.Name, Hint = o.Hint, Price = o.Price, PurchaseMonth = o.PurchaseMonth, SortOrder = o.SortOrder, CopiedFromLineId = o.Id
+            }).ToList(),
+            PaymentPlan = baseRev.PaymentPlan.OrderBy(p => p.SortOrder).Select(p => new PaymentPlanItem { Condition = p.Condition, Percent = p.Percent, SortOrder = p.SortOrder }).ToList(),
+            OfferLetter = baseRev.OfferLetter.Clone(req.Kind == RevKind.PriceOnly ? "price" : "contract")
+        };
+        project.Revs.Add(rev);
+        Audit(actor, "rev.open", rev, $"Rev.{rev.Number} · {req.Kind} · Rev.{baseRev.Number}'den");
+        await Save(ct);
+        return rev.Number;
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private static bool Editable(Project p, Rev r) => p.Status == ProjectStatus.Open && r.Status == RevStatus.Draft;
+
+    private static List<ChecklistStep> Checklist(Rev rev, CostResult cost, TitleCostUpdateDto? update)
+    {
+        var steps = new List<ChecklistStep>();
+        var client = rev.Documents.FirstOrDefault(d => d.Kind == DocumentKind.ClientContract && !d.Replaced);
+        if (rev.Kind == RevKind.PriceOnly)
+            steps.Add(new("request", "Müşterinin isteği yazıldı", !string.IsNullOrWhiteSpace(rev.Reason), rev.Reason ?? "yazılmadı"));
+        else
+            steps.Add(new("client-file", rev.Kind == RevKind.Specification ? "Müşterinin şartnamesi yüklendi" : "Müşterinin sözleşmesi yüklendi",
+                client is not null, client?.FileName ?? ".docx yükleyin"));
+
+        if (rev.Kind == RevKind.Contract && rev.Number > 0)
+        {
+            var total = rev.ContractChanges.Count;
+            var done = rev.ContractChanges.Count(c => c.Impact is CostImpact.Yes or CostImpact.No);
+            var unknown = rev.ContractChanges.Count(c => c.Impact == CostImpact.Unknown);
+            steps.Add(new("articles", "Değişen maddeler değerlendirildi", done == total,
+                total == 0 ? "değişen madde yok" : $"{done}/{total} madde" + (unknown > 0 ? $" · {unknown} henüz bilinmiyor" : "")));
+        }
+
+        steps.Add(new("cost", "Maliyet hesabı girildi", cost.People > 0, cost.People > 0 ? $"{cost.People} kişi · {cost.PersonMonths:0.#} adam-ay" : "personel ekleyin"));
+
+        if (update is not null)
+            steps.Add(new("title-costs", "Unvan maliyetleri kararı verildi", update.Decided is not null,
+                update.Decided switch { true => "Yeni tutarlar kullanılıyor", false => "Eski tutarlarla devam", null => "Karar bekliyor" }));
+
+        if (rev.Kind == RevKind.Contract)
+        {
+            var ours = rev.Documents.FirstOrDefault(d => d.Kind == DocumentKind.OurContract && !d.Replaced);
+            steps.Add(new("our-contract", "Bizim sözleşmemiz yüklendi", ours is not null, ours?.FileName ?? ".docx yükleyin"));
+        }
+
+        var offerDoc = rev.Documents.Where(d => d.Kind == DocumentKind.OfferLetter && !d.Replaced).OrderByDescending(d => d.UploadedAt).FirstOrDefault();
+        var current = offerDoc?.OfferAmount is { } amt && Math.Round(amt) == Math.Round(cost.Offer);
+        steps.Add(new("offer-letter", "Teklif belgesi güncel", current,
+            offerDoc is null ? "Teklif belgesi sekmesinde oluşturun" : current ? offerDoc.FileName : "Belgede eski tutar var"));
+        return steps;
+    }
+
+    private async Task<PreviousRevDto?> PreviousAsync(int revId, List<TitleCostTableRef> tables, Dictionary<int, string> units, CancellationToken ct)
+    {
+        var prev = await db.Revs.AsNoTracking().Include(r => r.PersonnelLines).Include(r => r.OtherCostLines).AsSplitQuery().FirstOrDefaultAsync(r => r.Id == revId, ct);
+        if (prev is null) return null;
+        var pinned = tables.FirstOrDefault(t => t.Id == prev.Assumptions.TitleCostTableId) ?? tables.Last();
+        return new PreviousRevDto(prev.Number, Calculate(prev, tables, pinned, units).Offer,
+            prev.PersonnelLines.OrderBy(l => l.SortOrder).Select(ToDto).ToList(), prev.OtherCostLines.OrderBy(o => o.SortOrder).Select(ToDto).ToList());
+    }
+
+    private async Task<List<TitleCostTableRef>> Tables(CancellationToken ct) =>
+        (await db.TitleCostTables.AsNoTracking().Include(t => t.Entries).OrderBy(t => t.EffectiveFrom).ToListAsync(ct))
+            .Select(t => new TitleCostTableRef(t.Id, t.EffectiveFrom, t.Entries.ToDictionary(e => e.TitleId, e => e.MonthlyCost))).ToList();
+
+    private static CostResult Calculate(Rev rev, List<TitleCostTableRef> tables, TitleCostTableRef pinned, Dictionary<int, string> units)
+    {
+        var usable = tables.Where(t => t.EffectiveFrom <= pinned.EffectiveFrom)
+            .Select(t => new DomainTable(RevCalculator.ToMonth(t.EffectiveFrom), t.Costs)).ToList();
+        return CostEngine.Calculate(RevCalculator.ToAssumptions(rev.Assumptions, usable),
+            rev.PersonnelLines.OrderBy(l => l.SortOrder).Select(l => new PersonnelRow(units.GetValueOrDefault(l.UnitId, "?"), l.TitleId, l.People, l.StartMonth, l.Months, l.WorkRatioPercent)),
+            rev.OtherCostLines.OrderBy(o => o.SortOrder).Select(o => new OtherCost(o.Name, o.Price, o.PurchaseMonth)));
+    }
+
+    private static CostDto ToDto(CostResult c, Rev rev)
+    {
+        var lines = rev.PersonnelLines.OrderBy(l => l.SortOrder).ToList();
+        var others = rev.OtherCostLines.OrderBy(o => o.SortOrder).ToList();
+        return new CostDto(c.Personnel, c.Other, c.Cost, c.KurumPayi, c.Tolerance, c.Offer, c.People, c.PersonMonths,
+            c.Units.Select(u => new UnitCostDto(u.Unit, u.Cost, u.PersonMonths, u.People)).ToList(),
+            c.Rows.Select((r, i) => new RowCostDto(lines[i].Id, r.Cost, r.PersonMonths, r.FirstMonth?.ToString(), r.LastMonth?.ToString(), r.RunsPastProjectEnd)).ToList(),
+            c.Others.Select((o, i) => new OtherCostResultDto(others[i].Id, o.Cost, o.PurchaseMonth.ToString())).ToList(),
+            c.Months.Select(m => new MonthDto(m.Month.ToString(), m.Personnel, m.Other)).ToList());
+    }
+
+    private static PersonnelLineDto ToDto(PersonnelLine l) => new(l.Id, l.UnitId, l.TitleId, l.People, l.StartMonth, l.Months, l.WorkRatioPercent, l.CopiedFromLineId);
+    private static OtherCostLineDto ToDto(OtherCostLine o) => new(o.Id, o.Name, o.Hint, o.Price, o.PurchaseMonth, o.CopiedFromLineId);
+
+    private async Task<Project> Project(Actor actor, int projectId, CancellationToken ct, bool track = false)
+    {
+        var q = db.Projects.Include(p => p.Members).Include(p => p.Revs);
+        var p = await (track ? q : q.AsNoTracking()).FirstOrDefaultAsync(x => x.Id == projectId, ct);
+        if (p is null || (!actor.SeesAll && p.Members.All(m => m.UserId != actor.Id))) throw new RevException("Proje bulunamadı.", 404);
+        return p;
+    }
+
+    private async Task<(Project, Rev)> Load(Actor actor, int projectId, int number, CancellationToken ct, bool track = false)
+    {
+        var project = await Project(actor, projectId, ct);
+        var q = db.Revs.Include(r => r.PersonnelLines).Include(r => r.OtherCostLines).Include(r => r.ContractChanges)
+            .Include(r => r.Notes).Include(r => r.PaymentPlan)
+            .Include(r => r.Documents) // metadata only; bytes are in DocumentContents
+            .AsSplitQuery();
+        var rev = await (track ? q : q.AsNoTracking()).FirstOrDefaultAsync(r => r.ProjectId == projectId && r.Number == number, ct)
+            ?? throw new RevException("Rev bulunamadı.", 404);
+        return (project, rev);
+    }
+
+    private async Task<(Project, Rev)> LoadForEdit(Actor actor, int projectId, int number, uint? version, CancellationToken ct)
+    {
+        var (project, rev) = await Load(actor, projectId, number, ct, track: true);
+        if (project.Status != ProjectStatus.Open) throw new RevException("Proje sonuçlandırılmış; değişiklik için önce sonucu geri alın.", 409);
+        if (rev.Status == RevStatus.Sent)
+            throw new RevException($"Rev.{rev.Number} gönderildi ve donduruldu. Değişiklik için yeni Rev açın ya da (daha yeni Rev yoksa) kilidi açın.", 409);
+        // Optimistic concurrency: the version the page loaded must still be current.
+        if (version is { } v) db.Entry(rev).Property(r => r.Version).OriginalValue = v;
+        return (project, rev);
+    }
+
+    private void Touch(Rev rev) => db.Entry(rev).State = db.Entry(rev).State == EntityState.Unchanged ? EntityState.Modified : db.Entry(rev).State;
+
+    private async Task Save(CancellationToken ct)
+    {
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new RevException("Bu Rev'i az önce başka biri değiştirdi. Sayfayı yenileyip değişikliğinizi tekrar yapın.", 409);
+        }
+    }
+
+    private void Audit(Actor actor, string action, Rev rev, string details) =>
+        db.AuditEntries.Add(new AuditEntry { At = clock.GetUtcNow(), UserId = actor.Id, Action = action, Entity = "Rev", EntityId = rev.Id == 0 ? null : rev.Id, Details = details });
+}
