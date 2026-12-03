@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { tl, usd } from '../format';
@@ -11,7 +11,9 @@ export function ProjectsPage() {
   const lead = !!me && (me.roles.includes('TeamLead') || me.roles.includes('Admin'));
   const [items, setItems] = useState<ProjectListItem[] | null>(null);
   const [pms, setPms] = useState<PersonRef[]>([]);
-  const [pm, setPm] = useState('');
+  const [params, setParams] = useSearchParams();
+  const pm = params.get('pm') ?? '';
+  const setPm = (v: string) => setParams(v ? { pm: v } : {});
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
 
