@@ -1,3 +1,4 @@
+using CostCast.Domain.Costing;
 using CostCast.Domain.Model;
 using CostCast.Infrastructure.AzureDevOps;
 using CostCast.Infrastructure.Data;
@@ -91,6 +92,70 @@ public class RevServiceTests
         r = await Rev0();
         Assert.Equal(37_722_355, R(r.Cost.Offer));
         Assert.True(r.Checklist.Single(s => s.Key == "title-costs").Done);
+    }
+
+    [Fact]
+    public async Task Compare_follows_lines_through_the_revs_in_between_and_adds_up()
+    {
+        // Rev.0: the design's lines. Rev.1: saha testi removed, Elektronik Uzman 18 → 20 months. Rev.2: a new other cost.
+        await MakeReadyToSend();
+        await _revs.SendAsync(_kaya, _pid, 0, new DateOnly(2026, 12, 3));
+        await _revs.OpenNextAsync(_kaya, _pid, new NewRevRequest(RevKind.PriceOnly, "Müşteri saha testini istemiyor", 0, true, null));
+        var r1 = await _revs.GetAsync(_kaya, _pid, 1);
+        var p1 = r1.Personnel.Take(7).ToList();
+        p1[4] = p1[4] with { Months = 20 };
+        await _revs.SaveCostAsync(_kaya, _pid, 1, new SaveCostRequest(r1.Version, p1, r1.Others));
+        await MakeReadyToSend(1);
+        await _revs.SendAsync(_kaya, _pid, 1, new DateOnly(2026, 12, 10));
+        await _revs.OpenNextAsync(_kaya, _pid, new NewRevRequest(RevKind.Contract, null, 1, true, null));
+        await _revs.AddContractChangeAsync(_kaya, _pid, 2, new NewContractChange("17.2", "Gecikme cezası", "binde iki", "binde bir", null));
+        var r2 = await _revs.GetAsync(_kaya, _pid, 2);
+        await _revs.SaveCostAsync(_kaya, _pid, 2, new SaveCostRequest(r2.Version, r2.Personnel,
+            [.. r2.Others, new OtherCostLineDto(null, "Yazılım lisansı", null, 300_000, 2, null)]));
+
+        var c = await _revs.CompareAsync(_kaya, _pid, 0, 2);
+
+        var offer0 = R((await Rev0()).Cost.Offer);
+        var offer2 = R((await _revs.GetAsync(_kaya, _pid, 2)).Cost.Offer);
+        Assert.Equal(offer0, c.A.Offer);
+        Assert.Equal(offer2, c.B.Offer);
+        Assert.Equal(offer2 - offer0, c.Difference);
+        Assert.Equal(c.Difference, c.Items.Sum(i => i.Impact));
+
+        var lines = c.Items.Where(i => i.Kind is CompareItemKind.Personnel or CompareItemKind.Other).ToList();
+        Assert.Equal(3, lines.Count); // the 6 other personnel lines and 4 other costs are matched through Rev.1, not "removed + added"
+        var months = lines.Single(i => i.Change == LineChange.Changed);
+        Assert.Equal("Elektronik Tasarım · Uzman Araştırmacı", months.Name);
+        Assert.Equal("1 kişi · Oca 27 – Haz 28 (18 ay) · %100", months.Before);
+        Assert.Equal("1 kişi · Oca 27 – Ağu 28 (20 ay) · %100", months.After);
+        Assert.True(months.Impact > 0);
+        var removed = lines.Single(i => i.Change == LineChange.Removed);
+        Assert.Equal("—", removed.After);
+        Assert.True(removed.Impact < 0);
+        var added = lines.Single(i => i.Change == LineChange.Added);
+        Assert.Equal("Yazılım lisansı", added.Name);
+        Assert.Equal("300.000 ₺ · Mar 27", added.After);
+        Assert.All(c.Items.Where(i => i.Kind is CompareItemKind.Schedule or CompareItemKind.Rates or CompareItemKind.Shares),
+            i => Assert.Equal(LineChange.Unchanged, i.Change));
+
+        Assert.Equal([1, 2], c.Rounds.Select(r => r.Number));
+        Assert.Equal("Müşteri saha testini istemiyor", c.Rounds[0].Reason);
+        var article = Assert.Single(c.Articles);
+        Assert.Equal((2, "17.2"), (article.RevNumber, article.ArticleNo));
+
+        // Defaults: the latest Rev against the one before it.
+        var latest = await _revs.CompareAsync(_kaya, _pid, null, null);
+        Assert.Equal((1, 2), (latest.A.Number, latest.B.Number));
+        Assert.Equal(400, (await Assert.ThrowsAsync<RevException>(() => _revs.CompareAsync(_kaya, _pid, 2, 1))).Status);
+        Assert.Equal(404, (await Assert.ThrowsAsync<RevException>(() => _revs.CompareAsync(_kaya, _pid, 0, 7))).Status);
+        Assert.Equal(404, (await Assert.ThrowsAsync<RevException>(() => _revs.CompareAsync(new Actor(999, UserRoles.ProjectManager), _pid, 0, 2))).Status);
+    }
+
+    [Fact]
+    public async Task Compare_needs_two_revs()
+    {
+        var e = await Assert.ThrowsAsync<RevException>(() => _revs.CompareAsync(_kaya, _pid, null, null));
+        Assert.Equal(400, e.Status);
     }
 
     private async Task MakeReadyToSend(int n = 0)

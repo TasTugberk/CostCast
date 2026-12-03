@@ -14,7 +14,7 @@ namespace CostCast.Infrastructure.Revs;
 /// One negotiation round. A draft Rev can be edited; a sent Rev is frozen (contract, cost, title costs, assumptions),
 /// but notes and open issues can always be added. A sent Rev can be unlocked only while no newer Rev exists.
 /// </summary>
-public sealed class RevService(CostCastDbContext db, IAzureDevOpsClient azure, TimeProvider clock)
+public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient azure, TimeProvider clock)
 {
     public const long MaxFileBytes = 25L * 1024 * 1024;
 

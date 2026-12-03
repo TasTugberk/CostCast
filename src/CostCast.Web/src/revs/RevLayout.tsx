@@ -61,11 +61,18 @@ export function RevLayout() {
                 {rev.copiedFromNumber !== null && <> · {revWith(rev.copiedFromNumber, 'abl')} kopyalandı</>}
               </span>
             </div>
-            <nav aria-label="Rev'ler" className="row" style={{ gap: 6 }}>
-              {rev.revNumbers.map((x) => (
-                <NavLink key={x} to={`/projeler/${rev.projectId}/rev/${x}`} className={({ isActive }) => 'rchip' + (isActive ? ' on' : '')} end={false}>Rev.{x}</NavLink>
-              ))}
-            </nav>
+            <span className="row" style={{ alignItems: 'center', gap: 12 }}>
+              <nav aria-label="Rev'ler" className="row" style={{ gap: 6 }}>
+                {rev.revNumbers.map((x) => (
+                  <NavLink key={x} to={`/projeler/${rev.projectId}/rev/${x}`} className={({ isActive }) => 'rchip' + (isActive ? ' on' : '')} end={false}>Rev.{x}</NavLink>
+                ))}
+              </nav>
+              {rev.number > 0 && (
+                <Link className="btn-sec link-btn" to={`/projeler/${rev.projectId}/karsilastir?a=${rev.number - 1}&b=${rev.number}`}>
+                  Rev.{rev.number - 1} ile karşılaştır
+                </Link>
+              )}
+            </span>
           </div>
           <nav aria-label="Rev sayfaları" className="tabs">
             <NavLink to={root} end className={tab}>Rev özeti</NavLink>

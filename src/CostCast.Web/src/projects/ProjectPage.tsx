@@ -123,7 +123,10 @@ function RevCard({ r, projectId, current }: { r: RevSummary; projectId: number; 
           <span className="pill" style={sent ? { background: '#DBEAFE', color: '#1E40AF' } : { background: '#FEF3C7', color: '#854D0E' }}>{sent && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>}{sent ? 'Gönderildi' : 'Taslak'}</span>
           <span className="muted small">{KIND[r.kind]}</span>
         </span>
-        <Link to={`/projeler/${projectId}/rev/${r.number}`} className="strong-link">{current ? 'Devam et' : "Rev'i aç"}</Link>
+        <span className="row" style={{ alignItems: 'center', gap: '0 16px' }}>
+          {r.number > 0 && <Link to={`/projeler/${projectId}/karsilastir?a=${r.number - 1}&b=${r.number}`} className="small">Rev.{r.number - 1} ile karşılaştır</Link>}
+          <Link to={`/projeler/${projectId}/rev/${r.number}`} className="strong-link">{current ? 'Devam et' : "Rev'i aç"}</Link>
+        </span>
       </div>
       <div className="rev-body">
         <span className="stack" style={{ gap: 2 }}><span className="lbl">Gelen · müşteriden</span><span>{r.receivedOn ? shortDate(r.receivedOn) : '—'}</span></span>

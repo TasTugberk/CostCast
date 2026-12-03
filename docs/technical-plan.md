@@ -112,7 +112,15 @@ Features: list my Azure DevOps projects (pick when creating a project, or link l
 8. Teklif belgesi: settings, payment plan, generate .docx, "current / stale" status.
 9. Ekip view.
 
-**Phase 2**: automatic Word contract comparison, Rev karşılaştırması, Pazarlık (scenarios), sensitivity on Varsayımlar.
+**Phase 2**: automatic Word contract comparison, Rev karşılaştırması (done), Pazarlık (scenarios), sensitivity on Varsayımlar.
+
+Rev karşılaştırması explains the offer difference step by step, so the items always add up to it (`RevComparer`):
+1. Each changed personnel or other-cost line, priced with the earlier Rev's assumptions. Lines are matched through the copy chain, even across several Revs.
+2. The schedule: start, duration and price date.
+3. The rates: title costs, salary raise and price increase.
+4. Kurum payı and tolerans.
+
+Steps 1–3 include the earlier Rev's kurum payı and tolerans. Rounding (a few TL) goes to the largest item.
 **Phase 3**: real Azure DevOps Server client, CI/CD pipeline on Azure DevOps Server, Excel import.
 
 ## 9. Air-gapped build and deploy

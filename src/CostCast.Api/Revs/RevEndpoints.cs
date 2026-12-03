@@ -22,6 +22,9 @@ public static class RevEndpoints
 
         p.MapPost("/revs", (int pid, NewRevRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => Results.Ok(new { number = await s.OpenNextAsync(Actor(me), pid, req, ct) })));
+        // Rev karşılaştırması: ?a=2&b=3 (defaults: the latest Rev and the one before it).
+        p.MapGet("/compare", (int pid, int? a, int? b, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => Results.Ok(await s.CompareAsync(Actor(me), pid, a, b, ct))));
         p.MapPut("/issues/{iid:int}", (int pid, int iid, IssueDoneRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => { await s.SetIssueDoneAsync(Actor(me), pid, iid, req.Done, ct); return Results.NoContent(); }));
 
