@@ -160,13 +160,13 @@ export function TitleCostsPage() {
         </section>
 
         <aside className="side">
+          <Units units={cat.units} canEdit={canEdit} onAdded={async (m) => { await load(); setMsg(m); }} onError={setError} />
           <Rates rates={cat.rates} canEdit={canEdit} onSaved={async (m) => { await load(); setMsg(m); }} onError={setError} />
           <section className="card pad stack">
             <h2 className="h side-title">Bu değişiklik neyi etkiler?</h2>
             <p className="muted">Yeni bir tablo kaydedildiğinde taslak Rev'lerde uyarı çıkar; teklif ekibi yeni tutarları kullanıp kullanmamaya karar verir. Taslak Rev'lere etkisi, Rev ekranları eklendiğinde burada listelenecek.</p>
             <p className="muted small">Gönderilmiş Rev'ler ve kabul edilen projeler etkilenmez; o tutarlar dondurulmuştur.</p>
           </section>
-          <Units units={cat.units} canEdit={canEdit} onAdded={async (m) => { await load(); setMsg(m); }} onError={setError} />
           <section className="card pad stack">
             <h2 className="h side-title">Aylık maliyete neler dahil?</h2>
             <ul className="checks"><li>Brüt maaş</li><li>İşveren SGK ve işsizlik sigortası payı</li><li>Yemek, ulaşım gibi yan ödemeler</li></ul>
