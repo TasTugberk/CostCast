@@ -17,7 +17,7 @@ Bu belge CostCast'i kurumun Windows sunucusundaki IIS'e kurmayı, güncellemeyi 
 | **Windows Server ve IIS** | Yönetici PowerShell'de: `Install-WindowsFeature Web-Server, Web-Windows-Auth, Web-AppInit`. Web-Windows-Auth "Windows ile giriş" içindir. Web-AppInit, sitenin IIS ile birlikte başlamasını sağlar; toplantı notlarını Azure DevOps'a yayımlayan arka plan işi bunu gerektirir. |
 | **ASP.NET Core 10 Hosting Bundle** | İnternet erişimi olan bir bilgisayarda Microsoft'un .NET 10 indirme sayfasından *Hosting Bundle* çevrimdışı kurulum dosyasını (`dotnet-hosting-10.x.x-win.exe`) indirin. Sunucuya kopyalayıp kurun, ardından `iisreset` çalıştırın. **Bu dosya IIS'ten sonra kurulmalıdır.** |
 | **PostgreSQL** (16 veya üzeri) | Aynı sunucuda ya da ayrı bir veritabanı sunucusunda. `costcast` adında bir veritabanı ve onun sahibi olan bir kullanıcı oluşturun. |
-| **Güvenlik duvarı** | Sunucuya 80 (HTTP) ve 443 (HTTPS) portlarından erişilebilmeli. IIS kurulumu bu kuralları genellikle kendisi ekler. CostCast sunucusu da şunlara ulaşabilmeli:<br>• PostgreSQL'e (5432)<br>• etki alanı denetleyicisine (LDAP, 636)<br>• kullanılacaksa Azure DevOps Server'a (443) |
+| **Güvenlik duvarı** | Sunucuya 80 (HTTP) ve 443 (HTTPS) portlarından erişilebilmeli. IIS kurulumu bu kuralları genellikle kendisi ekler. CostCast sunucusu da şunlara ulaşabilmeli:<br>• PostgreSQL'e (5432)<br>• etki alanı denetleyicisine (LDAP, 389; LDAPS seçilirse 636)<br>• kullanılacaksa Azure DevOps Server'a (443) |
 | **DNS kaydı** (önerilir) | `costcast.kurum.local` gibi bir adın sunucunun IP'sini göstermesi. HTTPS kullanacaksanız gereklidir: sertifika bu ada verilir. |
 
 Kontrol için IIS Yöneticisi'nde **Modüller** listesinde `AspNetCoreModuleV2` ve `WindowsAuthenticationModule` görünmeli.
@@ -66,7 +66,7 @@ Dosyada veritabanı parolası olduğu için betik onu yalnızca **Yöneticiler**
 | `ConnectionStrings:CostCast` | PostgreSQL bağlantısı, ör. `Host=db01.kurum.local;Port=5432;Database=costcast;Username=costcast;Password=…` |
 | `Directory:Domain` | Kısa etki alanı adı, ör. `KURUM` |
 | `Directory:DnsDomain` | Uzun etki alanı adı, ör. `kurum.local` |
-| `Directory:Server` / `Port` / `UseSsl` | LDAP sunucusu, ör. `dc01.kurum.local`, `636`, `true` |
+| `Directory:Server` / `Port` / `UseSsl` | LDAP sunucusu, ör. `kurum.local` (herhangi bir etki alanı denetleyicisi) ya da `dc01.kurum.local`; `389`, `false`. Bu varsayılan bağlantı Kerberos ile imzalanır ve şifrelenir: parola ağda gitmez, sertifika gerekmez. LDAPS için `636`, `true` (etki alanı denetleyicisinde sertifika gerekir). Şifresiz LDAP hiç kullanılmaz. |
 | `Directory:BaseDn` | ör. `DC=kurum,DC=local` |
 | `Directory:BootstrapAdmins` | İlk yönetici hesap(lar)ı, ör. `["KURUM\\ali.veli"]`. Bu kişi CostCast'e ilk girişinde otomatik yönetici olur, sonra diğer kullanıcıları ve rollerini **Kullanıcılar** sayfasından ekler. Varsayılan bir yönetici hesabı ya da parolası **yoktur**. |
 | `AzureDevOps` | Hazır olana kadar `"Enabled": false` bırakın ([Bölüm 7](#7-azure-devops-bağlantısı)). |
@@ -80,11 +80,11 @@ Dosyada veritabanı parolası olduğu için betik onu yalnızca **Yöneticiler**
 
 Betik:
 - etki alanını ve etki alanı denetleyicisini bulur;
-- 636 (LDAPS) ve 389 portlarını dener;
-- CostCast'in yaptığı gibi şifreli bağlanıp sizin adınızı ve e-postanızı dizinden okur;
+- 389 ve 636 portlarına bakar;
+- CostCast'in yaptığı gibi 389 üzerinden Kerberos şifrelemesiyle bağlanır ve sizin adınızı ve e-postanızı dizinden okur;
 - sonunda ayar dosyasına yapıştırılacak hazır `Directory` bloğunu yazar (`BootstrapAdmins` olarak sizin hesabınızla).
 
-LDAPS çalışmazsa sebebini söyler. Düz LDAP (389) yalnızca test içindir; bu durumda CostCast giriş ekranında yazılan parolalar şifresiz gider.
+LDAPS'i de denemek için `.\check-directory.ps1 -TestLdaps`. Sertifika deposunda akıllı kartlı bir sertifika (ör. e-imza) olan bilgisayarlarda LDAPS her bağlantıda Windows'un **akıllı kart** penceresini açar. Bu yüzden varsayılan 389 + Kerberos şifrelemesidir.
 
 **Bu dosya sunucudaki tek ayar yeridir.** Güncellemeler onu hiçbir zaman ezmez.
 
@@ -295,7 +295,7 @@ Anahtarlar `C:\CostCast\keys` klasöründeki anahtarlarla şifrelenir. Bu klasö
 | **HTTP 500.19** | Hosting Bundle eksik ya da IIS'ten önce kurulmuş. Bundle'ı yeniden kurup `iisreset` çalıştırın. |
 | **HTTP 500.30 / 502.5** | Uygulama başlayamadı. Bakılacak yerler:<br>• `C:\CostCast\logs` içindeki son dosya<br>• Olay Görüntüleyicisi → Windows Günlükleri → Uygulama (kaynak: *IIS AspNetCore Module V2*)<br>Çoğunlukla ayar dosyasında yazım hatası ya da veritabanına erişim sorunudur. |
 | **Betik "database does not answer" diyor** | Kontrol edilecekler:<br>• bağlantı ayarı<br>• PostgreSQL'e erişim (güvenlik duvarı)<br>• veritabanı sunucusundaki `pg_hba.conf` |
-| **Giriş: "Kurum dizinine ulaşılamıyor"** | LDAP sunucusu ya da port (636) yanlış, ya da güvenlik duvarı engelliyor. SSL kullanılıyorsa: LDAP sunucusunun sertifikasının kök sertifikası IIS sunucusunda güvenilir olmalı. |
+| **Giriş: "Kurum dizinine ulaşılamıyor"** | LDAP sunucusu ya da portu (389) yanlış, ya da güvenlik duvarı engelliyor. Sunucuda `check-directory.ps1` ile kontrol edin. LDAPS (`UseSsl: true`) kullanılıyorsa: etki alanı denetleyicisinin sertifikası IIS sunucusunda güvenilir olmalı. |
 | **Windows ile girişte parola soruluyor** | Site "Yerel intranet" bölgesinde değil ([4.5](#45-windows-ile-girişin-sorunsuz-çalışması)). |
 | **"Hesabınız CostCast'te tanımlı değil"** | Kişi dizinde var ama CostCast'e eklenmemiş. Bir yönetici **Kullanıcılar** sayfasından ekler. |
 | `NET::ERR_CERT_COMMON_NAME_INVALID` | Sertifikanın adı tarayıcıya yazılan adla aynı değil ([4.1](#41-sertifikayı-alın)). |

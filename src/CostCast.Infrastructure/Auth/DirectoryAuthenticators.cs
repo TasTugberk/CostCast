@@ -106,10 +106,21 @@ public sealed class LdapDirectoryAuthenticator(IOptions<DirectoryOptions> option
         };
         if (credential is not null) conn.Credential = credential;
         conn.SessionOptions.ProtocolVersion = 3;
-        conn.SessionOptions.SecureSocketLayer = o.UseSsl;
-        // Domain controllers may ask for a client certificate during the TLS handshake. Without this callback
-        // Windows answers by opening a "select a smart card" window on the machine running CostCast.
-        conn.SessionOptions.QueryClientCertificate = NoClientCertificate;
+        if (o.UseSsl)
+        {
+            // LDAPS. Domain controllers ask for a client certificate during the TLS handshake; on a machine whose
+            // certificate store holds a smart card certificate (e.g. e-imza) Windows still opens a "select a smart
+            // card" window, even with this callback. Hence the default is the sealed connection below.
+            conn.SessionOptions.SecureSocketLayer = true;
+            conn.SessionOptions.QueryClientCertificate = NoClientCertificate;
+        }
+        else
+        {
+            // Port 389 signed and encrypted with the Kerberos (or NTLM) session key: the password never travels,
+            // the traffic is encrypted, and no certificate is involved. Plain, unencrypted LDAP is never used.
+            conn.SessionOptions.Signing = true;
+            conn.SessionOptions.Sealing = true;
+        }
         try { conn.Bind(); }
         catch { conn.Dispose(); throw; }
         return conn;
