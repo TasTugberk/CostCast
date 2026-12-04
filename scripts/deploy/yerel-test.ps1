@@ -141,6 +141,6 @@ if (-not $ok) {
     if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
     exit 1
 }
-Write-Host "[OK] CostCast calisiyor, veritabani bagli. Tarayici aciliyor..." -ForegroundColor Green
+Write-Host "[OK] CostCast calisiyor, veritabani bagli: http://localhost:$Port" -ForegroundColor Green
 if (-not $NoBrowser) { Start-Process "http://localhost:$Port" }
 try { Wait-Process -Id $proc.Id } finally { if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force } }

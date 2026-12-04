@@ -71,7 +71,7 @@ Yönetici (administrator) yetkisi **gerekmez**.
    [OK]   Signed in to the directory on port 636 and found: Ad Soyad, ad.soyad@kurum.gov.tr
    [OK] Ayarlar yazildi: C:\CostCastTest\yerel-ayarlar.json
    ==> CostCast baslatiliyor: http://localhost:5080
-   [OK] CostCast calisiyor, veritabani bagli. Tarayici aciliyor...
+   [OK] CostCast calisiyor, veritabani bagli: http://localhost:5080
    ```
 
    > **"Akıllı kart seçin" penceresi** açılırsa **İptal**'e basın. Etki alanı denetleyicisi bağlantı sırasında sertifika soruyor; gerekli değil. CostCast bu soruyu kendisi kapatır, pencere genelde hiç çıkmaz.
@@ -86,7 +86,7 @@ Tarayıcı `http://localhost:5080` adresini açar. Açmazsa adresi kendiniz yaz�
 
 | # | Test | Nasıl | Beklenen |
 |---|---|---|---|
-| 1 | **Windows oturumuyla giriş** | Giriş ekranında **"Windows oturumuyla devam et"** | Parola sorulmadan girersiniz. Sağ üstte adınız ve **Yönetici** yazar. |
+| 1 | **Windows oturumuyla giriş** | Giriş ekranında **"Windows oturumuyla devam et"** | Parola sorulmadan girersiniz. Sağ üstte AD'deki adınız (kullanıcı adınız değil) ve **Yönetici** yazar. |
 | 2 | **Çıkış** | Sağ üstte **Çıkış** | Giriş ekranına döner. |
 | 3 | **Kullanıcı adı + parola (LDAPS)** | Giriş ekranında kullanıcı adınızı ve Windows parolanızı yazın. Üç biçim de kabul edilir: `ad.soyad`, `KURUM\ad.soyad`, `ad.soyad@kurum.local`. | Girersiniz. Bu giriş parolayı etki alanı denetleyicisine **LDAPS (şifreli)** ile doğrular. |
 | 4 | **Yanlış parola** | Bir kez yanlış parola yazın. | "Kullanıcı adı ya da parola hatalı." mesajı çıkar. **5 kez üst üste** yanlış girilirse 15 dakika beklenir; bu bir güvenlik önlemidir. Etki alanı hesabınızın kilitlenmemesi için yanlış parola denemesini 1–2 kez ile sınırlı tutun. |
