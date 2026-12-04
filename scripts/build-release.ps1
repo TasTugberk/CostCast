@@ -11,6 +11,7 @@
       app/                       published site (API + React app in wwwroot)
       migrate/efbundle.exe       applies database migrations (no SDK needed)
       deploy-iis.ps1             installs or updates the IIS site
+      check-directory.ps1        finds the Active Directory settings and checks the connection
       appsettings.Production.template.json
       version.txt
 
@@ -75,6 +76,7 @@ Invoke-Step 'Migration tool (efbundle.exe)' {
 # The server keeps its own settings; never ship development settings.
 Get-ChildItem (Join-Path $stage 'app') -Filter 'appsettings.Development*.json' | Remove-Item -Force
 Copy-Item (Join-Path $PSScriptRoot 'deploy/deploy-iis.ps1') $stage
+Copy-Item (Join-Path $PSScriptRoot 'deploy/check-directory.ps1') $stage
 Copy-Item (Join-Path $PSScriptRoot 'deploy/appsettings.Production.template.json') $stage
 Set-Content -Path (Join-Path $stage 'version.txt') -Value $version -Encoding utf8
 

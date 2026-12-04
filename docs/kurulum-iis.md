@@ -72,6 +72,20 @@ Dosyada veritabanı parolası olduğu için betik onu yalnızca **Yöneticiler**
 | `AzureDevOps` | Hazır olana kadar `"Enabled": false` bırakın ([Bölüm 7](#7-azure-devops-bağlantısı)). |
 | `DataProtection` ve `Logs` | Betik doldurur; değiştirmeyin. |
 
+**`Directory` değerlerini bulmak için:** paketteki `check-directory.ps1` betiğini sunucuda, bir etki alanı hesabıyla açılmış PowerShell'de çalıştırın (yönetici gerekmez, parola sormaz, hiçbir şeyi değiştirmez):
+
+```powershell
+.\check-directory.ps1
+```
+
+Betik:
+- etki alanını ve etki alanı denetleyicisini bulur;
+- 636 (LDAPS) ve 389 portlarını dener;
+- CostCast'in yaptığı gibi şifreli bağlanıp sizin adınızı ve e-postanızı dizinden okur;
+- sonunda ayar dosyasına yapıştırılacak hazır `Directory` bloğunu yazar (`BootstrapAdmins` olarak sizin hesabınızla).
+
+LDAPS çalışmazsa sebebini söyler. Düz LDAP (389) yalnızca test içindir; bu durumda CostCast giriş ekranında yazılan parolalar şifresiz gider.
+
 **Bu dosya sunucudaki tek ayar yeridir.** Güncellemeler onu hiçbir zaman ezmez.
 
 Parolanın dosyada hiç durmaması isteniyorsa BT ile konuşun: PostgreSQL'e uygulama havuzunun Windows hesabıyla (Kerberos/GSSAPI) parolasız bağlanılabilir. Bu, veritabanı sunucusunda ayar gerektirir.

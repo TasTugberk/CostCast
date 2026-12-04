@@ -57,6 +57,9 @@ public sealed class LdapDirectoryAuthenticator(IOptions<DirectoryOptions> option
                 };
                 conn.SessionOptions.ProtocolVersion = 3;
                 conn.SessionOptions.SecureSocketLayer = o.UseSsl;
+                // Domain controllers may ask for a client certificate during the TLS handshake. Without this callback
+                // Windows answers by opening a "select a smart card" window on the machine running CostCast.
+                conn.SessionOptions.QueryClientCertificate = NoClientCertificate;
                 conn.Bind();
 
                 var search = new SearchRequest(o.BaseDn, $"(&(objectClass=user)(sAMAccountName={Escape(sam)}))",
@@ -78,6 +81,9 @@ public sealed class LdapDirectoryAuthenticator(IOptions<DirectoryOptions> option
             }
         }, ct);
     }
+
+    /// <summary>CostCast signs in as the user with Negotiate; it never offers a client certificate.</summary>
+    internal static System.Security.Cryptography.X509Certificates.X509Certificate? NoClientCertificate(LdapConnection _, byte[][] __) => null;
 
     /// <summary>RFC 4515 escaping for search filters.</summary>
     private static string Escape(string s) => s
