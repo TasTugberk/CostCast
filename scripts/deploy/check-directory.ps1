@@ -4,27 +4,32 @@
 
 .DESCRIPTION
   Run it on the machine that will run CostCast, signed in with a domain account (no administrator rights needed).
-  It reads the domain of the current Windows session, finds a domain controller, checks the LDAPS (636) and
-  LDAP (389) ports, connects the same way CostCast does (LDAPS, signed in as the current user), looks up the
-  current user's display name and e-mail, and prints a "Directory" block for appsettings.Production.json.
-  Nothing is changed; no password is asked for.
+  It reads the domain of the current Windows session, finds a domain controller, checks the LDAP ports and
+  connects the same way CostCast does by default: port 389, signed and encrypted with Kerberos, as the current
+  user. It looks up the current user's display name and e-mail and prints a "Directory" block for
+  appsettings.Production.json. Nothing is changed; no password is asked for.
+
+  -TestLdaps also tries LDAPS (636). On a computer whose certificate store holds a smart card certificate
+  (e-imza), Windows then asks for the smart card: press Cancel; the check goes on.
 
 .EXAMPLE
   .\check-directory.ps1
   .\check-directory.ps1 -Server dc01.kurum.local
+  .\check-directory.ps1 -TestLdaps
 #>
 param(
     # Directory server to use; default: the DNS domain itself (any domain controller).
     [string]$Server,
     # Also write the found "Directory" settings as JSON to this file (used by yerel-test.ps1).
-    [string]$OutFile
+    [string]$OutFile,
+    # Also try LDAPS (636) and use it in the printed settings when it works.
+    [switch]$TestLdaps
 )
 
 # ASCII only: Windows PowerShell 5.1 reads scripts without a BOM in the ANSI code page.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.DirectoryServices.Protocols
-# Domain controllers may ask for a client certificate during the TLS handshake; without an answer Windows opens a
-# "select a smart card" window. CostCast never sends one, so this check doesn't either (same as the app).
+# LDAPS only: CostCast never sends a client certificate (Windows may still ask for a smart card, see -TestLdaps).
 Add-Type -ReferencedAssemblies System.DirectoryServices.Protocols -TypeDefinition @'
 public static class CostCastNoClientCert {
     public static void Apply(System.DirectoryServices.Protocols.LdapConnection c) {
@@ -61,8 +66,8 @@ function Test-Ldap([int]$port, [bool]$ssl) {
     $c = New-Object System.DirectoryServices.Protocols.LdapConnection (New-Object System.DirectoryServices.Protocols.LdapDirectoryIdentifier($Server, $port))
     $c.AuthType = [System.DirectoryServices.Protocols.AuthType]::Negotiate
     $c.SessionOptions.ProtocolVersion = 3
-    $c.SessionOptions.SecureSocketLayer = $ssl
-    if ($ssl) { [CostCastNoClientCert]::Apply($c) }
+    if ($ssl) { $c.SessionOptions.SecureSocketLayer = $true; [CostCastNoClientCert]::Apply($c) }
+    else { $c.SessionOptions.Signing = $true; $c.SessionOptions.Sealing = $true } # Kerberos-encrypted, as CostCast
     $c.Timeout = [TimeSpan]::FromSeconds(10)
     try {
         $c.Bind()
@@ -79,17 +84,21 @@ function Test-Ldap([int]$port, [bool]$ssl) {
     finally { $c.Dispose() }
 }
 
-$useSsl = $true; $port = 636
-if (-not ($ports[636] -and (Test-Ldap 636 $true))) {
-    Write-Host '[INFO] LDAPS (636) does not work. Usual causes: the domain controller has no certificate, or this machine'
-    Write-Host '       does not trust the CA that issued it. Ask IT to enable LDAPS. Trying plain LDAP (389) for a test only...'
-    if ($ports[389] -and (Test-Ldap 389 $false)) {
-        $useSsl = $false; $port = 389
-        Write-Host '[WARN] Plain LDAP works. Use it ONLY for testing: passwords typed on the CostCast login page would' -ForegroundColor Yellow
-        Write-Host '       travel to the domain controller unencrypted.' -ForegroundColor Yellow
-    } else { Write-Bad 'CostCast cannot reach the directory from this machine with these values.'; exit 1 }
+$useSsl = $false; $port = 389
+$sealed = $ports[389] -and (Test-Ldap 389 $false)
+if ($sealed) { Write-Ok 'Port 389 is signed and encrypted (Kerberos): the password never travels, no certificate needed.' }
+if ($TestLdaps) {
+    if ($ports[636]) {
+        Write-Host '[INFO] Trying LDAPS (636). If Windows asks for a smart card, press Cancel (Iptal).'
+        if (Test-Ldap 636 $true) { $useSsl = $true; $port = 636 }
+        else { Write-Host '[INFO] LDAPS does not work: the domain controller has no certificate, this machine does not trust it, or the smart card prompt was cancelled.' }
+    } else { Write-Host '[INFO] Port 636 is closed: LDAPS is not available.' }
 }
-
+if (-not $sealed -and -not $useSsl) {
+    Write-Bad 'CostCast cannot reach the directory from this machine with these values.'
+    if (-not $TestLdaps -and $ports[636]) { Write-Host '       Port 636 is open: try .\check-directory.ps1 -TestLdaps' }
+    exit 1
+}
 if ($OutFile) {
     $json = [ordered]@{ Mode = 'Ldap'; Domain = $domain; DnsDomain = $dns; Server = $Server; Port = $port; UseSsl = $useSsl
         BaseDn = $baseDn; BootstrapAdmins = @("$domain\$env:USERNAME") } | ConvertTo-Json

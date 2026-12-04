@@ -2,7 +2,7 @@
 
 Bu yönerge CostCast'i kapalı ağdaki kendi bilgisayarınızda çalıştırmak içindir. Amaç üç şeyi denemek:
 
-- **Active Directory (AD) ile giriş:** kullanıcı adı ve parolayla, şifreli LDAPS bağlantısı üzerinden;
+- **Active Directory (AD) ile giriş:** kullanıcı adı ve parolayla, şifreli bağlantı üzerinden (389 + Kerberos; isterseniz LDAPS da denenebilir);
 - **Windows oturumuyla giriş:** parola yazmadan;
 - **uygulamanın tüm ekranları.**
 
@@ -17,7 +17,7 @@ IIS gerekmez. Uygulama kendi içindeki web sunucusuyla, yalnızca sizin bilgisay
 | **Etki alanına bağlı Windows bilgisayar** | Bilgisayara **etki alanı hesabınızla** girmiş olmalısınız (yerel hesapla değil). |
 | **.NET 10** | SDK ya da *ASP.NET Core 10 Runtime* yeterli. Betik kontrol eder. |
 | **PostgreSQL 17** | Bu bilgisayarda kurulu ve çalışıyor olmalı. Kurulumda belirlediğiniz **`postgres` kullanıcısının parolasını** bilmeniz gerekir. |
-| **Etki alanı denetleyicisine erişim** | 636 (LDAPS) portu. Betik kontrol eder. |
+| **Etki alanı denetleyicisine erişim** | 389 portu (LDAPS denenecekse 636). Betik kontrol eder. |
 | **Paket** | `CostCast-<sürüm>.zip` (internetli bilgisayarda hazırlanır). |
 
 Yönetici (administrator) yetkisi **gerekmez**.
@@ -58,7 +58,7 @@ Yönetici (administrator) yetkisi **gerekmez**.
    |---|---|---|
    | .NET kontrolü | ASP.NET Core 10'un kurulu olduğuna bakar. | — |
    | PostgreSQL | `costcast` adında bir veritabanı kullanıcısı ve veritabanı oluşturur. Veritabanı parolasını kendisi üretir. | **`postgres` parolasını bir kez yazın.** |
-   | Active Directory | Etki alanını, etki alanı denetleyicisini ve gerekli ayarları bulur. LDAPS ile sizin oturumunuzla bağlanır ve adınızı ve e-postanızı dizinden okur. Hiçbir şey değiştirmez, parola sormaz. | — |
+   | Active Directory | Etki alanını, etki alanı denetleyicisini ve gerekli ayarları bulur. Sizin oturumunuzla, Kerberos ile şifreli bağlanır ve adınızı ve e-postanızı dizinden okur. Hiçbir şey değiştirmez, parola sormaz. | — |
    | Ayarlar | Bulunan her şeyi `yerel-ayarlar.json` dosyasına yazar. **Sizin hesabınız CostCast'in ilk yöneticisi olur.** | — |
    | Başlatma | CostCast'i başlatır, veritabanı tablolarını oluşturur, hazır olunca tarayıcıyı açar. | — |
 
@@ -67,20 +67,21 @@ Yönetici (administrator) yetkisi **gerekmez**.
    ```
    [OK]   Domain: KURUM (kurum.local), user: ad.soyad
    [OK]   Base DN: DC=kurum,DC=local
-   [OK]   kurum.local port 636 reachable
-   [OK]   Signed in to the directory on port 636 and found: Ad Soyad, ad.soyad@kurum.gov.tr
+   [OK]   kurum.local port 389 reachable
+   [OK]   Signed in to the directory on port 389 and found: Ad Soyad, ad.soyad@kurum.gov.tr
+   [OK]   Port 389 is signed and encrypted (Kerberos): the password never travels, no certificate needed.
    [OK] Ayarlar yazildi: C:\CostCastTest\yerel-ayarlar.json
    ==> CostCast baslatiliyor: http://localhost:5080
    [OK] CostCast calisiyor, veritabani bagli: http://localhost:5080
    ```
 
-   > **"Akıllı kart seçin" penceresi** açılırsa **İptal**'e basın. Etki alanı denetleyicisi bağlantı sırasında sertifika soruyor; gerekli değil. CostCast bu soruyu kendisi kapatır, pencere genelde hiç çıkmaz.
+   > **Akıllı kart penceresi** bu varsayılan kurulumda çıkmaz. Yalnızca LDAPS seçilirse çıkar; ayrıntısı aşağıda, "LDAPS'i denemek" bölümünde.
 
 4. **PowerShell penceresini kapatmayın.** CostCast o pencere açık kaldığı sürece çalışır. Durdurmak için o pencerede **Ctrl+C**.
 
 ---
 
-## 4. Giriş testleri (AD ve LDAPS)
+## 4. Giriş testleri (AD)
 
 Tarayıcı `http://localhost:5080` adresini açar. Açmazsa adresi kendiniz yazın; Edge ya da Chrome kullanın.
 
@@ -88,13 +89,24 @@ Tarayıcı `http://localhost:5080` adresini açar. Açmazsa adresi kendiniz yaz�
 |---|---|---|---|
 | 1 | **Windows oturumuyla giriş** | Giriş ekranında **"Windows oturumuyla devam et"** | Parola sorulmadan girersiniz. Sağ üstte AD'deki adınız (kullanıcı adınız değil) ve **Yönetici** yazar. |
 | 2 | **Çıkış** | Sağ üstte **Çıkış** | Giriş ekranına döner. |
-| 3 | **Kullanıcı adı + parola (LDAPS)** | Giriş ekranında kullanıcı adınızı ve Windows parolanızı yazın. Üç biçim de kabul edilir: `ad.soyad`, `KURUM\ad.soyad`, `ad.soyad@kurum.local`. | Girersiniz. Bu giriş parolayı etki alanı denetleyicisine **LDAPS (şifreli)** ile doğrular. |
+| 3 | **Kullanıcı adı + parola** | Giriş ekranında kullanıcı adınızı ve Windows parolanızı yazın. Üç biçim de kabul edilir: `ad.soyad`, `KURUM\ad.soyad`, `ad.soyad@kurum.local`. | Girersiniz. Parola etki alanı denetleyicisinde Kerberos ile doğrulanır; ağda parola gitmez. |
 | 4 | **Yanlış parola** | Bir kez yanlış parola yazın. | "Kullanıcı adı ya da parola hatalı." mesajı çıkar. **5 kez üst üste** yanlış girilirse 15 dakika beklenir; bu bir güvenlik önlemidir. Etki alanı hesabınızın kilitlenmemesi için yanlış parola denemesini 1–2 kez ile sınırlı tutun. |
 | 5 | **Tanımlı olmayan kullanıcı** | CostCast'e eklenmemiş bir iş arkadaşınız kendi hesabıyla girmeyi denesin (sizin bilgisayarınızda, `http://localhost:5080`). | "Hesabınız CostCast'te tanımlı değil" mesajı. |
 | 6 | **Kullanıcı ekleme** | **Kullanıcılar** sayfası › iş arkadaşınızın hesabı (ör. `KURUM\ali.veli`) › rol: *Proje yöneticisi* › **Ekle**. Sonra 5. testi tekrarlayın. | Girebilir. Adı ve e-postası AD'den gelir. Yalnızca kendi projelerini görür. |
 | 7 | **Kullanıcıyı kapatma** | **Kullanıcılar**'da o kullanıcının **Aktif** işaretini kaldırın. | Bir sonraki tıklamasında oturumu kapanır. |
 
-Giriş ekranında **"Bu bağlantı şifrelenmiyor (HTTPS değil)"** uyarısı görmeniz normaldir. Tarayıcı ile CostCast arası bu testte HTTP'dir; zaten aynı bilgisayardasınız. **CostCast ile etki alanı denetleyicisi arasındaki** bağlantı ise LDAPS ile şifrelidir.
+Giriş ekranında **"Bu bağlantı şifrelenmiyor (HTTPS değil)"** uyarısı görmeniz normaldir. Tarayıcı ile CostCast arası bu testte HTTP'dir; zaten aynı bilgisayardasınız. **CostCast ile etki alanı denetleyicisi arasındaki** bağlantı ise Kerberos ile şifrelidir.
+
+### LDAPS'i denemek (isteğe bağlı)
+
+Varsayılan bağlantı 389 portu üzerinden Kerberos ile imzalı ve şifrelidir: parola ağda hiç gitmez, sertifika gerekmez. LDAPS'te (636) ise parola TLS tüneli içinde gider ve etki alanı denetleyicisinde sertifika gerekir.
+
+**Akıllı kart uyarısı:** Windows sertifika deponuzda anahtarı akıllı kartta duran bir sertifika varsa (ör. e-imza), Windows **her LDAPS bağlantısında akıllı kart penceresi** açar. CostCast bunu engelleyemiyor; denendi, olmadı. Bu durumda LDAPS'i bu bilgisayarda kullanamazsınız.
+
+Yine de denemek için:
+1. `.\check-directory.ps1 -TestLdaps`: pencere açılırsa **İptal**'e basın. LDAPS çalışıyorsa çıktıda `port 636` görünür.
+2. `yerel-ayarlar.json` içinde `"Port": 636` ve `"UseSsl": true` yapın, CostCast'i yeniden başlatın.
+3. Geri almak için: `"Port": 389`, `"UseSsl": false`.
 
 ---
 
@@ -168,7 +180,8 @@ Dosyalar:
 | **"psql.exe bulunamadi"** | PostgreSQL farklı bir klasöre kurulmuş. Yolunu verin: `.\yerel-test.ps1 -PgBin "D:\PostgreSQL\17\bin"` |
 | **"Veritabani olusturulamadi"** | `postgres` parolası yanlış, ya da PostgreSQL hizmeti çalışmıyor (Hizmetler › `postgresql-x64-17` › Başlat). PostgreSQL başka bir portta çalışıyorsa: `-PgPort 5433`. |
 | **"This Windows session is not a domain account"** | Bilgisayara yerel hesapla girilmiş. Etki alanı hesabıyla girin. |
-| **636 portu açık ama LDAPS başarısız** | Etki alanı denetleyicisinde LDAPS sertifikası yok, ya da bu bilgisayar sertifikayı veren kuruma güvenmiyor. BT'den LDAPS'in açılmasını isteyin. Betik bu durumda düz LDAP'ı (389) önerebilir: **yalnızca test içindir**, giriş ekranında yazılan parolalar şifresiz gider. |
+| **"CostCast cannot reach the directory"** | 389 portu kapalı ya da etki alanı denetleyicisi Kerberos şifrelemesini kabul etmiyor. 636 açıksa `.\check-directory.ps1 -TestLdaps` ile LDAPS'i deneyin; BT'ye de danışın. |
+| **Akıllı kart penceresi açılıyor** | `yerel-ayarlar.json` içinde `UseSsl: true` (LDAPS) seçili. Sertifika deposunda e-imza gibi kartlı bir sertifika varsa Windows her LDAPS bağlantısında kartı ister; CostCast bunu kapatamıyor. `Port: 389`, `UseSsl: false` yapıp yeniden başlatın. |
 | **"... was not found under DC=..."** | Hesabınız farklı bir ağaçta. `yerel-ayarlar.json` içinde `Directory.BaseDn` değerini BT'nin verdiği değerle değiştirin. |
 | **"Windows oturumuyla devam et" parola soruyor ya da çalışmıyor** | Adres olarak `http://localhost:5080` kullanın (IP ya da bilgisayar adı değil). Yine olmuyorsa kullanıcı adı ve parolayla girin, sonra durumu bildirin. |
 | **"Hesabınız CostCast'te tanımlı değil" (sizin hesabınız için)** | İlk yönetici olarak sizin hesabınız yazıldı (`yerel-ayarlar.json` › `Directory.BootstrapAdmins`). Başka bir hesapla oturum açtıysanız o hesabı buraya ekleyip yeniden başlatın. |

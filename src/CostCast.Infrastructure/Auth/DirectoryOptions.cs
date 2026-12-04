@@ -20,10 +20,15 @@ public sealed class DirectoryOptions
     /// <summary>Directory (LDAP) server host name. Placeholder until IT confirms.</summary>
     public string Server { get; set; } = "ldap.kurum.local";
 
-    public int Port { get; set; } = 636;
+    /// <summary>389 with <see cref="UseSsl"/> false (default), 636 with true.</summary>
+    public int Port { get; set; } = 389;
 
-    /// <summary>LDAPS (TLS). Keep true in production: passwords travel to the directory.</summary>
-    public bool UseSsl { get; set; } = true;
+    /// <summary>
+    /// false (default): port 389, signed and encrypted with Kerberos; the password never travels and no certificate is
+    /// needed. true: LDAPS (TLS on 636); needs a certificate on the domain controller, and on a machine with a smart
+    /// card certificate (e-imza) Windows asks for the card on every connection. Unencrypted LDAP is never used.
+    /// </summary>
+    public bool UseSsl { get; set; }
 
     /// <summary>Where user accounts are searched, e.g. DC=kurum,DC=local. Placeholder until IT confirms.</summary>
     public string BaseDn { get; set; } = "DC=kurum,DC=local";
