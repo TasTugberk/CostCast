@@ -145,6 +145,23 @@ public class ReviewFixTests
     }
 
     [Fact]
+    public async Task The_projects_units_come_with_the_rev_and_a_unit_added_in_the_cost_joins_the_project()
+    {
+        var r = await _revs.GetAsync(_kaya, _pid, 0);
+        Assert.Equal([1], r.ProjectUnitIds); // chosen when the project was opened
+
+        // Staff of another unit on Maliyet hesabı: that unit becomes one of the project's units.
+        await _revs.SaveCostAsync(_kaya, _pid, 0, new SaveCostRequest(r.Version, [Line(2) with { UnitId = 2 }], []));
+        Assert.Equal([1, 2], (await _revs.GetAsync(_kaya, _pid, 0)).ProjectUnitIds.Order());
+        Assert.Equal(2, (await _projects.GetAsync(_kaya, _pid)).Units.Count);
+
+        // Saving again adds nothing twice.
+        r = await _revs.GetAsync(_kaya, _pid, 0);
+        await _revs.SaveCostAsync(_kaya, _pid, 0, new SaveCostRequest(r.Version, [.. r.Personnel], []));
+        Assert.Equal(2, _db.Set<ProjectUnit>().Count(u => u.ProjectId == _pid));
+    }
+
+    [Fact]
     public async Task Too_long_input_gets_a_message_instead_of_an_error_page()
     {
         await _revs.UploadAsync(_kaya, _pid, 0, DocumentKind.BackingFile, new string('a', 300) + ".pdf", new string('x', 200), [1, 2, 3]);

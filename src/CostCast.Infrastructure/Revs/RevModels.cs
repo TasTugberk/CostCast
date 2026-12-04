@@ -41,7 +41,9 @@ public sealed record RevDetail(
     AssumptionsDto Assumptions, TitleCostUpdateDto? TitleCostUpdate, CostDto Cost,
     List<PersonnelLineDto> Personnel, List<OtherCostLineDto> Others, PreviousRevDto? Previous,
     List<ContractChangeDto> ContractChanges, List<NoteDto> Notes, List<IssueDto> Issues, List<DocumentDto> Documents,
-    List<PaymentItemDto> PaymentPlan, OfferLetterSettings OfferLetter, List<ChecklistStep> Checklist, List<int> RevNumbers);
+    List<PaymentItemDto> PaymentPlan, OfferLetterSettings OfferLetter, List<ChecklistStep> Checklist, List<int> RevNumbers,
+    // Units chosen for the project: the Maliyet hesabı page shows a section for each, even before it has staff.
+    List<int> ProjectUnitIds);
 
 public sealed record SaveCostRequest(uint Version, List<PersonnelLineDto> Personnel, List<OtherCostLineDto> Others);
 public sealed record SaveAssumptionsRequest(uint Version, DateOnly? ProjectStart, int? DurationMonths, DateOnly? PriceDate,

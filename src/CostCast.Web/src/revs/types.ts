@@ -35,6 +35,8 @@ export interface RevDetail {
   previous: { number: number; offer: number; personnel: PersonnelLine[]; others: OtherLine[] } | null;
   contractChanges: ContractChange[]; notes: Note[]; issues: Issue[]; documents: Doc[];
   paymentPlan: { condition: string; percent: number }[]; offerLetter: OfferLetterSettings; checklist: Step[]; revNumbers: number[];
+  /** Units chosen for the project (Maliyet hesabı shows a section for each). */
+  projectUnitIds: number[];
 }
 
 export const fileSize = (b: number) => (b > 1024 * 1024 ? (b / 1024 / 1024).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');

@@ -42,6 +42,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         var users = await db.Users.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
         var issues = await db.Issues.AsNoTracking().Where(i => i.ProjectId == projectId).OrderBy(i => i.Done).ThenBy(i => i.Id).ToListAsync(ct);
         var revNumbers = project.Revs.ToDictionary(r => r.Id, r => r.Number);
+        var projectUnitIds = await db.Set<ProjectUnit>().AsNoTracking().Where(u => u.ProjectId == project.Id).Select(u => u.UnitId).ToListAsync(ct);
 
         var dto = new RevDetail(
             rev.Id, project.Id, project.Name, project.Client, project.Status == ProjectStatus.Open, project.AzureDevOpsProject,
@@ -62,7 +63,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             issues.Select(i => new IssueDto(i.Id, i.Text, i.ArticleNo, i.RevId is { } r ? revNumbers.GetValueOrDefault(r) : null, i.Done)).ToList(),
             rev.Documents.OrderByDescending(d => d.UploadedAt).Select(d => new DocumentDto(d.Id, d.Kind, d.FileName, d.Size, d.UploadedAt, users.GetValueOrDefault(d.UploadedById, "?"), d.Replaced, d.OfferAmount, d.ComparisonNote)).ToList(),
             rev.PaymentPlan.OrderBy(p => p.SortOrder).Select(p => new PaymentItemDto(p.Condition, p.Percent)).ToList(),
-            rev.OfferLetter, Checklist(rev, cost, update), project.Revs.Select(r => r.Number).OrderBy(n => n).ToList());
+            rev.OfferLetter, Checklist(rev, cost, update), project.Revs.Select(r => r.Number).OrderBy(n => n).ToList(), projectUnitIds);
         return dto;
     }
 
@@ -126,6 +127,10 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         var others = req.Others ?? [];
         var keepP = personnel.Where(l => l.Id is not null).Select(l => l.Id!.Value).ToHashSet();
         var keepO = others.Where(o => o.Id is not null).Select(o => o.Id!.Value).ToHashSet();
+        // A unit added on the Maliyet hesabı page becomes one of the project's units (shown on the project page and lists).
+        var projectUnits = await db.Set<ProjectUnit>().Where(u => u.ProjectId == project.Id).Select(u => u.UnitId).ToListAsync(ct);
+        foreach (var unitId in personnel.Select(l => l.UnitId).Distinct().Except(projectUnits))
+            db.Add(new ProjectUnit { ProjectId = project.Id, UnitId = unitId });
         foreach (var gone in rev.PersonnelLines.Where(l => !keepP.Contains(l.Id)).ToList()) { rev.PersonnelLines.Remove(gone); db.Remove(gone); }
         foreach (var gone in rev.OtherCostLines.Where(o => !keepO.Contains(o.Id)).ToList()) { rev.OtherCostLines.Remove(gone); db.Remove(gone); }
         for (var i = 0; i < personnel.Count; i++)
