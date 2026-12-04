@@ -119,7 +119,7 @@ public sealed class ProjectService(CostCastDbContext db, RevCalculator calc, Tim
                     Assumptions = new RevAssumptions
                     {
                         ProjectStart = start, DurationMonths = req.DurationMonths, PriceDate = new DateOnly(today.Year, today.Month, 1),
-                        SalaryRaisePercent = settings.SalaryRaisePercent, PriceIncreasePercent = settings.PriceIncreasePercent,
+                        SalaryRaisePercent = settings.SalaryRaisePercent, SalaryRaiseMonths = settings.SalaryRaiseMonths, PriceIncreasePercent = settings.PriceIncreasePercent,
                         KurumPayiPercent = settings.KurumPayiPercent, TolerancePercent = settings.TolerancePercent,
                         UsdRate = settings.UsdRate, UsdRateDate = settings.UsdRateDate, TitleCostTableId = latestTable.Id
                     },

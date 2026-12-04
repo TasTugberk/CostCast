@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { num, parseTr, tl, usd } from '../format';
+import { num, parseTr, raiseMonthsText, tl, usd } from '../format';
 import { revWith } from '../projects/types';
 import { useRev } from './RevLayout';
 import type { Cost, OtherLine, PersonnelLine } from './types';
@@ -64,7 +64,7 @@ export function EstimateTab() {
     <div className="cols">
       <div className="stack" style={{ flex: '999 1 680px', minWidth: 0, gap: 16 }}>
         <div className="banner blue">
-          <span className="grow">Her satır, kişinin <b>çalıştığı aylar</b> için hesaplanır: kişi sayısı × çalışma oranı × unvanın o aydaki maliyeti. Maaş güncellemeleri takvimdeki her Ocak ve Temmuz ayında eklenir. Unvan maliyetleri <Link to="/unvanlar">Unvanlar ve Maliyetler</Link> sayfasından gelir{prev ? <>; {revWith(prev.number, 'dat')} göre değişen satırlar <mark>sarı</mark> işaretlidir</> : ''}.</span>
+          <span className="grow">Her satır, kişinin <b>çalıştığı aylar</b> için hesaplanır: kişi sayısı × çalışma oranı × unvanın o aydaki maliyeti. Maaş güncellemeleri takvimde {raiseMonthsText(rev.assumptions.salaryRaiseMonths)} eklenir. Unvan maliyetleri <Link to="/unvanlar">Unvanlar ve Maliyetler</Link> sayfasından gelir{prev ? <>; {revWith(prev.number, 'dat')} göre değişen satırlar <mark>sarı</mark> işaretlidir</> : ''}.</span>
         </div>
 
         {unitsInUse.map((unitId, ui) => {
@@ -200,7 +200,7 @@ export function EstimateTab() {
             </span>
           )}
           {dirty && <span className="small" style={{ color: 'var(--gold-ink)' }}>Kaydedilmemiş değişiklikler var.</span>}
-          <span className="muted small">Bu Rev'in varsayımları: her Ocak/Temmuz maaş güncellemesinde %{rev.assumptions.salaryRaisePercent.toLocaleString('tr-TR')}, diğer giderlerde yıllık %{rev.assumptions.priceIncreasePercent.toLocaleString('tr-TR')} fiyat artışı.</span>
+          <span className="muted small">Bu Rev'in varsayımları: {raiseMonthsText(rev.assumptions.salaryRaiseMonths)} %{rev.assumptions.salaryRaisePercent.toLocaleString('tr-TR')} maaş güncellemesi, diğer giderlerde yıllık %{rev.assumptions.priceIncreasePercent.toLocaleString('tr-TR')} fiyat artışı.</span>
           <Link className="btn-sec link-btn" to="../varsayimlar" relative="path">Artış oranlarını değiştir</Link>
         </section>
         <section className="card pad stack">

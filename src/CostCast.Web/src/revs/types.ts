@@ -6,6 +6,8 @@ export interface Assumptions {
   projectStart: string; durationMonths: number; priceDate: string;
   salaryRaisePercent: number; priceIncreasePercent: number; kurumPayiPercent: number; tolerancePercent: number;
   usdRate: number; usdRateDate: string; titleCostTableId: number; titleCostTableDate: string;
+  /** Calendar months 1–12 of the salary raises (default Ocak and Temmuz). */
+  salaryRaiseMonths: number[];
 }
 export interface PersonnelLine { id: number | null; unitId: number; titleId: number; people: number; startMonth: number; months: number; workRatioPercent: number; copiedFromLineId: number | null }
 export interface OtherLine { id: number | null; name: string; hint: string | null; price: number; purchaseMonth: number; copiedFromLineId: number | null }

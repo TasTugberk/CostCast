@@ -36,6 +36,9 @@ namespace CostCast.Infrastructure.Data.Migrations
                     b.Property<decimal>("PriceIncreasePercent")
                         .HasColumnType("numeric");
 
+                    b.Property<int>("SalaryRaiseMonths")
+                        .HasColumnType("integer");
+
                     b.Property<decimal>("SalaryRaisePercent")
                         .HasColumnType("numeric");
 
@@ -62,6 +65,7 @@ namespace CostCast.Infrastructure.Data.Migrations
                             Id = 1,
                             KurumPayiPercent = 7m,
                             PriceIncreasePercent = 30m,
+                            SalaryRaiseMonths = 65,
                             SalaryRaisePercent = 12m,
                             TolerancePercent = 15m,
                             UsdRate = 43m,
@@ -1108,6 +1112,9 @@ namespace CostCast.Infrastructure.Data.Migrations
 
                             b1.Property<DateOnly>("ProjectStart")
                                 .HasColumnType("date");
+
+                            b1.Property<int>("SalaryRaiseMonths")
+                                .HasColumnType("integer");
 
                             b1.Property<decimal>("SalaryRaisePercent")
                                 .HasColumnType("numeric");

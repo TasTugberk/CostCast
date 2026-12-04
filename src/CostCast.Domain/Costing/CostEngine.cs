@@ -5,7 +5,7 @@ namespace CostCast.Domain.Costing;
 /// <list type="bullet">
 /// <item>Personnel: for each month a row is active, people × work ratio × the title's monthly cost in that month.</item>
 /// <item>A title's monthly cost comes from the latest title-cost table valid in that month, raised by the salary raise
-/// at every calendar January and July after the table's date (whatever month the project starts).</item>
+/// in every chosen raise month (default Ocak and Temmuz) after the table's date, whatever month the project starts.</item>
 /// <item>Other costs: price × (1 + yearly increase) ^ (months from the price date to the purchase month / 12).</item>
 /// <item>Teklif tutarı = maliyet × (1 + kurum payı + tolerans).</item>
 /// </list>
@@ -33,7 +33,7 @@ public static class CostEngine
             for (var k = row.StartMonth; k < end; k++)
             {
                 var month = a.ProjectStart.AddMonths(k);
-                var v = share * MonthlyTitleCost(tables, row.TitleId, month, raise);
+                var v = share * MonthlyTitleCost(tables, row.TitleId, month, raise, a.SalaryRaiseMonths);
                 cost += v;
                 personMonths += share;
                 monthPersonnel[k] += v;
@@ -72,7 +72,8 @@ public static class CostEngine
     }
 
     /// <summary>Monthly cost of one person of a title in a calendar month.</summary>
-    public static decimal MonthlyTitleCost(IReadOnlyList<TitleCostTable> tablesByDate, int titleId, YearMonth month, decimal raiseFactor)
+    public static decimal MonthlyTitleCost(IReadOnlyList<TitleCostTable> tablesByDate, int titleId, YearMonth month, decimal raiseFactor,
+        int raiseMonths = RaiseMonths.Default)
     {
         TitleCostTable? table = null;
         foreach (var t in tablesByDate)
@@ -80,18 +81,15 @@ public static class CostEngine
         // A month before every table: use the earliest table without raises (keeps old Revs calculable).
         table ??= tablesByDate.FirstOrDefault(t => t.MonthlyCost.ContainsKey(titleId))
             ?? throw new KeyNotFoundException($"No title-cost table has title {titleId}.");
-        return table.MonthlyCost[titleId] * Pow(raiseFactor, RaisePointsBetween(table.EffectiveFrom, month));
+        return table.MonthlyCost[titleId] * Pow(raiseFactor, RaisePointsBetween(table.EffectiveFrom, month, raiseMonths));
     }
 
-    /// <summary>Number of calendar Januaries and Julys in (from, to].</summary>
-    public static int RaisePointsBetween(YearMonth from, YearMonth to)
+    /// <summary>Number of raise months (default Ocak and Temmuz) in (from, to].</summary>
+    public static int RaisePointsBetween(YearMonth from, YearMonth to, int raiseMonths = RaiseMonths.Default)
     {
         var n = 0;
         for (var i = from.Index + 1; i <= to.Index; i++)
-        {
-            var m = i % 12 + 1;
-            if (m == 1 || m == 7) n++;
-        }
+            if (RaiseMonths.Contains(raiseMonths, i % 12 + 1)) n++;
         return n;
     }
 

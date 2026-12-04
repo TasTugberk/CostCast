@@ -14,6 +14,18 @@ export function parseTr(input: string): number {
 const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const SHORT = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
+export const MONTH_NAMES = MONTHS;
+export const MONTH_SHORT = SHORT;
+
+/** Salary raise months (1–12) as text: "Ocak ve Temmuz aylarında", "Mart ayında", "her ay". */
+export function raiseMonthsText(months: number[]) {
+  const ms = [...months].sort((a, b) => a - b);
+  if (ms.length === 12) return 'her ay';
+  const names = ms.map((m) => MONTHS[m - 1]);
+  if (names.length <= 1) return (names[0] ?? 'hiçbir') + ' ayında';
+  return names.slice(0, -1).join(', ') + ' ve ' + names[names.length - 1] + ' aylarında';
+}
+
 /** "2027-01-01" → "1 Ocak 2027" (long) or "1 Oca 2027" (short). */
 export function dateTr(iso: string, short = false) {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);

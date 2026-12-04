@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { dateTr, parseTr, tl, usd } from '../format';
+import { dateTr, parseTr, raiseMonthsText, tl, usd } from '../format';
+import { RaiseMonthsPicker } from '../RaiseMonthsPicker';
 import { useRev } from './RevLayout';
 import type { RevDetail } from './types';
 
@@ -20,8 +21,10 @@ export function AssumptionsTab() {
   const initial = () => ({
     raise: fmt(a.salaryRaisePercent), infl: fmt(a.priceIncreasePercent), kp: fmt(a.kurumPayiPercent), tol: fmt(a.tolerancePercent),
     usd: a.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }), usdDate: a.usdRateDate.slice(0, 10),
-    start: a.projectStart.slice(0, 7), duration: String(a.durationMonths), priceDate: a.priceDate.slice(0, 7)
+    start: a.projectStart.slice(0, 7), duration: String(a.durationMonths), priceDate: a.priceDate.slice(0, 7),
+    raiseMonths: a.salaryRaiseMonths
   });
+  const when = raiseMonthsText(a.salaryRaiseMonths); // the saved months, for the texts below
   const [f, setF] = useState(initial);
   useEffect(() => setF(initial()), [rev]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(f) !== JSON.stringify(initial());
@@ -33,7 +36,7 @@ export function AssumptionsTab() {
     method: 'PUT', body: JSON.stringify({
       version: rev.version, projectStart: f.start + '-01', durationMonths: Number(f.duration), priceDate: f.priceDate + '-01',
       salaryRaisePercent: parseTr(f.raise), priceIncreasePercent: parseTr(f.infl), kurumPayiPercent: parseTr(f.kp), tolerancePercent: parseTr(f.tol),
-      usdRate: parseTr(f.usd), usdRateDate: f.usdDate
+      usdRate: parseTr(f.usd), usdRateDate: f.usdDate, salaryRaiseMonths: f.raiseMonths
     })
   })), 'Varsayımlar kaydedildi; teklif tutarı yeniden hesaplandı.');
 
@@ -49,7 +52,7 @@ export function AssumptionsTab() {
   const rows = [...halves.entries()].map(([k, h]) => ({ label: k, ...h, s: (h.p + h.o) * share, t: (h.p + h.o) * (1 + share) }));
   const max = Math.max(...rows.map((r) => r.t), 1);
 
-  const field = (k: keyof typeof f, label: string, hint: string, opts: { pct?: boolean; type?: string; width?: number } = {}) => (
+  const field = (k: Exclude<keyof typeof f, 'raiseMonths'>, label: string, hint: string, opts: { pct?: boolean; type?: string; width?: number } = {}) => (
     <label className="field">
       <span className="kv"><span>{label}</span></span>
       <span className="row" style={{ alignItems: 'center', gap: 6 }}>
@@ -65,11 +68,16 @@ export function AssumptionsTab() {
       <section className="card pad stack" aria-label="Varsayımlar" style={{ flex: '1 1 340px', gap: 18 }}>
         <h2 className="h side-title" style={{ fontSize: 19 }}>Varsayımlar</h2>
         <p className="muted small" style={{ margin: 0 }}>Teklif tutarındaki tüm artışlar bu değerlerden gelir. Bu Rev'e kaydedilir ve Rev gönderilince unvan maliyetleriyle birlikte dondurulur.</p>
-        {field('raise', 'Her maaş güncellemesinde artış', 'Ocak ve Temmuz aylarında tüm unvanlara uygulanır.', { pct: true, width: 90 })}
+        {field('raise', 'Her maaş güncellemesinde artış', `Seçili aylarda (${raiseMonthsText(f.raiseMonths)}) tüm unvanlara uygulanır.`, { pct: true, width: 90 })}
+        <div className="field">
+          <span id="rm-l">Maaş güncellemesi ayları</span>
+          <RaiseMonthsPicker value={f.raiseMonths} disabled={!edit} onChange={(m) => setF({ ...f, raiseMonths: m })} />
+          <span className="muted small" style={{ fontWeight: 400 }}>Takvim ayıdır; projenin başlangıç ayından bağımsızdır. En az bir ay seçili kalır.</span>
+        </div>
         {field('infl', 'Diğer giderlerde yıllık fiyat artışı', 'Makine, malzeme, seyahat ve hizmet alımları için, alım ayına göre.', { pct: true, width: 90 })}
         {field('priceDate', 'Fiyat tarihi', 'Diğer giderlerin fiyatlarının alındığı ay.', { type: 'month', width: 180 })}
         <div className="row">
-          {field('start', 'Proje başlangıcı', 'Maaş güncellemeleri yine takvimdeki Ocak/Temmuz\'da.', { type: 'month', width: 180 })}
+          {field('start', 'Proje başlangıcı', `Maaş güncellemeleri yine takvimde ${raiseMonthsText(f.raiseMonths)}.`, { type: 'month', width: 180 })}
           {field('duration', 'Süre (ay)', '', { type: 'number', width: 90 })}
         </div>
         <div className="row">
@@ -90,7 +98,7 @@ export function AssumptionsTab() {
                 başlarsa</label>
               <b className="num">{signedTl(sens.laterStart[slip].difference)}</b>
             </span>
-            <span className="muted small">Kayıtlı varsayımlarla hesaplanır; aynı kadro ve süre. Maaş güncellemeleri yine Ocak ve Temmuz'da. Teklif tutarını değiştirmez.</span>
+            <span className="muted small">Kayıtlı varsayımlarla hesaplanır; aynı kadro ve süre. Maaş güncellemeleri yine {when}. Teklif tutarını değiştirmez.</span>
           </div>
         )}
         <div className="stack" style={{ gap: 8, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
