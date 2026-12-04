@@ -15,7 +15,9 @@
 #>
 param(
     # Directory server to use; default: the DNS domain itself (any domain controller).
-    [string]$Server
+    [string]$Server,
+    # Also write the found "Directory" settings as JSON to this file (used by yerel-test.ps1).
+    [string]$OutFile
 )
 
 # ASCII only: Windows PowerShell 5.1 reads scripts without a BOM in the ANSI code page.
@@ -86,6 +88,12 @@ if (-not ($ports[636] -and (Test-Ldap 636 $true))) {
         Write-Host '[WARN] Plain LDAP works. Use it ONLY for testing: passwords typed on the CostCast login page would' -ForegroundColor Yellow
         Write-Host '       travel to the domain controller unencrypted.' -ForegroundColor Yellow
     } else { Write-Bad 'CostCast cannot reach the directory from this machine with these values.'; exit 1 }
+}
+
+if ($OutFile) {
+    $json = [ordered]@{ Mode = 'Ldap'; Domain = $domain; DnsDomain = $dns; Server = $Server; Port = $port; UseSsl = $useSsl
+        BaseDn = $baseDn; BootstrapAdmins = @("$domain\$env:USERNAME") } | ConvertTo-Json
+    [IO.File]::WriteAllText($OutFile, $json, (New-Object Text.UTF8Encoding $false))
 }
 
 $admin = "$domain\$env:USERNAME".Replace('\', '\\')
