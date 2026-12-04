@@ -26,13 +26,24 @@ public static class AuthEndpoints
         g.MapGet("/me", (ClaimsPrincipal user) => Results.Ok(Me(user)));
 
         // Windows session the browser offers (used by the login page to show "KURUM\ekaya · …").
-        g.MapGet("/windows", async (ClaimsPrincipal win, CostCastDbContext db, CancellationToken ct) =>
+        g.MapGet("/windows", async (ClaimsPrincipal win, CostCastDbContext db, IOptions<DirectoryOptions> dirOptions, IDirectoryAuthenticator directory, CancellationToken ct) =>
         {
             var account = win.Identity?.Name;
             if (string.IsNullOrEmpty(account)) return Results.Unauthorized();
             var normalized = User.NormalizeAccount(account);
             var known = await db.Users.Where(u => u.Account == normalized).Select(u => new { u.DisplayName, u.Active }).FirstOrDefaultAsync(ct);
-            return Results.Ok(new WindowsIdentityResponse(account, known?.DisplayName ?? account, known is { Active: true }));
+            if (known is not null) return Results.Ok(new WindowsIdentityResponse(account, known.DisplayName, known.Active));
+
+            // Not in CostCast yet: an account listed in Directory:BootstrapAdmins is created as admin on its first
+            // sign-in (SignInService), so the login page must offer the Windows sign-in for it too.
+            var bootstrap = dirOptions.Value.BootstrapAdmins.Any(a => User.NormalizeAccount(a) == normalized);
+            var name = account;
+            if (bootstrap)
+            {
+                try { name = (await directory.LookupAsync(account, ct))?.DisplayName ?? account; }
+                catch (DirectoryUnavailableException) { }
+            }
+            return Results.Ok(new WindowsIdentityResponse(account, name, bootstrap));
         }).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AuthSetup.WindowsScheme });
 
         // Sign in with the Windows session.
