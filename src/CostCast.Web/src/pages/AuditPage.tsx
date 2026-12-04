@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
+import { BackLink } from '../BackLink';
 
 interface Item { id: number; at: string; user: string; action: string; actionLabel: string; category: string; projectId: number | null; projectName: string | null; revNumber: number | null; details: string }
 interface Option { id: number; name: string }
@@ -22,6 +23,7 @@ const FILTERS = ['kisi', 'proje', 'tur', 'baslangic', 'bitis', 'ara'] as const;
 /** Değişiklik kaydı: who did what and when. Filters live in the address, so a filtered view can be shared. */
 export function AuditPage() {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
   const [data, setData] = useState<Page | null>(null);
   const [error, setError] = useState('');
   const [text, setText] = useState(params.get('ara') ?? '');
@@ -38,7 +40,7 @@ export function AuditPage() {
     const next = new URLSearchParams(params);
     if (v) next.set(k, v); else next.delete(k);
     if (k !== 'sayfa') next.delete('sayfa');
-    setParams(next, { replace: true });
+    setParams(next, { replace: true, state: location.state }); // keeps the way back
   };
   const filtered = FILTERS.some((k) => params.get(k));
   const when = (iso: string) => new Date(iso).toLocaleString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -48,6 +50,8 @@ export function AuditPage() {
 
   return (
     <main className="page wide">
+      {/* Opened from a project page (or with a project filter in the address): a way back to that project. */}
+      <BackLink fallback={params.get('proje') ? { to: `/projeler/${params.get('proje')}`, label: 'Proje sayfasına dön' } : null} />
       <div className="head-row">
         <div className="stack" style={{ gap: 6 }}>
           <h1 className="h page-title">Değişiklik kaydı</h1>
@@ -90,7 +94,7 @@ export function AuditPage() {
             <button className="btn-sec" type="submit">Ara</button>
           </span>
         </form>
-        {filtered && <button className="text-btn" type="button" style={{ alignSelf: 'flex-end' }} onClick={() => setParams(new URLSearchParams(), { replace: true })}>Filtreleri temizle</button>}
+        {filtered && <button className="text-btn" type="button" style={{ alignSelf: 'flex-end' }} onClick={() => setParams(new URLSearchParams(), { replace: true, state: location.state })}>Filtreleri temizle</button>}
       </section>
 
       {error && <div role="alert" className="alert-error">{error}</div>}
