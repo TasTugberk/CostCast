@@ -92,8 +92,27 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--navy); cur
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 .bar { padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .segs { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.segs.months-pick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 400px; }
-.months-pick .seg { padding: 0 4px; }
+/* Salary raises by month (RaiseEditor) */
+.raise-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.raise-grid.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.raise-cell { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; cursor: text; transition: border-color .15s, background-color .15s; }
+.raise-cell > span:first-child { font-size: 13px; font-weight: 600; color: var(--muted); }
+.raise-cell .pct { display: flex; align-items: center; gap: 4px; }
+.raise-cell .pct i { font-style: normal; color: var(--muted); font-size: 14px; }
+.raise-cell input { width: 100%; min-width: 0; min-height: 36px; border: 0; border-bottom: 1px dashed #cbd5e1; padding: 0 2px; font: 600 16px var(--font-body); color: var(--ink); background: transparent; text-align: right; font-variant-numeric: tabular-nums; }
+.raise-cell input:focus { outline: none; border-bottom: 2px solid var(--navy); }
+.raise-cell input:disabled { color: var(--ink); }
+.raise-cell:focus-within { box-shadow: 0 0 0 3px #bfdbfe; }
+.raise-cell.on { background: #eff6ff; border-color: var(--navy); }
+.raise-cell.on > span:first-child { color: var(--navy); }
+.raise-cell.bad { border-color: #dc2626; background: #fef2f2; }
+.raise-sum { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--line); font-size: 14px; font-weight: 400; color: var(--ink); }
+.raise-sum b { font-variant-numeric: tabular-nums; }
+.raise-sum.none { background: #fffbeb; border-color: #fde68a; }
+.quick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.quick button { min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font: 600 13px var(--font-body); cursor: pointer; }
+.quick button:hover { border-color: var(--navy); color: var(--navy); }
+@media (prefers-reduced-motion: reduce) { .raise-cell { transition: none; } }
 .seg { min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: var(--muted); font: 600 14px var(--font-body); cursor: pointer; }
 .seg.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .btn-sec { min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: var(--ink); font: 600 15px var(--font-body); cursor: pointer; }

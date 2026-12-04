@@ -20,7 +20,7 @@ internal static class SampleProject
         ProjectStart: start ?? new YearMonth(2027, 1),
         DurationMonths: 24,
         PriceDate: new YearMonth(2026, 12),
-        SalaryRaisePercent: 12m,
+        SalaryRaises: RaiseSchedule.Default, // %12 in Ocak and Temmuz
         PriceIncreasePercent: 30m,
         KurumPayiPercent: 7m,
         TolerancePercent: 15m,

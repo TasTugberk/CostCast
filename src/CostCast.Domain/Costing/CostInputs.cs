@@ -23,17 +23,15 @@ public sealed record TitleCostTable(YearMonth EffectiveFrom, IReadOnlyDictionary
 /// <param name="ProjectStart">First project month (e.g. Ocak 2027).</param>
 /// <param name="DurationMonths">Project duration; personnel months beyond it are ignored.</param>
 /// <param name="PriceDate">Month the other-cost prices were taken (offer date, e.g. Aralık 2026).</param>
-/// <param name="SalaryRaisePercent">Raise applied in every raise month (<paramref name="SalaryRaiseMonths"/>) after a title-cost table's date.</param>
+/// <param name="SalaryRaises">Raise percent per calendar month, applied after a title-cost table's date.</param>
 /// <param name="PriceIncreasePercent">Yearly price increase for other costs, compounded monthly.</param>
 /// <param name="TitleCostTables">One or more tables; each month uses the latest table that is already valid.</param>
-/// <param name="SalaryRaiseMonths">Calendar months of the raises as a <see cref="RaiseMonths"/> mask (default Ocak and Temmuz).</param>
 public sealed record CostAssumptions(
     YearMonth ProjectStart,
     int DurationMonths,
     YearMonth PriceDate,
-    decimal SalaryRaisePercent,
+    RaiseSchedule SalaryRaises,
     decimal PriceIncreasePercent,
     decimal KurumPayiPercent,
     decimal TolerancePercent,
-    IReadOnlyList<TitleCostTable> TitleCostTables,
-    int SalaryRaiseMonths = RaiseMonths.Default);
+    IReadOnlyList<TitleCostTable> TitleCostTables);

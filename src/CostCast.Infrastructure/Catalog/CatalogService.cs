@@ -11,9 +11,8 @@ public sealed record TitleCostEntryRow(int TitleId, decimal MonthlyCost);
 public sealed record TitleCostTableRow(int Id, DateOnly EffectiveFrom, DateTimeOffset SavedAt, string? SavedBy, List<TitleCostEntryRow> Entries);
 public sealed record TitleRow(int Id, string Name, bool Predefined, int SortOrder);
 public sealed record UnitRow(int Id, string Name);
-/// <param name="SalaryRaiseMonths">Calendar months 1–12 of salary raises; null in a request keeps the current months.</param>
-public sealed record DefaultRates(decimal SalaryRaisePercent, decimal PriceIncreasePercent, decimal KurumPayiPercent, decimal TolerancePercent, decimal UsdRate, DateOnly UsdRateDate,
-    List<int>? SalaryRaiseMonths = null);
+/// <param name="SalaryRaises">Salary raise percent of each calendar month, Ocak first (12 values; 0 = no raise).</param>
+public sealed record DefaultRates(List<decimal> SalaryRaises, decimal PriceIncreasePercent, decimal KurumPayiPercent, decimal TolerancePercent, decimal UsdRate, DateOnly UsdRateDate);
 
 /// <summary>
 /// Unvanlar ve Maliyetler: titles, units, dated title-cost tables and the defaults new Revs start with.
@@ -96,30 +95,26 @@ public sealed class CatalogService(CostCastDbContext db, TimeProvider clock)
     public async Task<DefaultRates> RatesAsync(CancellationToken ct = default)
     {
         var s = await db.Settings.SingleAsync(ct);
-        return new DefaultRates(s.SalaryRaisePercent, s.PriceIncreasePercent, s.KurumPayiPercent, s.TolerancePercent, s.UsdRate, s.UsdRateDate,
-            Domain.Costing.RaiseMonths.ToList(s.SalaryRaiseMonths));
+        return new DefaultRates([.. s.SalaryRaises.Percents], s.PriceIncreasePercent, s.KurumPayiPercent, s.TolerancePercent, s.UsdRate, s.UsdRateDate);
     }
 
     /// <summary>Defaults for new Revs. Existing Revs keep their own values.</summary>
     public async Task<DefaultRates> SaveRatesAsync(int actorId, DefaultRates r, CancellationToken ct = default)
     {
         static bool Pct(decimal v) => v >= 0 && v <= 100;
-        if (!Pct(r.SalaryRaisePercent) || !Pct(r.PriceIncreasePercent) || !Pct(r.KurumPayiPercent) || !Pct(r.TolerancePercent))
+        if (!Pct(r.PriceIncreasePercent) || !Pct(r.KurumPayiPercent) || !Pct(r.TolerancePercent))
             throw new CatalogException("Oranlar %0 ile %100 arasında olmalı.");
+        if (!Domain.Costing.RaiseSchedule.TryCreate(r.SalaryRaises, out var raises, out var raiseError)) throw new CatalogException(raiseError);
         if (r.UsdRate <= 0) throw new CatalogException("Döviz kuru sıfırdan büyük olmalı.");
-        int? raiseMonths = null;
-        if (r.SalaryRaiseMonths is not null)
-            raiseMonths = Domain.Costing.RaiseMonths.FromList(r.SalaryRaiseMonths) ?? throw new CatalogException("Maaş artışı için en az bir ay seçin.");
 
         var s = await db.Settings.SingleAsync(ct);
-        if (raiseMonths is { } rm) s.SalaryRaiseMonths = rm;
-        s.SalaryRaisePercent = r.SalaryRaisePercent;
+        s.SalaryRaises = raises;
         s.PriceIncreasePercent = r.PriceIncreasePercent;
         s.KurumPayiPercent = r.KurumPayiPercent;
         s.TolerancePercent = r.TolerancePercent;
         s.UsdRate = r.UsdRate;
         s.UsdRateDate = r.UsdRateDate;
-        Audit(actorId, "settings.rates", $"maaş %{r.SalaryRaisePercent} ({Domain.Costing.RaiseMonths.Describe(s.SalaryRaiseMonths)}) · fiyat %{r.PriceIncreasePercent} · kurum %{r.KurumPayiPercent} · tolerans %{r.TolerancePercent} · USD {r.UsdRate} ({r.UsdRateDate:yyyy-MM-dd})");
+        Audit(actorId, "settings.rates", $"maaş {raises.Describe()} · fiyat %{r.PriceIncreasePercent} · kurum %{r.KurumPayiPercent} · tolerans %{r.TolerancePercent} · USD {r.UsdRate} ({r.UsdRateDate:yyyy-MM-dd})");
         await db.SaveChangesAsync(ct);
         return await RatesAsync(ct);
     }

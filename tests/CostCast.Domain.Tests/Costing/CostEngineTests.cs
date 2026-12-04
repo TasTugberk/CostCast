@@ -82,63 +82,70 @@ public class CostEngineTests
     }
 
     [Fact]
-    public void Salary_raises_fall_on_calendar_january_and_july()
+    public void Salary_raises_fall_on_calendar_january_and_july_by_default()
     {
         var table = new YearMonth(2026, 7);
-        Assert.Equal(0, CostEngine.RaisePointsBetween(table, new YearMonth(2026, 12)));
-        Assert.Equal(1, CostEngine.RaisePointsBetween(table, new YearMonth(2027, 1)));
-        Assert.Equal(1, CostEngine.RaisePointsBetween(table, new YearMonth(2027, 6)));
-        Assert.Equal(2, CostEngine.RaisePointsBetween(table, new YearMonth(2027, 7)));
+        var d = RaiseSchedule.Default;
+        Assert.Equal(1m, d.FactorBetween(table, new YearMonth(2026, 12)));
+        Assert.Equal(1.12m, d.FactorBetween(table, new YearMonth(2027, 1)));
+        Assert.Equal(1.12m, d.FactorBetween(table, new YearMonth(2027, 6)));
+        Assert.Equal(1.12m * 1.12m, d.FactorBetween(table, new YearMonth(2027, 7)));
         // A table dated 1 January replaces that January's raise.
-        Assert.Equal(0, CostEngine.RaisePointsBetween(new YearMonth(2027, 1), new YearMonth(2027, 6)));
+        Assert.Equal(1m, d.FactorBetween(new YearMonth(2027, 1), new YearMonth(2027, 6)));
     }
 
     [Fact]
-    public void Salary_raises_fall_on_the_chosen_months()
+    public void Each_month_has_its_own_raise()
     {
-        var march = RaiseMonths.FromList([3])!.Value;
-        var quarterly = RaiseMonths.FromList([1, 4, 7, 10])!.Value;
+        var s = new RaiseSchedule([10m, 0, 0, 0, 0, 0, 8m, 0, 0, 0, 0, 0]); // Ocak %10, Temmuz %8
         var table = new YearMonth(2026, 7);
-        Assert.Equal(0, CostEngine.RaisePointsBetween(table, new YearMonth(2027, 2), march));
-        Assert.Equal(1, CostEngine.RaisePointsBetween(table, new YearMonth(2027, 3), march));
-        Assert.Equal(1, CostEngine.RaisePointsBetween(table, new YearMonth(2027, 12), march));
-        Assert.Equal(3, CostEngine.RaisePointsBetween(table, new YearMonth(2027, 4), quarterly)); // Eki, Oca, Nis
-        Assert.Equal(12, CostEngine.RaisePointsBetween(table, new YearMonth(2027, 7), RaiseMonths.All));
+        Assert.Equal(1.10m, s.FactorBetween(table, new YearMonth(2027, 6)));
+        Assert.Equal(1.10m * 1.08m, s.FactorBetween(table, new YearMonth(2027, 7)));
+        Assert.Equal(1.10m * 1.08m * 1.10m, s.FactorBetween(table, new YearMonth(2028, 1)));
+        Assert.Equal(18.8m, s.YearlyPercent);
+        Assert.Equal(1m, RaiseSchedule.None.FactorBetween(table, new YearMonth(2030, 1)));
 
-        // The whole calculation follows the months: one raise a year in March costs less than Ocak + Temmuz.
-        var a = SampleProject.Assumptions();
-        var twice = CostEngine.Calculate(a, SampleProject.Rev3Rows(), []);
-        var once = CostEngine.Calculate(a with { SalaryRaiseMonths = march }, SampleProject.Rev3Rows(), []);
-        Assert.True(once.Personnel < twice.Personnel);
-        Assert.Equal(twice.Personnel, CostEngine.Calculate(a with { SalaryRaiseMonths = RaiseMonths.Default }, SampleProject.Rev3Rows(), []).Personnel);
+        // The whole calculation follows: a lower July raise costs less than %12 twice, and no raise at all least.
+        var a = Assumptions();
+        var standard = CostEngine.Calculate(a, Rev3Rows(), []).Personnel;
+        var lowerJuly = CostEngine.Calculate(a with { SalaryRaises = new RaiseSchedule([12m, 0, 0, 0, 0, 0, 5m, 0, 0, 0, 0, 0]) }, Rev3Rows(), []).Personnel;
+        var none = CostEngine.Calculate(a with { SalaryRaises = RaiseSchedule.None }, Rev3Rows(), []).Personnel;
+        Assert.True(lowerJuly < standard);
+        Assert.True(none < lowerJuly);
+        // The usual schedule written month by month is the same as the default.
+        Assert.Equal(standard, CostEngine.Calculate(a with { SalaryRaises = RaiseSchedule.Of(12m, 1, 7) }, Rev3Rows(), []).Personnel);
     }
 
     [Fact]
-    public void Raise_months_are_read_and_described_in_turkish()
+    public void Raise_schedules_are_checked_described_and_stored()
     {
-        Assert.Equal([1, 7], RaiseMonths.ToList(RaiseMonths.Default));
-        Assert.Equal("Ocak ve Temmuz", RaiseMonths.Describe(RaiseMonths.Default));
-        Assert.Equal("Ocak, Nisan, Temmuz ve Ekim", RaiseMonths.Describe(RaiseMonths.FromList([10, 1, 7, 4])!.Value));
-        Assert.Equal("Mart", RaiseMonths.Describe(RaiseMonths.FromList([3])!.Value));
-        Assert.Equal("her ay", RaiseMonths.Describe(RaiseMonths.All));
-        Assert.Null(RaiseMonths.FromList([]));
-        Assert.Null(RaiseMonths.FromList([0]));
-        Assert.Null(RaiseMonths.FromList([13]));
+        var s = new RaiseSchedule([10m, 0, 0, 0, 0, 0, 8.5m, 0, 0, 0, 0, 0]);
+        Assert.Equal("Ocak %10, Temmuz %8,5", s.Describe());
+        Assert.Equal("artış yok", RaiseSchedule.None.Describe());
+        Assert.Equal("10;0;0;0;0;0;8.5;0;0;0;0;0", s.Serialize());
+        Assert.Equal(s, RaiseSchedule.Parse(s.Serialize()));
+        Assert.Equal(new RaiseSchedule([11m, 0, 0, 0, 0, 0, 9.5m, 0, 0, 0, 0, 0]), s.Plus(1)); // months without a raise stay 0
+
+        Assert.True(RaiseSchedule.TryCreate([.. s.Percents], out var ok, out _));
+        Assert.Equal(s, ok);
+        Assert.False(RaiseSchedule.TryCreate([1m, 2m], out _, out var count));
+        Assert.Equal("Maaş artışı için 12 ayın oranı gönderilmeli.", count);
+        Assert.False(RaiseSchedule.TryCreate([0, 150m, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], out _, out var range));
+        Assert.Equal("Şubat: maaş artışı %0 ile %100 arasında olmalı.", range);
     }
 
     [Fact]
     public void A_project_starting_in_april_gets_its_first_raise_in_july()
     {
         var tables = new[] { Tem2026 };
-        var apr = CostEngine.MonthlyTitleCost(tables, Uzman, new YearMonth(2027, 4), 1.12m);
-        var jun = CostEngine.MonthlyTitleCost(tables, Uzman, new YearMonth(2027, 6), 1.12m);
-        var jul = CostEngine.MonthlyTitleCost(tables, Uzman, new YearMonth(2027, 7), 1.12m);
+        var apr = CostEngine.MonthlyTitleCost(tables, Uzman, new YearMonth(2027, 4), RaiseSchedule.Default);
+        var jun = CostEngine.MonthlyTitleCost(tables, Uzman, new YearMonth(2027, 6), RaiseSchedule.Default);
+        var jul = CostEngine.MonthlyTitleCost(tables, Uzman, new YearMonth(2027, 7), RaiseSchedule.Default);
 
         Assert.Equal(118_000m * 1.12m, apr);
         Assert.Equal(apr, jun);
         Assert.Equal(118_000m * 1.12m * 1.12m, jul);
     }
-
     [Fact]
     public void Months_past_the_project_end_are_not_counted()
     {

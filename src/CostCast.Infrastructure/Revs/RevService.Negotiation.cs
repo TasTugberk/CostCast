@@ -42,7 +42,7 @@ public sealed partial class RevService
     // ---------------------------------------------------------------- Varsayımlar ne kadar etkili?
 
     /// <summary>
-    /// How much the offer moves when an assumption is off: salary raise +1 point, price increase +5 points, and a
+    /// How much the offer moves when an assumption is off: every salary raise +1 point, price increase +5 points, and a
     /// later start (1–6 months, same team and duration). Differences between rounded amounts, as shown on screen.
     /// </summary>
     public async Task<SensitivityDto> SensitivityAsync(Actor actor, int projectId, int number, CancellationToken ct = default)
@@ -54,7 +54,7 @@ public sealed partial class RevService
         var baseOffer = R(ctx.OfferWith(a));
         decimal Diff(CostAssumptions x) => R(ctx.OfferWith(x)) - baseOffer;
         return new SensitivityDto(
-            Diff(a with { SalaryRaisePercent = a.SalaryRaisePercent + 1 }),
+            Diff(a with { SalaryRaises = a.SalaryRaises.Plus(1) }), // every raise month 1 point higher
             Diff(a with { PriceIncreasePercent = a.PriceIncreasePercent + 5 }),
             Enumerable.Range(1, 6).Select(k => new StartShiftDto(a.ProjectStart.AddMonths(k).ToString(), Diff(a with { ProjectStart = a.ProjectStart.AddMonths(k) }))).ToList());
     }

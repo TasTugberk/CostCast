@@ -17,14 +17,14 @@ const SHORT = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 
 export const MONTH_NAMES = MONTHS;
 export const MONTH_SHORT = SHORT;
 
-/** Salary raise months (1–12) as text: "Ocak ve Temmuz aylarında", "Mart ayında", "her ay". */
-export function raiseMonthsText(months: number[]) {
-  const ms = [...months].sort((a, b) => a - b);
-  if (ms.length === 12) return 'her ay';
-  const names = ms.map((m) => MONTHS[m - 1]);
-  if (names.length <= 1) return (names[0] ?? 'hiçbir') + ' ayında';
-  return names.slice(0, -1).join(', ') + ' ve ' + names[names.length - 1] + ' aylarında';
+/** Salary raise percent per calendar month (12 values, Ocak first) → "Ocak %10, Temmuz %8"; "artış yok". */
+export function raisesText(raises: number[]) {
+  const parts = raises.map((p, i) => (p ? MONTHS[i] + ' ' + pct(p) : '')).filter(Boolean);
+  return parts.length ? parts.join(', ') : 'artış yok';
 }
+
+/** The raises of one year together: Ocak %10 and Temmuz %8 → 18,8. */
+export const yearlyRaise = (raises: number[]) => (raises.reduce((f, p) => f * (1 + p / 100), 1) - 1) * 100;
 
 /** "2027-01-01" → "1 Ocak 2027" (long) or "1 Oca 2027" (short). */
 export function dateTr(iso: string, short = false) {

@@ -50,9 +50,8 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             rev.CopiedFromRevId is { } c ? revNumbers.GetValueOrDefault(c) : null,
             rev.Number == latestNumber, Editable(project, rev), rev.Version,
             new AssumptionsDto(rev.Assumptions.ProjectStart, rev.Assumptions.DurationMonths, rev.Assumptions.PriceDate,
-                rev.Assumptions.SalaryRaisePercent, rev.Assumptions.PriceIncreasePercent, rev.Assumptions.KurumPayiPercent, rev.Assumptions.TolerancePercent,
-                rev.Assumptions.UsdRate, rev.Assumptions.UsdRateDate, pinned.Id, pinned.EffectiveFrom,
-                RaiseMonths.ToList(rev.Assumptions.SalaryRaiseMonths)),
+                [.. rev.Assumptions.SalaryRaises.Percents], rev.Assumptions.PriceIncreasePercent, rev.Assumptions.KurumPayiPercent, rev.Assumptions.TolerancePercent,
+                rev.Assumptions.UsdRate, rev.Assumptions.UsdRateDate, pinned.Id, pinned.EffectiveFrom),
             update, ToDto(cost, rev),
             rev.PersonnelLines.OrderBy(l => l.SortOrder).Select(ToDto).ToList(),
             rev.OtherCostLines.OrderBy(o => o.SortOrder).Select(ToDto).ToList(),
@@ -153,14 +152,11 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
     {
         var (_, rev) = await LoadForEdit(actor, projectId, number, req.Version, ct);
         static bool Pct(decimal v) => v >= 0 && v <= 100;
-        if (!Pct(req.SalaryRaisePercent) || !Pct(req.PriceIncreasePercent) || !Pct(req.KurumPayiPercent) || !Pct(req.TolerancePercent))
+        if (!Pct(req.PriceIncreasePercent) || !Pct(req.KurumPayiPercent) || !Pct(req.TolerancePercent))
             throw new RevException("Oranlar %0 ile %100 arasında olmalı.");
+        if (!RaiseSchedule.TryCreate(req.SalaryRaises, out var raises, out var raiseError)) throw new RevException(raiseError);
         if (req.UsdRate <= 0) throw new RevException("Döviz kuru sıfırdan büyük olmalı.");
-        int? raiseMonths = null;
-        if (req.SalaryRaiseMonths is not null)
-            raiseMonths = RaiseMonths.FromList(req.SalaryRaiseMonths) ?? throw new RevException("Maaş artışı için en az bir ay seçin.");
         var a = rev.Assumptions;
-        if (raiseMonths is { } rm) a.SalaryRaiseMonths = rm;
         if (req.DurationMonths is { } d)
         {
             if (d is < 1 or > 120) throw new RevException("Süre 1 ile 120 ay arasında olmalı.");
@@ -170,7 +166,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         }
         if (req.ProjectStart is { } ps) a.ProjectStart = new DateOnly(ps.Year, ps.Month, 1);
         if (req.PriceDate is { } pd) a.PriceDate = new DateOnly(pd.Year, pd.Month, 1);
-        a.SalaryRaisePercent = req.SalaryRaisePercent;
+        a.SalaryRaises = raises;
         a.PriceIncreasePercent = req.PriceIncreasePercent;
         a.KurumPayiPercent = req.KurumPayiPercent;
         a.TolerancePercent = req.TolerancePercent;
@@ -470,7 +466,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             Assumptions = new RevAssumptions
             {
                 ProjectStart = a.ProjectStart, DurationMonths = a.DurationMonths, PriceDate = a.PriceDate,
-                SalaryRaisePercent = a.SalaryRaisePercent, SalaryRaiseMonths = a.SalaryRaiseMonths, PriceIncreasePercent = a.PriceIncreasePercent,
+                SalaryRaises = a.SalaryRaises, PriceIncreasePercent = a.PriceIncreasePercent,
                 KurumPayiPercent = a.KurumPayiPercent, TolerancePercent = a.TolerancePercent,
                 UsdRate = settings.UsdRate, UsdRateDate = settings.UsdRateDate,
                 TitleCostTableId = useNew ? newest.Id : a.TitleCostTableId

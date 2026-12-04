@@ -11,8 +11,8 @@ public sealed record RevOptionDto(int Number, RevStatus Status);
 
 public sealed record CompareSideDto(
     int Number, RevStatus Status, DateOnly? SentOn, decimal Offer, decimal UsdRate,
-    DateOnly TitleCostTableDate, decimal SalaryRaisePercent, decimal PriceIncreasePercent,
-    decimal KurumPayiPercent, decimal TolerancePercent, DateOnly ProjectStart, int DurationMonths, DateOnly PriceDate, List<int> SalaryRaiseMonths);
+    DateOnly TitleCostTableDate, List<decimal> SalaryRaises, decimal PriceIncreasePercent,
+    decimal KurumPayiPercent, decimal TolerancePercent, DateOnly ProjectStart, int DurationMonths, DateOnly PriceDate);
 
 /// <param name="Impact">Effect on the offer in whole TL (kurum payı and tolerans included). All impacts add up to the difference.</param>
 public sealed record CompareItemDto(CompareItemKind Kind, LineChange Change, string Name, string Sub, string Before, string After, decimal Impact);
@@ -156,8 +156,8 @@ public sealed partial class RevService
     {
         var a = r.Assumptions;
         return new CompareSideDto(r.Number, r.Status, r.SentOn, Math.Round(cost.Offer, MidpointRounding.AwayFromZero), a.UsdRate,
-            pinned.EffectiveFrom, a.SalaryRaisePercent, a.PriceIncreasePercent, a.KurumPayiPercent, a.TolerancePercent,
-            a.ProjectStart, a.DurationMonths, a.PriceDate, RaiseMonths.ToList(a.SalaryRaiseMonths));
+            pinned.EffectiveFrom, [.. a.SalaryRaises.Percents], a.PriceIncreasePercent, a.KurumPayiPercent, a.TolerancePercent,
+            a.ProjectStart, a.DurationMonths, a.PriceDate);
     }
 
     private static CompareItemDto PersonnelItem(CompareItem i, RevComparison c, List<PersonnelLine> rowsA, List<PersonnelLine> rowsB,
@@ -196,7 +196,7 @@ public sealed partial class RevService
         $"Başlangıç {RevCalculator.ToMonth(a.ProjectStart).ShortLabel} · {a.DurationMonths} ay · fiyatlar {RevCalculator.ToMonth(a.PriceDate).ShortLabel}";
 
     private static string Rates(RevAssumptions a, TitleCostTableRef pinned) =>
-        $"{pinned.EffectiveFrom.ToString("d MMM yyyy", Tr.Culture)} unvan maliyetleri · maaş artışı {Tr.Percent(a.SalaryRaisePercent)} ({RaiseMonths.Describe(a.SalaryRaiseMonths)}) · fiyat artışı {Tr.Percent(a.PriceIncreasePercent)}";
+        $"{pinned.EffectiveFrom.ToString("d MMM yyyy", Tr.Culture)} unvan maliyetleri · maaş artışı {a.SalaryRaises.Describe()} · fiyat artışı {Tr.Percent(a.PriceIncreasePercent)}";
 
     private static string Shares(RevAssumptions a) => $"{Tr.Percent(a.KurumPayiPercent)} · {Tr.Percent(a.TolerancePercent)}";
 }

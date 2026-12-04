@@ -65,7 +65,7 @@ public class RevComparerTests
     [Fact]
     public void Lines_schedule_rates_and_shares_together_add_up_to_the_difference()
     {
-        var later = Assumptions(new YearMonth(2027, 4), Tem2026, Oca2027) with { KurumPayiPercent = 8m, SalaryRaisePercent = 10m };
+        var later = Assumptions(new YearMonth(2027, 4), Tem2026, Oca2027) with { KurumPayiPercent = 8m, SalaryRaises = RaiseSchedule.Of(10m, 1, 7) };
         var c = RevComparer.Compare(Rev2(), Rev3(later), RowPairs, OtherPairs);
 
         Assert.Equal(c.Difference, c.Items.Sum(i => i.Impact));

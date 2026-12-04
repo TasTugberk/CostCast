@@ -65,9 +65,8 @@ public class TitleCostEntry
 public class AppSettings
 {
     public int Id { get; set; } = 1;
-    public decimal SalaryRaisePercent { get; set; } = 12m;
-    /// <summary>Calendar months of salary raises as a <see cref="Costing.RaiseMonths"/> mask.</summary>
-    public int SalaryRaiseMonths { get; set; } = Costing.RaiseMonths.Default;
+    /// <summary>Salary raise percent per calendar month.</summary>
+    public Costing.RaiseSchedule SalaryRaises { get; set; } = Costing.RaiseSchedule.Default;
     public decimal PriceIncreasePercent { get; set; } = 30m;
     public decimal KurumPayiPercent { get; set; } = 7m;
     public decimal TolerancePercent { get; set; } = 15m;
@@ -157,9 +156,8 @@ public class RevAssumptions
     public DateOnly ProjectStart { get; set; }
     public int DurationMonths { get; set; }
     public DateOnly PriceDate { get; set; }
-    public decimal SalaryRaisePercent { get; set; }
-    /// <summary>Calendar months of salary raises as a <see cref="Costing.RaiseMonths"/> mask.</summary>
-    public int SalaryRaiseMonths { get; set; } = Costing.RaiseMonths.Default;
+    /// <summary>Salary raise percent per calendar month.</summary>
+    public Costing.RaiseSchedule SalaryRaises { get; set; } = Costing.RaiseSchedule.Default;
     public decimal PriceIncreasePercent { get; set; }
     public decimal KurumPayiPercent { get; set; }
     public decimal TolerancePercent { get; set; }

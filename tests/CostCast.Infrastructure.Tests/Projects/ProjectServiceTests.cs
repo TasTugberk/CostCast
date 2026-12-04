@@ -46,7 +46,7 @@ public class ProjectServiceTests
         Assert.Equal(RevStatus.Draft, rev.Status);
         Assert.Equal(0m, rev.Offer);
         var stored = _db.Revs.Single();
-        Assert.Equal(12m, stored.Assumptions.SalaryRaisePercent);
+        Assert.Equal(Domain.Costing.RaiseSchedule.Default, stored.Assumptions.SalaryRaises); // from the default rates
         Assert.Equal(43m, stored.Assumptions.UsdRate);
         Assert.Equal(1, stored.Assumptions.TitleCostTableId);
         Assert.Equal(100m, _db.Set<PaymentPlanItem>().Sum(x => x.Percent));
