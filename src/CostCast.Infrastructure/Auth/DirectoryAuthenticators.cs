@@ -16,6 +16,14 @@ public interface IDirectoryAuthenticator
     /// <returns>The user, or null when the username or password is wrong.</returns>
     /// <exception cref="DirectoryUnavailableException">The directory could not be reached.</exception>
     Task<DirectoryUser?> ValidateAsync(string userName, string password, CancellationToken ct = default);
+
+    /// <summary>
+    /// Name and e-mail of an account that Windows already confirmed (Windows sign-in, no password). Reads the
+    /// directory as the app itself: under IIS the server's domain computer account, locally the signed-in user.
+    /// </summary>
+    /// <returns>The user, or null when the account is not in the directory.</returns>
+    /// <exception cref="DirectoryUnavailableException">The directory could not be reached.</exception>
+    Task<DirectoryUser?> LookupAsync(string account, CancellationToken ct = default);
 }
 
 public static class AccountNames
@@ -49,26 +57,10 @@ public sealed class LdapDirectoryAuthenticator(IOptions<DirectoryOptions> option
         {
             try
             {
-                using var conn = new LdapConnection(new LdapDirectoryIdentifier(o.Server, o.Port))
-                {
-                    AuthType = AuthType.Negotiate,
-                    Credential = new NetworkCredential(sam, password, o.Domain),
-                    Timeout = TimeSpan.FromSeconds(10)
-                };
-                conn.SessionOptions.ProtocolVersion = 3;
-                conn.SessionOptions.SecureSocketLayer = o.UseSsl;
-                // Domain controllers may ask for a client certificate during the TLS handshake. Without this callback
-                // Windows answers by opening a "select a smart card" window on the machine running CostCast.
-                conn.SessionOptions.QueryClientCertificate = NoClientCertificate;
-                conn.Bind();
-
-                var search = new SearchRequest(o.BaseDn, $"(&(objectClass=user)(sAMAccountName={Escape(sam)}))",
-                    SearchScope.Subtree, "displayName", "mail");
-                var resp = (SearchResponse)conn.SendRequest(search);
-                var entry = resp.Entries.Count > 0 ? resp.Entries[0] : null;
-                var display = entry?.Attributes["displayName"]?[0] as string ?? sam;
-                var mail = entry?.Attributes["mail"]?[0] as string;
-                return (DirectoryUser?)new DirectoryUser(AccountNames.Qualified(o.Domain, sam), display, mail);
+                using var conn = Connect(o, new NetworkCredential(sam, password, o.Domain));
+                var entry = Find(conn, o, sam);
+                return (DirectoryUser?)new DirectoryUser(AccountNames.Qualified(o.Domain, sam),
+                    entry?.Attributes["displayName"]?[0] as string ?? sam, entry?.Attributes["mail"]?[0] as string);
             }
             catch (LdapException ex) when (ex.ErrorCode == InvalidCredentials)
             {
@@ -80,6 +72,55 @@ public sealed class LdapDirectoryAuthenticator(IOptions<DirectoryOptions> option
                 throw new DirectoryUnavailableException("Kurum dizinine ulaşılamadı.", ex);
             }
         }, ct);
+    }
+
+    public Task<DirectoryUser?> LookupAsync(string account, CancellationToken ct = default)
+    {
+        var o = options.Value;
+        var sam = AccountNames.SamAccountName(account);
+        if (sam.Length == 0) return Task.FromResult<DirectoryUser?>(null);
+
+        return Task.Run(() =>
+        {
+            try
+            {
+                using var conn = Connect(o, credential: null); // the app's own Windows identity
+                var entry = Find(conn, o, sam);
+                return entry is null ? null : (DirectoryUser?)new DirectoryUser(AccountNames.Qualified(o.Domain, sam),
+                    entry.Attributes["displayName"]?[0] as string ?? sam, entry.Attributes["mail"]?[0] as string);
+            }
+            catch (LdapException ex)
+            {
+                log.LogWarning(ex, "Directory lookup of {Account} on {Server}:{Port} failed", sam, o.Server, o.Port);
+                throw new DirectoryUnavailableException("Kurum dizinine ulaşılamadı.", ex);
+            }
+        }, ct);
+    }
+
+    private static LdapConnection Connect(DirectoryOptions o, NetworkCredential? credential)
+    {
+        var conn = new LdapConnection(new LdapDirectoryIdentifier(o.Server, o.Port))
+        {
+            AuthType = AuthType.Negotiate,
+            Timeout = TimeSpan.FromSeconds(10)
+        };
+        if (credential is not null) conn.Credential = credential;
+        conn.SessionOptions.ProtocolVersion = 3;
+        conn.SessionOptions.SecureSocketLayer = o.UseSsl;
+        // Domain controllers may ask for a client certificate during the TLS handshake. Without this callback
+        // Windows answers by opening a "select a smart card" window on the machine running CostCast.
+        conn.SessionOptions.QueryClientCertificate = NoClientCertificate;
+        try { conn.Bind(); }
+        catch { conn.Dispose(); throw; }
+        return conn;
+    }
+
+    private static SearchResultEntry? Find(LdapConnection conn, DirectoryOptions o, string sam)
+    {
+        var search = new SearchRequest(o.BaseDn, $"(&(objectClass=user)(sAMAccountName={Escape(sam)}))",
+            SearchScope.Subtree, "displayName", "mail");
+        var resp = (SearchResponse)conn.SendRequest(search);
+        return resp.Entries.Count > 0 ? resp.Entries[0] : null;
     }
 
     /// <summary>CostCast signs in as the user with Negotiate; it never offers a client certificate.</summary>
@@ -99,6 +140,15 @@ public sealed class DevelopmentDirectoryAuthenticator(IOptions<DirectoryOptions>
         var sam = AccountNames.SamAccountName(userName);
         var match = o.DevUsers.FirstOrDefault(u =>
             string.Equals(AccountNames.SamAccountName(u.Account), sam, StringComparison.OrdinalIgnoreCase) && u.Password == password);
+        return Task.FromResult(match is null ? null
+            : new DirectoryUser(AccountNames.Qualified(o.Domain, match.Account), match.DisplayName, match.Email));
+    }
+
+    public Task<DirectoryUser?> LookupAsync(string account, CancellationToken ct = default)
+    {
+        var o = options.Value;
+        var sam = AccountNames.SamAccountName(account);
+        var match = o.DevUsers.FirstOrDefault(u => string.Equals(AccountNames.SamAccountName(u.Account), sam, StringComparison.OrdinalIgnoreCase));
         return Task.FromResult(match is null ? null
             : new DirectoryUser(AccountNames.Qualified(o.Domain, match.Account), match.DisplayName, match.Email));
     }

@@ -36,11 +36,20 @@ public static class AuthEndpoints
         }).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AuthSetup.WindowsScheme });
 
         // Sign in with the Windows session.
-        g.MapPost("/windows", async (HttpContext http, SignInService signIn, CancellationToken ct) =>
+        g.MapPost("/windows", async (HttpContext http, SignInService signIn, IDirectoryAuthenticator directory, ILoggerFactory lf, CancellationToken ct) =>
         {
             var account = http.User.Identity?.Name;
             if (string.IsNullOrEmpty(account)) return Results.Unauthorized();
-            var result = await signIn.ResolveAsync(new DirectoryUser(account, account, null), ct);
+            // Windows only confirms the account; the name and e-mail come from the directory. If it can't be read,
+            // the sign-in still works and the stored name is kept (a new user shows the account until a later sign-in).
+            DirectoryUser who = new(account, account, null);
+            try
+            {
+                if (await directory.LookupAsync(account, ct) is { } found) who = new DirectoryUser(account, found.DisplayName, found.Email);
+            }
+            catch (DirectoryUnavailableException) { }
+            catch (Exception ex) { lf.CreateLogger("Auth").LogWarning(ex, "Directory lookup for Windows sign-in of {Account} failed", account); }
+            var result = await signIn.ResolveAsync(who, ct);
             return await Finish(http, result, "Windows", account);
         }).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AuthSetup.WindowsScheme });
 

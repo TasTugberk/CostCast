@@ -12,6 +12,7 @@
       migrate/efbundle.exe       applies database migrations (no SDK needed)
       deploy-iis.ps1             installs or updates the IIS site
       check-directory.ps1        finds the Active Directory settings and checks the connection
+      yerel-test.ps1, YEREL-TEST.md  runs CostCast on a local PC without IIS, for testing
       appsettings.Production.template.json
       version.txt
 
@@ -77,6 +78,8 @@ Invoke-Step 'Migration tool (efbundle.exe)' {
 Get-ChildItem (Join-Path $stage 'app') -Filter 'appsettings.Development*.json' | Remove-Item -Force
 Copy-Item (Join-Path $PSScriptRoot 'deploy/deploy-iis.ps1') $stage
 Copy-Item (Join-Path $PSScriptRoot 'deploy/check-directory.ps1') $stage
+Copy-Item (Join-Path $PSScriptRoot 'deploy/yerel-test.ps1') $stage
+Copy-Item (Join-Path $repo 'docs/yerel-test.md') (Join-Path $stage 'YEREL-TEST.md')
 Copy-Item (Join-Path $PSScriptRoot 'deploy/appsettings.Production.template.json') $stage
 Set-Content -Path (Join-Path $stage 'version.txt') -Value $version -Encoding utf8
 

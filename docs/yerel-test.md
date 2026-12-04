@@ -1,0 +1,188 @@
+# CostCast'i kendi bilgisayarınızda test etme (IIS olmadan)
+
+Bu yönerge CostCast'i kapalı ağdaki kendi bilgisayarınızda çalıştırmak içindir. Amaç üç şeyi denemek:
+
+- **Active Directory (AD) ile giriş:** kullanıcı adı ve parolayla, şifreli LDAPS bağlantısı üzerinden;
+- **Windows oturumuyla giriş:** parola yazmadan;
+- **uygulamanın tüm ekranları.**
+
+IIS gerekmez. Uygulama kendi içindeki web sunucusuyla, yalnızca sizin bilgisayarınızdan açılan `http://localhost:5080` adresinde çalışır. Sunucuya kurulum için ayrı kılavuz var: `docs/kurulum-iis.md`.
+
+---
+
+## 1. Gerekenler
+
+| Ne | Not |
+|---|---|
+| **Etki alanına bağlı Windows bilgisayar** | Bilgisayara **etki alanı hesabınızla** girmiş olmalısınız (yerel hesapla değil). |
+| **.NET 10** | SDK ya da *ASP.NET Core 10 Runtime* yeterli. Betik kontrol eder. |
+| **PostgreSQL 17** | Bu bilgisayarda kurulu ve çalışıyor olmalı. Kurulumda belirlediğiniz **`postgres` kullanıcısının parolasını** bilmeniz gerekir. |
+| **Etki alanı denetleyicisine erişim** | 636 (LDAPS) portu. Betik kontrol eder. |
+| **Paket** | `CostCast-<sürüm>.zip` (internetli bilgisayarda hazırlanır). |
+
+Yönetici (administrator) yetkisi **gerekmez**.
+
+---
+
+## 2. Paketi bilgisayara koyun
+
+1. `CostCast-<sürüm>.zip` dosyasını kapalı ağdaki bilgisayara kopyalayın.
+2. Örneğin `C:\CostCastTest` klasörüne açın. Klasörde şunlar olmalı:
+
+   ```
+   app\                     uygulama
+   migrate\                 (sunucu kurulumu içindir, burada kullanılmaz)
+   yerel-test.ps1           kurar ve başlatır
+   check-directory.ps1      AD ayarlarını bulur, bağlantıyı dener
+   YEREL-TEST.md            bu yönerge
+   version.txt
+   ```
+
+---
+
+## 3. İlk çalıştırma: kurulum ve başlatma
+
+1. **PowerShell**'i açın (Başlat › "PowerShell"; yönetici olarak açmanız gerekmez).
+2. Şunları yazın:
+
+   ```powershell
+   cd C:\CostCastTest
+   powershell -ExecutionPolicy Bypass -File .\yerel-test.ps1
+   ```
+
+   `-ExecutionPolicy Bypass`, Windows'un başka bilgisayardan kopyalanan betikleri engellemesini yalnızca bu komut için aşar. Ayar değiştirmez.
+
+3. Betik sırayla şunları yapar:
+
+   | Adım | Ne olur | Sizden istenen |
+   |---|---|---|
+   | .NET kontrolü | ASP.NET Core 10'un kurulu olduğuna bakar. | — |
+   | PostgreSQL | `costcast` adında bir veritabanı kullanıcısı ve veritabanı oluşturur. Veritabanı parolasını kendisi üretir. | **`postgres` parolasını bir kez yazın.** |
+   | Active Directory | Etki alanını, etki alanı denetleyicisini ve gerekli ayarları bulur. LDAPS ile sizin oturumunuzla bağlanır ve adınızı ve e-postanızı dizinden okur. Hiçbir şey değiştirmez, parola sormaz. | — |
+   | Ayarlar | Bulunan her şeyi `yerel-ayarlar.json` dosyasına yazar. **Sizin hesabınız CostCast'in ilk yöneticisi olur.** | — |
+   | Başlatma | CostCast'i başlatır, veritabanı tablolarını oluşturur, hazır olunca tarayıcıyı açar. | — |
+
+   Beklenen çıktı (değerler sizin etki alanınıza göre değişir):
+
+   ```
+   [OK]   Domain: KURUM (kurum.local), user: ad.soyad
+   [OK]   Base DN: DC=kurum,DC=local
+   [OK]   kurum.local port 636 reachable
+   [OK]   Signed in to the directory on port 636 and found: Ad Soyad, ad.soyad@kurum.gov.tr
+   [OK] Ayarlar yazildi: C:\CostCastTest\yerel-ayarlar.json
+   ==> CostCast baslatiliyor: http://localhost:5080
+   [OK] CostCast calisiyor, veritabani bagli: http://localhost:5080
+   ```
+
+   > **"Akıllı kart seçin" penceresi** açılırsa **İptal**'e basın. Etki alanı denetleyicisi bağlantı sırasında sertifika soruyor; gerekli değil. CostCast bu soruyu kendisi kapatır, pencere genelde hiç çıkmaz.
+
+4. **PowerShell penceresini kapatmayın.** CostCast o pencere açık kaldığı sürece çalışır. Durdurmak için o pencerede **Ctrl+C**.
+
+---
+
+## 4. Giriş testleri (AD ve LDAPS)
+
+Tarayıcı `http://localhost:5080` adresini açar. Açmazsa adresi kendiniz yazın; Edge ya da Chrome kullanın.
+
+| # | Test | Nasıl | Beklenen |
+|---|---|---|---|
+| 1 | **Windows oturumuyla giriş** | Giriş ekranında **"Windows oturumuyla devam et"** | Parola sorulmadan girersiniz. Sağ üstte AD'deki adınız (kullanıcı adınız değil) ve **Yönetici** yazar. |
+| 2 | **Çıkış** | Sağ üstte **Çıkış** | Giriş ekranına döner. |
+| 3 | **Kullanıcı adı + parola (LDAPS)** | Giriş ekranında kullanıcı adınızı ve Windows parolanızı yazın. Üç biçim de kabul edilir: `ad.soyad`, `KURUM\ad.soyad`, `ad.soyad@kurum.local`. | Girersiniz. Bu giriş parolayı etki alanı denetleyicisine **LDAPS (şifreli)** ile doğrular. |
+| 4 | **Yanlış parola** | Bir kez yanlış parola yazın. | "Kullanıcı adı ya da parola hatalı." mesajı çıkar. **5 kez üst üste** yanlış girilirse 15 dakika beklenir; bu bir güvenlik önlemidir. Etki alanı hesabınızın kilitlenmemesi için yanlış parola denemesini 1–2 kez ile sınırlı tutun. |
+| 5 | **Tanımlı olmayan kullanıcı** | CostCast'e eklenmemiş bir iş arkadaşınız kendi hesabıyla girmeyi denesin (sizin bilgisayarınızda, `http://localhost:5080`). | "Hesabınız CostCast'te tanımlı değil" mesajı. |
+| 6 | **Kullanıcı ekleme** | **Kullanıcılar** sayfası › iş arkadaşınızın hesabı (ör. `KURUM\ali.veli`) › rol: *Proje yöneticisi* › **Ekle**. Sonra 5. testi tekrarlayın. | Girebilir. Adı ve e-postası AD'den gelir. Yalnızca kendi projelerini görür. |
+| 7 | **Kullanıcıyı kapatma** | **Kullanıcılar**'da o kullanıcının **Aktif** işaretini kaldırın. | Bir sonraki tıklamasında oturumu kapanır. |
+
+Giriş ekranında **"Bu bağlantı şifrelenmiyor (HTTPS değil)"** uyarısı görmeniz normaldir. Tarayıcı ile CostCast arası bu testte HTTP'dir; zaten aynı bilgisayardasınız. **CostCast ile etki alanı denetleyicisi arasındaki** bağlantı ise LDAPS ile şifrelidir.
+
+---
+
+## 5. Genel arayüz testleri
+
+Önerilen sıra; her adım bir sonrakine veri hazırlar.
+
+1. **Unvanlar ve Maliyetler:**
+   - unvan tutarlarına bakın;
+   - **Varsayılan oranlar**'da **maaş güncellemesi aylarını** değiştirin (örneğin Mart + Eylül) ve **Oranları kaydet**;
+   - bir **birim** ekleyin.
+2. **Projeler › + Yeni proje:** ad, müşteri, başlangıç, süre, proje yöneticisi ve birim seçip oluşturun.
+3. **Rev.0 › Maliyet hesabı:** birkaç personel satırı ve diğer gider ekleyip kaydedin. Aylık grafiğin değiştiğini görün.
+4. **Varsayımlar ve dönemler:** maaş artışını ve aylarını değiştirin. Teklif tutarının değiştiğini ve **"Varsayımlar ne kadar etkili?"** bölümünü kontrol edin.
+5. **Rev özeti:**
+   - müşterinin sözleşmesini (.docx) ve bizim sözleşmemizi yükleyin;
+   - bir sözleşme değişikliği ve not ekleyin.
+6. **Teklif belgesi:** ödeme planını girin, teklif mektubunu oluşturup indirin, Word'de açın.
+7. **Rev özeti › Gönderildi olarak işaretle:** kontrol listesi tamamsa Rev dondurulur.
+8. **Yeni Rev aç (Rev.1):**
+   - müşterinin **değiştirilmiş** sözleşmesini yükleyin;
+   - maliyette bir değişiklik yapın.
+9. **Karşılaştır (Rev.0 ↔ Rev.1):**
+   - teklif farkı köprüsüne bakın;
+   - madde madde sözleşme değişikliklerine bakın;
+   - "Bizim sözleşmemiz" görünümüne geçin.
+10. **Pazarlık:** müşterinin istediği tutarı girin, bir senaryo kaydedin ve senaryodan yeni Rev açmayı deneyin.
+11. **Proje sayfası › Sonuçlandır** (Kabul / Kaybedildi / İptal).
+12. **Raporlar:** dönem seçin ve CSV indirin. Excel'de Türkçe karakterleri kontrol edin.
+13. **Değişiklik kaydı:**
+    - yaptığınız işlemlerin kişi ve zamanla listelendiğini görün;
+    - proje sayfasından açınca **"← Proje sayfasına dön"** bağlantısını görün.
+14. **Hesabım:** sayfaya bakın. Azure DevOps bu testte kapalı, o kısım çalışmaz; bu beklenen bir durumdur.
+15. **Ekip** (takım lideri rolüyle): bir iş arkadaşınıza takım lideri rolü verin ve tüm projeleri gördüğünü kontrol edin.
+16. **Telefon genişliği:** tarayıcı penceresini daraltın; tablolar ve menü kullanılabilir kalmalı.
+
+Bulduğunuz her sorunu şunlarla not edin:
+- hangi sayfa ve hangi adım;
+- ne beklediniz, ne oldu;
+- varsa ekran görüntüsü;
+- saat (günlükte bulmak için).
+
+---
+
+## 6. Durdurma, yeniden başlatma, yeni sürüm
+
+| Ne | Nasıl |
+|---|---|
+| **Durdurma** | CostCast'in çalıştığı PowerShell penceresinde **Ctrl+C**. |
+| **Yeniden başlatma** | Aynı komut: `powershell -ExecutionPolicy Bypass -File .\yerel-test.ps1`. Kurulum adımları atlanır, doğrudan başlar. Verileriniz durur. |
+| **Yeni sürüm** | CostCast'i durdurun. Yeni zip'i **aynı klasöre** açın, dosyaların üzerine yazılsın. `yerel-ayarlar.json` ve `veri\` klasörü pakette olmadığı için korunur. Sonra başlatın; veritabanı değişiklikleri ilk başlatmada uygulanır. |
+| **Ayarları yeniden bulma** | `.\yerel-test.ps1 -Reset`: AD ayarları yeniden bulunur, veritabanı parolası yenilenir. Veritabanındaki veriler **silinmez**. |
+| **Başka port** | `.\yerel-test.ps1 -Port 5090` |
+| **Başka etki alanı denetleyicisi** | `.\yerel-test.ps1 -Reset -LdapServer dc02.kurum.local` |
+
+Dosyalar:
+
+| Dosya / klasör | İçerik |
+|---|---|
+| `yerel-ayarlar.json` | Veritabanı bağlantısı (parolasıyla), AD ayarları. Elle düzenlenebilir; bir sonraki başlatmada geçerli olur. |
+| `veri\logs\` | Günlükler (`costcast-<tarih>.log`). Kim ne zaman girdi, hatalar. |
+| `veri\keys\` | Oturum çerezlerinin anahtarları. Silinirse herkesin oturumu kapanır; başka zararı yoktur. |
+
+---
+
+## 7. Sorun giderme
+
+| Belirti | Sebep ve çözüm |
+|---|---|
+| **"ASP.NET Core 10 calisma ortami bulunamadi"** | .NET 10 SDK'yı ya da ASP.NET Core 10 Runtime'ı kurun. `dotnet --list-runtimes` çıktısında `Microsoft.AspNetCore.App 10.x` görünmeli. |
+| **"psql.exe bulunamadi"** | PostgreSQL farklı bir klasöre kurulmuş. Yolunu verin: `.\yerel-test.ps1 -PgBin "D:\PostgreSQL\17\bin"` |
+| **"Veritabani olusturulamadi"** | `postgres` parolası yanlış, ya da PostgreSQL hizmeti çalışmıyor (Hizmetler › `postgresql-x64-17` › Başlat). PostgreSQL başka bir portta çalışıyorsa: `-PgPort 5433`. |
+| **"This Windows session is not a domain account"** | Bilgisayara yerel hesapla girilmiş. Etki alanı hesabıyla girin. |
+| **636 portu açık ama LDAPS başarısız** | Etki alanı denetleyicisinde LDAPS sertifikası yok, ya da bu bilgisayar sertifikayı veren kuruma güvenmiyor. BT'den LDAPS'in açılmasını isteyin. Betik bu durumda düz LDAP'ı (389) önerebilir: **yalnızca test içindir**, giriş ekranında yazılan parolalar şifresiz gider. |
+| **"... was not found under DC=..."** | Hesabınız farklı bir ağaçta. `yerel-ayarlar.json` içinde `Directory.BaseDn` değerini BT'nin verdiği değerle değiştirin. |
+| **"Windows oturumuyla devam et" parola soruyor ya da çalışmıyor** | Adres olarak `http://localhost:5080` kullanın (IP ya da bilgisayar adı değil). Yine olmuyorsa kullanıcı adı ve parolayla girin, sonra durumu bildirin. |
+| **"Hesabınız CostCast'te tanımlı değil" (sizin hesabınız için)** | İlk yönetici olarak sizin hesabınız yazıldı (`yerel-ayarlar.json` › `Directory.BootstrapAdmins`). Başka bir hesapla oturum açtıysanız o hesabı buraya ekleyip yeniden başlatın. |
+| **"Kurum dizinine ulaşılamadı"** | Etki alanı denetleyicisine o an ulaşılamıyor. `.\check-directory.ps1` ile kontrol edin. |
+| **"CostCast ayaga kalkmadi"** | Betik günlüğün son satırlarını gösterir. Çoğunlukla veritabanı bağlantısıdır (PostgreSQL durmuş ya da parola değişmiş): `-Reset` ile yeniden kurun. |
+| **Port kullanımda** | `-Port 5090` ile başka port seçin. |
+
+---
+
+## 8. Test bitince temizlik (isteğe bağlı)
+
+1. CostCast'i durdurun (Ctrl+C) ve `C:\CostCastTest` klasörünü silin.
+2. Veritabanını silmek için pgAdmin'de ya da şu komutla:
+
+   ```powershell
+   & "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -c "DROP DATABASE costcast" -c "DROP ROLE costcast"
+   ```

@@ -89,5 +89,9 @@ public class SignInServiceTests
         var ok = await dir.ValidateAsync("KURUM\\EKAYA", "dev-pm");
         Assert.Equal("KURUM\\ekaya", ok!.Account);
         Assert.Equal("E. Kaya", ok.DisplayName);
+
+        // Windows sign-in: the account is already confirmed, only the name is looked up.
+        Assert.Equal("E. Kaya", (await dir.LookupAsync("KURUM\\ekaya"))!.DisplayName);
+        Assert.Null(await dir.LookupAsync("KURUM\\yok"));
     }
 }
