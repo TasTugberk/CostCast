@@ -25,14 +25,24 @@ public static class ProjectEndpoints
         g.MapGet("/{id:int}", (int id, ClaimsPrincipal me, ProjectService svc, CancellationToken ct) =>
             Run(async () => Results.Ok(await svc.GetAsync(Actor(me), id, ct))));
 
-        g.MapPost("", (NewProject req, ClaimsPrincipal me, ProjectService svc, CancellationToken ct) =>
-            Run(async () => Results.Ok(new { id = await svc.CreateAsync(Actor(me), req, ct) })));
+        g.MapPost("", (NewProject req, ClaimsPrincipal me, ProjectService svc, IAzureDevOpsClient az, CancellationToken ct) =>
+            Run(async () =>
+            {
+                if (!az.Available && !string.IsNullOrWhiteSpace(req.AzureDevOpsProject)) return AzureOff();
+                return Results.Ok(new { id = await svc.CreateAsync(Actor(me), req, ct) });
+            }));
 
         g.MapPut("/{id:int}/pms", (int id, SetPmsRequest req, ClaimsPrincipal me, ProjectService svc, CancellationToken ct) =>
             Run(async () => { await svc.SetPmsAsync(Actor(me), id, req.PmIds ?? [], ct); return Results.NoContent(); }));
 
-        g.MapPut("/{id:int}/azure", (int id, SetAzureRequest req, ClaimsPrincipal me, ProjectService svc, CancellationToken ct) =>
-            Run(async () => { await svc.SetAzureProjectAsync(Actor(me), id, req.Project, ct); return Results.NoContent(); }));
+        // Removing a link always works; linking needs Azure DevOps to be on.
+        g.MapPut("/{id:int}/azure", (int id, SetAzureRequest req, ClaimsPrincipal me, ProjectService svc, IAzureDevOpsClient az, CancellationToken ct) =>
+            Run(async () =>
+            {
+                if (!az.Available && !string.IsNullOrWhiteSpace(req.Project)) return AzureOff();
+                await svc.SetAzureProjectAsync(Actor(me), id, req.Project, ct);
+                return Results.NoContent();
+            }));
 
         g.MapPost("/{id:int}/close", (int id, CloseRequest req, ClaimsPrincipal me, ProjectService svc, CancellationToken ct) =>
             Run(async () => { await svc.CloseAsync(Actor(me), id, req.Outcome, req.Reason, req.Note, ct); return Results.NoContent(); }));
@@ -74,9 +84,13 @@ public static class ProjectEndpoints
 
         app.MapGet("/api/people/project-managers", async (ProjectService svc, CancellationToken ct) => Results.Ok(await svc.ProjectManagersAsync(ct)));
 
+        // Whether the screens show the Azure DevOps parts at all.
+        app.MapGet("/api/azure/status", (IAzureDevOpsClient az) => Results.Ok(new { enabled = az.Available }));
+
         // "linked": already used by a CostCast project (any PM's), so it isn't picked twice by mistake.
         app.MapGet("/api/azure/projects", async (ClaimsPrincipal me, IAzureDevOpsClient az, AzureTokenService tokens, IOptions<AzureDevOpsOptions> o, CostCastDbContext db, CancellationToken ct) =>
         {
+            if (!az.Available) return Results.Ok(Array.Empty<object>());
             var linked = (await db.Projects.Where(p => p.AzureDevOpsProject != null).Select(p => p.AzureDevOpsProject!).ToListAsync(ct)).ToHashSet();
             // "UserPat" mode: the user's own token, so the list is the projects this user can see.
             string? token = null;
@@ -99,6 +113,9 @@ public static class ProjectEndpoints
             return Results.Ok(projects.Select(p => new { p.Name, p.Description, p.LastUpdated, url = az.ProjectUrl(p.Name), linked = linked.Contains(p.Name) }));
         });
     }
+
+    private static IResult AzureOff() =>
+        Results.Problem(detail: "Azure DevOps bağlantısı bu kurulumda kapalı; proje Azure DevOps'a bağlanamaz.", statusCode: 400);
 
     public static Actor Actor(ClaimsPrincipal me) => new(me.UserId(),
         me.FindAll(ClaimTypes.Role).Aggregate(UserRoles.None, (acc, c) => Enum.TryParse<UserRoles>(c.Value, out var r) ? acc | r : acc));
