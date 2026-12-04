@@ -42,6 +42,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         var users = await db.Users.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
         var issues = await db.Issues.AsNoTracking().Where(i => i.ProjectId == projectId).OrderBy(i => i.Done).ThenBy(i => i.Id).ToListAsync(ct);
         var revNumbers = project.Revs.ToDictionary(r => r.Id, r => r.Number);
+        var projectUnitIds = await db.Set<ProjectUnit>().AsNoTracking().Where(u => u.ProjectId == project.Id).Select(u => u.UnitId).ToListAsync(ct);
 
         var dto = new RevDetail(
             rev.Id, project.Id, project.Name, project.Client, project.Status == ProjectStatus.Open, project.AzureDevOpsProject,
@@ -50,9 +51,8 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             rev.CopiedFromRevId is { } c ? revNumbers.GetValueOrDefault(c) : null,
             rev.Number == latestNumber, Editable(project, rev), rev.Version,
             new AssumptionsDto(rev.Assumptions.ProjectStart, rev.Assumptions.DurationMonths, rev.Assumptions.PriceDate,
-                rev.Assumptions.SalaryRaisePercent, rev.Assumptions.PriceIncreasePercent, rev.Assumptions.KurumPayiPercent, rev.Assumptions.TolerancePercent,
-                rev.Assumptions.UsdRate, rev.Assumptions.UsdRateDate, pinned.Id, pinned.EffectiveFrom,
-                RaiseMonths.ToList(rev.Assumptions.SalaryRaiseMonths)),
+                [.. rev.Assumptions.SalaryRaises.Percents], rev.Assumptions.PriceIncreasePercent, rev.Assumptions.KurumPayiPercent, rev.Assumptions.TolerancePercent,
+                rev.Assumptions.UsdRate, rev.Assumptions.UsdRateDate, pinned.Id, pinned.EffectiveFrom),
             update, ToDto(cost, rev),
             rev.PersonnelLines.OrderBy(l => l.SortOrder).Select(ToDto).ToList(),
             rev.OtherCostLines.OrderBy(o => o.SortOrder).Select(ToDto).ToList(),
@@ -63,7 +63,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             issues.Select(i => new IssueDto(i.Id, i.Text, i.ArticleNo, i.RevId is { } r ? revNumbers.GetValueOrDefault(r) : null, i.Done)).ToList(),
             rev.Documents.OrderByDescending(d => d.UploadedAt).Select(d => new DocumentDto(d.Id, d.Kind, d.FileName, d.Size, d.UploadedAt, users.GetValueOrDefault(d.UploadedById, "?"), d.Replaced, d.OfferAmount, d.ComparisonNote)).ToList(),
             rev.PaymentPlan.OrderBy(p => p.SortOrder).Select(p => new PaymentItemDto(p.Condition, p.Percent)).ToList(),
-            rev.OfferLetter, Checklist(rev, cost, update), project.Revs.Select(r => r.Number).OrderBy(n => n).ToList());
+            rev.OfferLetter, Checklist(rev, cost, update), project.Revs.Select(r => r.Number).OrderBy(n => n).ToList(), projectUnitIds);
         return dto;
     }
 
@@ -127,6 +127,10 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         var others = req.Others ?? [];
         var keepP = personnel.Where(l => l.Id is not null).Select(l => l.Id!.Value).ToHashSet();
         var keepO = others.Where(o => o.Id is not null).Select(o => o.Id!.Value).ToHashSet();
+        // A unit added on the Maliyet hesabı page becomes one of the project's units (shown on the project page and lists).
+        var projectUnits = await db.Set<ProjectUnit>().Where(u => u.ProjectId == project.Id).Select(u => u.UnitId).ToListAsync(ct);
+        foreach (var unitId in personnel.Select(l => l.UnitId).Distinct().Except(projectUnits))
+            db.Add(new ProjectUnit { ProjectId = project.Id, UnitId = unitId });
         foreach (var gone in rev.PersonnelLines.Where(l => !keepP.Contains(l.Id)).ToList()) { rev.PersonnelLines.Remove(gone); db.Remove(gone); }
         foreach (var gone in rev.OtherCostLines.Where(o => !keepO.Contains(o.Id)).ToList()) { rev.OtherCostLines.Remove(gone); db.Remove(gone); }
         for (var i = 0; i < personnel.Count; i++)
@@ -153,14 +157,11 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
     {
         var (_, rev) = await LoadForEdit(actor, projectId, number, req.Version, ct);
         static bool Pct(decimal v) => v >= 0 && v <= 100;
-        if (!Pct(req.SalaryRaisePercent) || !Pct(req.PriceIncreasePercent) || !Pct(req.KurumPayiPercent) || !Pct(req.TolerancePercent))
+        if (!Pct(req.PriceIncreasePercent) || !Pct(req.KurumPayiPercent) || !Pct(req.TolerancePercent))
             throw new RevException("Oranlar %0 ile %100 arasında olmalı.");
+        if (!RaiseSchedule.TryCreate(req.SalaryRaises, out var raises, out var raiseError)) throw new RevException(raiseError);
         if (req.UsdRate <= 0) throw new RevException("Döviz kuru sıfırdan büyük olmalı.");
-        int? raiseMonths = null;
-        if (req.SalaryRaiseMonths is not null)
-            raiseMonths = RaiseMonths.FromList(req.SalaryRaiseMonths) ?? throw new RevException("Maaş artışı için en az bir ay seçin.");
         var a = rev.Assumptions;
-        if (raiseMonths is { } rm) a.SalaryRaiseMonths = rm;
         if (req.DurationMonths is { } d)
         {
             if (d is < 1 or > 120) throw new RevException("Süre 1 ile 120 ay arasında olmalı.");
@@ -170,7 +171,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         }
         if (req.ProjectStart is { } ps) a.ProjectStart = new DateOnly(ps.Year, ps.Month, 1);
         if (req.PriceDate is { } pd) a.PriceDate = new DateOnly(pd.Year, pd.Month, 1);
-        a.SalaryRaisePercent = req.SalaryRaisePercent;
+        a.SalaryRaises = raises;
         a.PriceIncreasePercent = req.PriceIncreasePercent;
         a.KurumPayiPercent = req.KurumPayiPercent;
         a.TolerancePercent = req.TolerancePercent;
@@ -470,7 +471,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             Assumptions = new RevAssumptions
             {
                 ProjectStart = a.ProjectStart, DurationMonths = a.DurationMonths, PriceDate = a.PriceDate,
-                SalaryRaisePercent = a.SalaryRaisePercent, SalaryRaiseMonths = a.SalaryRaiseMonths, PriceIncreasePercent = a.PriceIncreasePercent,
+                SalaryRaises = a.SalaryRaises, PriceIncreasePercent = a.PriceIncreasePercent,
                 KurumPayiPercent = a.KurumPayiPercent, TolerancePercent = a.TolerancePercent,
                 UsdRate = settings.UsdRate, UsdRateDate = settings.UsdRateDate,
                 TitleCostTableId = useNew ? newest.Id : a.TitleCostTableId

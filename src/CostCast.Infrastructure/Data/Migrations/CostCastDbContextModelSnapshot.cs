@@ -36,11 +36,10 @@ namespace CostCast.Infrastructure.Data.Migrations
                     b.Property<decimal>("PriceIncreasePercent")
                         .HasColumnType("numeric");
 
-                    b.Property<int>("SalaryRaiseMonths")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal>("SalaryRaisePercent")
-                        .HasColumnType("numeric");
+                    b.Property<string>("SalaryRaises")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<decimal>("TolerancePercent")
                         .HasColumnType("numeric");
@@ -65,8 +64,7 @@ namespace CostCast.Infrastructure.Data.Migrations
                             Id = 1,
                             KurumPayiPercent = 7m,
                             PriceIncreasePercent = 30m,
-                            SalaryRaiseMonths = 65,
-                            SalaryRaisePercent = 12m,
+                            SalaryRaises = "12;0;0;0;0;0;12;0;0;0;0;0",
                             TolerancePercent = 15m,
                             UsdRate = 43m,
                             UsdRateDate = new DateOnly(2026, 12, 3)
@@ -1113,11 +1111,10 @@ namespace CostCast.Infrastructure.Data.Migrations
                             b1.Property<DateOnly>("ProjectStart")
                                 .HasColumnType("date");
 
-                            b1.Property<int>("SalaryRaiseMonths")
-                                .HasColumnType("integer");
-
-                            b1.Property<decimal>("SalaryRaisePercent")
-                                .HasColumnType("numeric");
+                            b1.Property<string>("SalaryRaises")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)");
 
                             b1.Property<int>("TitleCostTableId")
                                 .HasColumnType("integer");

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
+import { DateInput } from '../DateInput';
 import { tl } from '../format';
 import { STATE, type ProjectState } from '../projects/types';
 
@@ -67,8 +68,8 @@ export function ReportsPage() {
         <span role="group" aria-label="Hazır dönemler" className="row" style={{ gap: 6, alignSelf: 'flex-end' }}>
           {ps.map((p) => <button key={p.key} type="button" className={'seg' + (active === p.key ? ' on' : '')} aria-pressed={active === p.key} onClick={() => setPeriod(p.from, p.to)}>{p.label}</button>)}
         </span>
-        <label className="field">Başlangıç<input type="date" value={from} onChange={(e) => e.target.value && setPeriod(e.target.value, to)} /></label>
-        <label className="field">Bitiş<input type="date" value={to} onChange={(e) => e.target.value && setPeriod(from, e.target.value)} /></label>
+        <label className="field">Başlangıç<DateInput value={from} onChange={(v) => v && setPeriod(v, to)} /></label>
+        <label className="field">Bitiş<DateInput value={to} onChange={(v) => v && setPeriod(from, v)} /></label>
       </section>
 
       {error && <div role="alert" className="alert-error">{error}</div>}

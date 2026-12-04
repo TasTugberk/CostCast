@@ -22,10 +22,15 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
     {
         c.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>();
         c.Properties<DateTimeOffset?>().HaveConversion<UtcDateTimeOffsetConverter>();
+        // Salary raises by month: twelve numbers in one column, e.g. "10;0;0;0;0;0;8;0;0;0;0;0".
+        c.Properties<Domain.Costing.RaiseSchedule>().HaveConversion<RaiseScheduleConverter>().HaveMaxLength(200);
     }
 
     private sealed class UtcDateTimeOffsetConverter() : Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTimeOffset, DateTimeOffset>(
         v => v.ToUniversalTime(), v => v);
+
+    private sealed class RaiseScheduleConverter() : Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<Domain.Costing.RaiseSchedule, string>(
+        v => v.Serialize(), v => Domain.Costing.RaiseSchedule.Parse(v));
 
     protected override void OnModelCreating(ModelBuilder b)
     {

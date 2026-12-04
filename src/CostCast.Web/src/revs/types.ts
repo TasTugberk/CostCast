@@ -4,10 +4,10 @@ export type DocumentKind = 'ClientContract' | 'OurContract' | 'OfferLetter' | 'B
 
 export interface Assumptions {
   projectStart: string; durationMonths: number; priceDate: string;
-  salaryRaisePercent: number; priceIncreasePercent: number; kurumPayiPercent: number; tolerancePercent: number;
+  /** Salary raise percent of each calendar month, Ocak first (12 values; 0 = no raise). */
+  salaryRaises: number[];
+  priceIncreasePercent: number; kurumPayiPercent: number; tolerancePercent: number;
   usdRate: number; usdRateDate: string; titleCostTableId: number; titleCostTableDate: string;
-  /** Calendar months 1–12 of the salary raises (default Ocak and Temmuz). */
-  salaryRaiseMonths: number[];
 }
 export interface PersonnelLine { id: number | null; unitId: number; titleId: number; people: number; startMonth: number; months: number; workRatioPercent: number; copiedFromLineId: number | null }
 export interface OtherLine { id: number | null; name: string; hint: string | null; price: number; purchaseMonth: number; copiedFromLineId: number | null }
@@ -35,6 +35,8 @@ export interface RevDetail {
   previous: { number: number; offer: number; personnel: PersonnelLine[]; others: OtherLine[] } | null;
   contractChanges: ContractChange[]; notes: Note[]; issues: Issue[]; documents: Doc[];
   paymentPlan: { condition: string; percent: number }[]; offerLetter: OfferLetterSettings; checklist: Step[]; revNumbers: number[];
+  /** Units chosen for the project (Maliyet hesabı shows a section for each). */
+  projectUnitIds: number[];
 }
 
 export const fileSize = (b: number) => (b > 1024 * 1024 ? (b / 1024 / 1024).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');

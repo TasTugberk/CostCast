@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth/AuthContext';
-import { dateTr, num, parseTr, pct, raiseMonthsText } from '../format';
-import { RaiseMonthsPicker } from '../RaiseMonthsPicker';
+import { dateTr, num, parseTr, pct } from '../format';
+import { RaiseEditor, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
+import { DateInput, MonthInput } from '../DateInput';
 
 interface Title { id: number; name: string; predefined: boolean; sortOrder: number }
 interface Unit { id: number; name: string }
 interface Table { id: number; effectiveFrom: string; savedAt: string; savedBy: string | null; entries: { titleId: number; monthlyCost: number }[] }
-interface Rates { salaryRaiseMonths: number[]; salaryRaisePercent: number; priceIncreasePercent: number; kurumPayiPercent: number; tolerancePercent: number; usdRate: number; usdRateDate: string }
+interface Rates { salaryRaises: number[]; priceIncreasePercent: number; kurumPayiPercent: number; tolerancePercent: number; usdRate: number; usdRateDate: string }
 interface Catalog { titles: Title[]; units: Unit[]; tables: Table[]; rates: Rates }
 
 const PAL = [['#1E3A8A', '#FFFFFF', '#1E3A8A'], ['#1D4ED8', '#FFFFFF', '#1D4ED8'], ['#DBEAFE', '#1E3A8A', '#3B82F6'], ['#EFF6FF', '#1E3A8A', '#60A5FA'], ['#F1F5F9', '#334155', '#93C5FD']];
@@ -109,7 +110,7 @@ export function TitleCostsPage() {
             </span>
             <label className="field">
               Geçerlilik başlangıcı
-              <input type="month" value={draftDate} onChange={(e) => setDraftDate(e.target.value)} />
+              <MonthInput value={draftDate} onChange={setDraftDate} />
             </label>
             <button className="btn-pri small-btn" type="button" disabled={changed.length === 0} onClick={() => setConfirm(true)}>Kaydet</button>
             <button className="btn-sec" type="button" onClick={() => { setDraft(null); setConfirm(false); }}>Vazgeç</button>
@@ -160,13 +161,13 @@ export function TitleCostsPage() {
         </section>
 
         <aside className="side">
+          <Units units={cat.units} canEdit={canEdit} onAdded={async (m) => { await load(); setMsg(m); }} onError={setError} />
           <Rates rates={cat.rates} canEdit={canEdit} onSaved={async (m) => { await load(); setMsg(m); }} onError={setError} />
           <section className="card pad stack">
             <h2 className="h side-title">Bu değişiklik neyi etkiler?</h2>
             <p className="muted">Yeni bir tablo kaydedildiğinde taslak Rev'lerde uyarı çıkar; teklif ekibi yeni tutarları kullanıp kullanmamaya karar verir. Taslak Rev'lere etkisi, Rev ekranları eklendiğinde burada listelenecek.</p>
             <p className="muted small">Gönderilmiş Rev'ler ve kabul edilen projeler etkilenmez; o tutarlar dondurulmuştur.</p>
           </section>
-          <Units units={cat.units} canEdit={canEdit} onAdded={async (m) => { await load(); setMsg(m); }} onError={setError} />
           <section className="card pad stack">
             <h2 className="h side-title">Aylık maliyete neler dahil?</h2>
             <ul className="checks"><li>Brüt maaş</li><li>İşveren SGK ve işsizlik sigortası payı</li><li>Yemek, ulaşım gibi yan ödemeler</li></ul>
@@ -200,12 +201,13 @@ function AddTitle({ onAdded, onError }: { onAdded: (msg: string) => void; onErro
 
 function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: boolean; onSaved: (m: string) => void; onError: (e: string) => void }) {
   const fmt = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 4 });
-  const [f, setF] = useState({ raise: fmt(rates.salaryRaisePercent), infl: fmt(rates.priceIncreasePercent), kp: fmt(rates.kurumPayiPercent), tol: fmt(rates.tolerancePercent), usd: rates.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }), date: rates.usdRateDate.slice(0, 10) });
-  const [months, setMonths] = useState(rates.salaryRaiseMonths);
-  const dirty = months.join() !== rates.salaryRaiseMonths.join() || parseTr(f.raise) !== rates.salaryRaisePercent || parseTr(f.infl) !== rates.priceIncreasePercent || parseTr(f.kp) !== rates.kurumPayiPercent || parseTr(f.tol) !== rates.tolerancePercent || parseTr(f.usd) !== rates.usdRate || f.date !== rates.usdRateDate.slice(0, 10);
+  const [f, setF] = useState({ infl: fmt(rates.priceIncreasePercent), kp: fmt(rates.kurumPayiPercent), tol: fmt(rates.tolerancePercent), usd: rates.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }), date: rates.usdRateDate.slice(0, 10) });
+  const [raises, setRaises] = useState(() => toRaiseInputs(rates.salaryRaises));
+  const raisesNow = raisesFromInputs(raises);
+  const dirty = raisesNow?.join() !== rates.salaryRaises.join() || parseTr(f.infl) !== rates.priceIncreasePercent || parseTr(f.kp) !== rates.kurumPayiPercent || parseTr(f.tol) !== rates.tolerancePercent || parseTr(f.usd) !== rates.usdRate || f.date !== rates.usdRateDate.slice(0, 10);
   async function save() {
     try {
-      await api('/api/catalog/rates', { method: 'PUT', body: JSON.stringify({ salaryRaisePercent: parseTr(f.raise), priceIncreasePercent: parseTr(f.infl), kurumPayiPercent: parseTr(f.kp), tolerancePercent: parseTr(f.tol), usdRate: parseTr(f.usd), usdRateDate: f.date, salaryRaiseMonths: months }) });
+      await api('/api/catalog/rates', { method: 'PUT', body: JSON.stringify({ salaryRaises: raisesNow, priceIncreasePercent: parseTr(f.infl), kurumPayiPercent: parseTr(f.kp), tolerancePercent: parseTr(f.tol), usdRate: parseTr(f.usd), usdRateDate: f.date }) });
       onSaved('Varsayılan oranlar kaydedildi. Yeni açılan Rev\'ler bu değerlerle başlar.');
     } catch (err) { onError(err instanceof ApiError ? err.message : 'Kaydedilemedi.'); }
   }
@@ -219,17 +221,17 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
     <section className="card pad stack" aria-labelledby="rt-h">
       <h2 id="rt-h" className="h side-title">Varsayılan oranlar</h2>
       <p className="muted small">Yeni açılan Rev'ler bu oranlarla başlar. Bir Rev'in kendi oranları o Rev'in "Varsayımlar ve dönemler" sekmesinden değiştirilir; Rev gönderilince dondurulur.</p>
-      {field('raise', 'Maaş güncellemesi', `Seçili aylarda (${raiseMonthsText(months)}), tüm unvanlara`, '%')}
-      <div className="stack" style={{ gap: 6 }}>
-        <b>Maaş güncellemesi ayları</b>
-        <RaiseMonthsPicker value={months} disabled={!canEdit} onChange={setMonths} />
+      <div className="stack" style={{ gap: 8 }}>
+        <b>Maaş güncellemeleri</b>
+        <span className="muted small">Artış olan aya oran yazın; o ay tüm unvanlara uygulanır.</span>
+        <RaiseEditor value={raises} disabled={!canEdit} columns={3} onChange={setRaises} />
       </div>
       {field('infl', 'Fiyat artışı (yıllık)', 'Diğer giderler, alım ayına kadar', '%')}
       {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir', '%')}
       {field('tol', 'Tolerans', 'Öngörülemeyen giderler için', '%')}
       {field('usd', 'Döviz kuru (1 USD)', 'Kapalı ağ: kuru siz girersiniz', '₺')}
-      <label className="field">Kur tarihi<input type="date" readOnly={!canEdit} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
-      {canEdit && <button className="btn-pri small-btn" type="button" disabled={!dirty} onClick={save}>Oranları kaydet</button>}
+      <label className="field">Kur tarihi<DateInput readOnly={!canEdit} value={f.date} onChange={(v) => setF({ ...f, date: v })} /></label>
+      {canEdit && <button className="btn-pri small-btn" type="button" disabled={!dirty || !raisesNow} onClick={save}>Oranları kaydet</button>}
     </section>
   );
 }

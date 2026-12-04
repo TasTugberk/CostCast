@@ -120,28 +120,45 @@ public class ReviewFixTests
     }
 
     [Fact]
-    public async Task A_revs_raise_months_can_be_chosen_and_change_the_offer()
+    public async Task A_revs_raises_have_a_percent_per_month_and_change_the_offer()
     {
         var r = await _revs.GetAsync(_kaya, _pid, 0);
-        Assert.Equal([1, 7], r.Assumptions.SalaryRaiseMonths); // from the default rates
+        Assert.Equal([12m, 0, 0, 0, 0, 0, 12m, 0, 0, 0, 0, 0], r.Assumptions.SalaryRaises); // from the default rates
         await _revs.SaveCostAsync(_kaya, _pid, 0, new SaveCostRequest(r.Version, [Line(2)], []));
         r = await _revs.GetAsync(_kaya, _pid, 0);
         var before = r.Cost.Offer;
         var a = r.Assumptions;
-        SaveAssumptionsRequest Req(uint v, List<int>? months) => new(v, null, null, null, a.SalaryRaisePercent, a.PriceIncreasePercent,
-            a.KurumPayiPercent, a.TolerancePercent, a.UsdRate, a.UsdRateDate, months);
+        SaveAssumptionsRequest Req(uint v, List<decimal> raises) => new(v, null, null, null, raises, a.PriceIncreasePercent,
+            a.KurumPayiPercent, a.TolerancePercent, a.UsdRate, a.UsdRateDate);
 
-        // Every month instead of twice a year: more raises, a higher offer.
-        await _revs.SaveAssumptionsAsync(_kaya, _pid, 0, Req(r.Version, [.. Enumerable.Range(1, 12)]));
+        // Ocak %10, Temmuz %8 instead of %12 twice: lower raises, a lower offer.
+        await _revs.SaveAssumptionsAsync(_kaya, _pid, 0, Req(r.Version, [10m, 0, 0, 0, 0, 0, 8m, 0, 0, 0, 0, 0]));
         r = await _revs.GetAsync(_kaya, _pid, 0);
-        Assert.Equal(12, r.Assumptions.SalaryRaiseMonths.Count);
-        Assert.True(r.Cost.Offer > before);
+        Assert.Equal([10m, 0, 0, 0, 0, 0, 8m, 0, 0, 0, 0, 0], r.Assumptions.SalaryRaises);
+        Assert.True(r.Cost.Offer < before);
 
-        // Not sending the months keeps them; an empty list is refused.
-        await _revs.SaveAssumptionsAsync(_kaya, _pid, 0, Req(r.Version, null));
-        Assert.Equal(12, (await _revs.GetAsync(_kaya, _pid, 0)).Assumptions.SalaryRaiseMonths.Count);
-        var ex = await Assert.ThrowsAsync<RevException>(() => _revs.SaveAssumptionsAsync(_kaya, _pid, 0, Req(r.Version, [])));
-        Assert.Equal("Maaş artışı için en az bir ay seçin.", ex.Message);
+        // The sensitivity raises every raise month by one point.
+        Assert.True((await _revs.SensitivityAsync(_kaya, _pid, 0)).SalaryRaisePlus1 > 0);
+
+        var ex = await Assert.ThrowsAsync<RevException>(() => _revs.SaveAssumptionsAsync(_kaya, _pid, 0, Req(r.Version, [0, 0, -1m, 0, 0, 0, 0, 0, 0, 0, 0, 0])));
+        Assert.Equal("Mart: maaş artışı %0 ile %100 arasında olmalı.", ex.Message);
+    }
+
+    [Fact]
+    public async Task The_projects_units_come_with_the_rev_and_a_unit_added_in_the_cost_joins_the_project()
+    {
+        var r = await _revs.GetAsync(_kaya, _pid, 0);
+        Assert.Equal([1], r.ProjectUnitIds); // chosen when the project was opened
+
+        // Staff of another unit on Maliyet hesabı: that unit becomes one of the project's units.
+        await _revs.SaveCostAsync(_kaya, _pid, 0, new SaveCostRequest(r.Version, [Line(2) with { UnitId = 2 }], []));
+        Assert.Equal([1, 2], (await _revs.GetAsync(_kaya, _pid, 0)).ProjectUnitIds.Order());
+        Assert.Equal(2, (await _projects.GetAsync(_kaya, _pid)).Units.Count);
+
+        // Saving again adds nothing twice.
+        r = await _revs.GetAsync(_kaya, _pid, 0);
+        await _revs.SaveCostAsync(_kaya, _pid, 0, new SaveCostRequest(r.Version, [.. r.Personnel], []));
+        Assert.Equal(2, _db.Set<ProjectUnit>().Count(u => u.ProjectId == _pid));
     }
 
     [Fact]

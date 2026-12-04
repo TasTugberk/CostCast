@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
+import { DateInput } from '../DateInput';
 import { dateTr, tl } from '../format';
 import { numSuffix, revWith, type ProjectDetail } from '../projects/types';
 import type { RevDetail } from './types';
@@ -99,7 +100,7 @@ export function NewRevPage() {
                 {p.revs.filter((r) => r.status === 'Sent').map((r) => <option key={r.id} value={r.number}>Rev.{r.number} · {r.offer > 0 ? tl(r.offer) : 'maliyet yok'}</option>)}
               </select>
             </label>
-            <label className="field">Son yanıt tarihi<input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
+            <label className="field">Son yanıt tarihi<DateInput value={due} onChange={setDue} clearable /></label>
           </div>
           {hasNewer && (
             <fieldset className="plain stack" style={{ gap: 8 }}>

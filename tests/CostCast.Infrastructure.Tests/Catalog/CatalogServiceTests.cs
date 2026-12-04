@@ -86,22 +86,28 @@ public class CatalogServiceTests
     [Fact]
     public async Task Default_rates_are_validated_and_saved()
     {
-        var r = await _svc.SaveRatesAsync(Actor, new DefaultRates(12, 30, 7, 15, 44.25m, new DateOnly(2026, 12, 10)));
+        var r = await _svc.SaveRatesAsync(Actor, new DefaultRates(Raises(12, 12), 30, 7, 15, 44.25m, new DateOnly(2026, 12, 10)));
         Assert.Equal(44.25m, r.UsdRate);
-        await Assert.ThrowsAsync<CatalogException>(() => _svc.SaveRatesAsync(Actor, new DefaultRates(12, 30, 7, 15, 0, new DateOnly(2026, 12, 10))));
-        await Assert.ThrowsAsync<CatalogException>(() => _svc.SaveRatesAsync(Actor, new DefaultRates(120, 30, 7, 15, 43, new DateOnly(2026, 12, 10))));
+        await Assert.ThrowsAsync<CatalogException>(() => _svc.SaveRatesAsync(Actor, new DefaultRates(Raises(12, 12), 30, 7, 15, 0, new DateOnly(2026, 12, 10))));
+        await Assert.ThrowsAsync<CatalogException>(() => _svc.SaveRatesAsync(Actor, new DefaultRates(Raises(12, 12), 120, 7, 15, 43, new DateOnly(2026, 12, 10))));
     }
 
+    /// <summary>Ocak and Temmuz percents, other months 0.</summary>
+    private static List<decimal> Raises(decimal ocak, decimal temmuz) => [ocak, 0, 0, 0, 0, 0, temmuz, 0, 0, 0, 0, 0];
+
     [Fact]
-    public async Task Default_raise_months_are_saved_and_kept_when_not_sent()
+    public async Task Default_raises_have_a_percent_per_month()
     {
-        Assert.Equal([1, 7], (await _svc.RatesAsync()).SalaryRaiseMonths);
-        var r = await _svc.SaveRatesAsync(Actor, new DefaultRates(12, 30, 7, 15, 43, new DateOnly(2026, 12, 10), [9, 3]));
-        Assert.Equal([3, 9], r.SalaryRaiseMonths);
-        // An older page that doesn't send the months keeps them.
-        r = await _svc.SaveRatesAsync(Actor, new DefaultRates(13, 30, 7, 15, 43, new DateOnly(2026, 12, 10)));
-        Assert.Equal([3, 9], r.SalaryRaiseMonths);
-        var ex = await Assert.ThrowsAsync<CatalogException>(() => _svc.SaveRatesAsync(Actor, new DefaultRates(12, 30, 7, 15, 43, new DateOnly(2026, 12, 10), [])));
-        Assert.Equal("Maaş artışı için en az bir ay seçin.", ex.Message);
+        Assert.Equal(Raises(12, 12), (await _svc.RatesAsync()).SalaryRaises);
+        var r = await _svc.SaveRatesAsync(Actor, new DefaultRates(Raises(10, 8), 30, 7, 15, 43, new DateOnly(2026, 12, 10)));
+        Assert.Equal(Raises(10, 8), r.SalaryRaises);
+        // No raise at all is allowed (the screen says so).
+        r = await _svc.SaveRatesAsync(Actor, new DefaultRates(Raises(0, 0), 30, 7, 15, 43, new DateOnly(2026, 12, 10)));
+        Assert.All(r.SalaryRaises, p => Assert.Equal(0m, p));
+
+        var ex = await Assert.ThrowsAsync<CatalogException>(() => _svc.SaveRatesAsync(Actor, new DefaultRates(Raises(10, 150), 30, 7, 15, 43, new DateOnly(2026, 12, 10))));
+        Assert.Equal("Temmuz: maaş artışı %0 ile %100 arasında olmalı.", ex.Message);
+        ex = await Assert.ThrowsAsync<CatalogException>(() => _svc.SaveRatesAsync(Actor, new DefaultRates([10m], 30, 7, 15, 43, new DateOnly(2026, 12, 10))));
+        Assert.Equal("Maaş artışı için 12 ayın oranı gönderilmeli.", ex.Message);
     }
 }

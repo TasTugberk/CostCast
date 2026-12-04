@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { dateTr, parseTr, raiseMonthsText, tl, usd } from '../format';
-import { RaiseMonthsPicker } from '../RaiseMonthsPicker';
+import { dateTr, parseTr, tl, usd } from '../format';
+import { RaiseEditor, raiseError, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
+import { DateInput, MonthInput } from '../DateInput';
 import { useRev } from './RevLayout';
 import type { RevDetail } from './types';
 
@@ -19,24 +20,27 @@ export function AssumptionsTab() {
   const edit = rev.editable;
   const fmt = (n: number, d = 2) => n.toLocaleString('tr-TR', { maximumFractionDigits: d });
   const initial = () => ({
-    raise: fmt(a.salaryRaisePercent), infl: fmt(a.priceIncreasePercent), kp: fmt(a.kurumPayiPercent), tol: fmt(a.tolerancePercent),
+    infl: fmt(a.priceIncreasePercent), kp: fmt(a.kurumPayiPercent), tol: fmt(a.tolerancePercent),
     usd: a.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }), usdDate: a.usdRateDate.slice(0, 10),
     start: a.projectStart.slice(0, 7), duration: String(a.durationMonths), priceDate: a.priceDate.slice(0, 7),
-    raiseMonths: a.salaryRaiseMonths
+    raises: toRaiseInputs(a.salaryRaises)
   });
-  const when = raiseMonthsText(a.salaryRaiseMonths); // the saved months, for the texts below
   const [f, setF] = useState(initial);
   useEffect(() => setF(initial()), [rev]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(f) !== JSON.stringify(initial());
   const [sens, setSens] = useState<Sensitivity | null>(null);
   const [slip, setSlip] = useState(2);
   useEffect(() => { api<Sensitivity>(`${base}/sensitivity`).then(setSens).catch(() => setSens(null)); }, [base, rev]);
+  // For the "Varsayılan oranlar" button of the raise editor.
+  const [defaults, setDefaults] = useState<number[] | null>(null);
+  useEffect(() => { if (edit) api<{ rates: { salaryRaises: number[] } }>('/api/catalog').then((c) => setDefaults(c.rates.salaryRaises)).catch(() => {}); }, [edit]);
+  const raisesBad = raiseError(f.raises) !== null;
 
   const save = () => run(async () => setRev(await api<RevDetail>(`${base}/assumptions`, {
     method: 'PUT', body: JSON.stringify({
       version: rev.version, projectStart: f.start + '-01', durationMonths: Number(f.duration), priceDate: f.priceDate + '-01',
-      salaryRaisePercent: parseTr(f.raise), priceIncreasePercent: parseTr(f.infl), kurumPayiPercent: parseTr(f.kp), tolerancePercent: parseTr(f.tol),
-      usdRate: parseTr(f.usd), usdRateDate: f.usdDate, salaryRaiseMonths: f.raiseMonths
+      salaryRaises: raisesFromInputs(f.raises), priceIncreasePercent: parseTr(f.infl), kurumPayiPercent: parseTr(f.kp), tolerancePercent: parseTr(f.tol),
+      usdRate: parseTr(f.usd), usdRateDate: f.usdDate
     })
   })), 'Varsayımlar kaydedildi; teklif tutarı yeniden hesaplandı.');
 
@@ -52,12 +56,14 @@ export function AssumptionsTab() {
   const rows = [...halves.entries()].map(([k, h]) => ({ label: k, ...h, s: (h.p + h.o) * share, t: (h.p + h.o) * (1 + share) }));
   const max = Math.max(...rows.map((r) => r.t), 1);
 
-  const field = (k: Exclude<keyof typeof f, 'raiseMonths'>, label: string, hint: string, opts: { pct?: boolean; type?: string; width?: number } = {}) => (
+  const field = (k: Exclude<keyof typeof f, 'raises'>, label: string, hint: string, opts: { pct?: boolean; type?: string; width?: number } = {}) => (
     <label className="field">
       <span className="kv"><span>{label}</span></span>
       <span className="row" style={{ alignItems: 'center', gap: 6 }}>
         {opts.pct && <span className="muted">%</span>}
-        <input className="input num" type={opts.type ?? 'text'} inputMode={opts.type ? undefined : 'decimal'} disabled={!edit} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} style={{ width: opts.width ?? 120 }} />
+        {opts.type === 'month' ? <MonthInput value={f[k]} disabled={!edit} onChange={(v) => setF({ ...f, [k]: v })} width={opts.width} />
+          : opts.type === 'date' ? <DateInput value={f[k]} disabled={!edit} onChange={(v) => setF({ ...f, [k]: v })} width={opts.width} />
+          : <input className="input num" type={opts.type ?? 'text'} inputMode={opts.type ? undefined : 'decimal'} disabled={!edit} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} style={{ width: opts.width ?? 120 }} />}
       </span>
       <span className="muted small" style={{ fontWeight: 400 }}>{hint}</span>
     </label>
@@ -68,16 +74,15 @@ export function AssumptionsTab() {
       <section className="card pad stack" aria-label="Varsayımlar" style={{ flex: '1 1 340px', gap: 18 }}>
         <h2 className="h side-title" style={{ fontSize: 19 }}>Varsayımlar</h2>
         <p className="muted small" style={{ margin: 0 }}>Teklif tutarındaki tüm artışlar bu değerlerden gelir. Bu Rev'e kaydedilir ve Rev gönderilince unvan maliyetleriyle birlikte dondurulur.</p>
-        {field('raise', 'Her maaş güncellemesinde artış', `Seçili aylarda (${raiseMonthsText(f.raiseMonths)}) tüm unvanlara uygulanır.`, { pct: true, width: 90 })}
-        <div className="field">
-          <span id="rm-l">Maaş güncellemesi ayları</span>
-          <RaiseMonthsPicker value={f.raiseMonths} disabled={!edit} onChange={(m) => setF({ ...f, raiseMonths: m })} />
-          <span className="muted small" style={{ fontWeight: 400 }}>Takvim ayıdır; projenin başlangıç ayından bağımsızdır. En az bir ay seçili kalır.</span>
-        </div>
+        <fieldset className="plain stack" style={{ gap: 8 }}>
+          <legend className="field" style={{ marginBottom: 6, padding: 0 }}>Maaş güncellemeleri</legend>
+          <span className="muted small">Artış olan aya oranı yazın; boş bırakılan ayda artış olmaz. Takvim ayıdır, projenin başlangıç ayından bağımsızdır. Oran o ay tüm unvanlara uygulanır.</span>
+          <RaiseEditor value={f.raises} disabled={!edit} defaults={defaults} onChange={(r) => setF({ ...f, raises: r })} />
+        </fieldset>
         {field('infl', 'Diğer giderlerde yıllık fiyat artışı', 'Makine, malzeme, seyahat ve hizmet alımları için, alım ayına göre.', { pct: true, width: 90 })}
         {field('priceDate', 'Fiyat tarihi', 'Diğer giderlerin fiyatlarının alındığı ay.', { type: 'month', width: 180 })}
         <div className="row">
-          {field('start', 'Proje başlangıcı', `Maaş güncellemeleri yine takvimde ${raiseMonthsText(f.raiseMonths)}.`, { type: 'month', width: 180 })}
+          {field('start', 'Proje başlangıcı', 'Maaş güncellemeleri takvim aylarına bağlıdır; başlangıç değişse de aynı aylarda olur.', { type: 'month', width: 180 })}
           {field('duration', 'Süre (ay)', '', { type: 'number', width: 90 })}
         </div>
         <div className="row">
@@ -88,7 +93,7 @@ export function AssumptionsTab() {
         {sens && (
           <div className="stack" style={{ gap: 10, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
             <h3 className="h" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Varsayımlar ne kadar etkili?</h3>
-            <span className="kv"><span className="muted">Maaş artışı 1 puan fazla olursa</span><b className="num">{signedTl(sens.salaryRaisePlus1)}</b></span>
+            {a.salaryRaises.some((p) => p) && <span className="kv"><span className="muted">Her maaş artışı 1 puan fazla olursa</span><b className="num">{signedTl(sens.salaryRaisePlus1)}</b></span>}
             <span className="kv"><span className="muted">Fiyat artışı 5 puan fazla olursa</span><b className="num">{signedTl(sens.priceIncreasePlus5)}</b></span>
             <span className="kv" style={{ flexWrap: 'wrap', gap: '8px 12px' }}>
               <label className="row muted" style={{ alignItems: 'center', gap: 8 }}>Proje {monthLong(a.projectStart.slice(0, 7))} yerine
@@ -98,7 +103,7 @@ export function AssumptionsTab() {
                 başlarsa</label>
               <b className="num">{signedTl(sens.laterStart[slip].difference)}</b>
             </span>
-            <span className="muted small">Kayıtlı varsayımlarla hesaplanır; aynı kadro ve süre. Maaş güncellemeleri yine {when}. Teklif tutarını değiştirmez.</span>
+            <span className="muted small">Kayıtlı varsayımlarla hesaplanır; aynı kadro ve süre. Maaş güncellemeleri yine aynı takvim aylarında. Teklif tutarını değiştirmez.</span>
           </div>
         )}
         <div className="stack" style={{ gap: 8, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
@@ -112,7 +117,7 @@ export function AssumptionsTab() {
         <p className="muted small" style={{ margin: 0 }}>Unvan maliyetleri: <b className="ink">{dateTr(a.titleCostTableDate)}</b> tablosu (<Link to="/unvanlar">Unvanlar ve Maliyetler</Link>).</p>
         {edit && (
           <span className="row">
-            <button className="btn-pri small-btn" type="button" disabled={!dirty} onClick={save}>{dirty ? 'Varsayımları kaydet' : 'Kaydedildi'}</button>
+            <button className="btn-pri small-btn" type="button" disabled={!dirty || raisesBad} onClick={save}>{dirty ? 'Varsayımları kaydet' : 'Kaydedildi'}</button>
             {dirty && <button className="btn-sec" type="button" onClick={() => setF(initial())}>Vazgeç</button>}
           </span>
         )}

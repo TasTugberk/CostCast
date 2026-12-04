@@ -35,7 +35,7 @@ internal static class Seed
 
         b.Entity<AppSettings>().HasData(new AppSettings
         {
-            Id = 1, SalaryRaisePercent = 12m, PriceIncreasePercent = 30m, KurumPayiPercent = 7m, TolerancePercent = 15m,
+            Id = 1, SalaryRaises = Domain.Costing.RaiseSchedule.Default, PriceIncreasePercent = 30m, KurumPayiPercent = 7m, TolerancePercent = 15m,
             UsdRate = 43m, UsdRateDate = new DateOnly(2026, 12, 3)
         });
     }

@@ -92,8 +92,56 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--navy); cur
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 .bar { padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .segs { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.segs.months-pick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 400px; }
-.months-pick .seg { padding: 0 4px; }
+/* Turkish date and month pickers (DateInput, MonthInput) */
+.dp { position: relative; display: inline-flex; width: 180px; max-width: 100%; vertical-align: top; }
+.dp .dp-text, .field .dp .dp-text { width: 100%; min-height: 44px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 44px 0 12px; font: 400 15px var(--font-body); color: var(--ink); background: #fff; }
+.dp input.dp-text:disabled, .dp input.dp-text:read-only, .dp button.dp-text:disabled { background: #f8fafc; }
+.dp.bad .dp-text { border-color: #dc2626; background: #fef2f2; }
+.dp-btn { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; transition: color .15s, background-color .15s; }
+.dp-btn:hover { color: var(--navy); background: #eff6ff; }
+.dp .dp-month-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 12px; text-align: left; cursor: pointer; }
+.dp .dp-month-btn svg { color: var(--muted); flex: none; }
+.dp .dp-month-btn:disabled { cursor: default; }
+.dp-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; width: 304px; box-sizing: border-box; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, .16); font-weight: 400; }
+.dp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.dp-head b { font: 600 16px var(--font-head); color: var(--ink); }
+.dp-nav { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+.dp-nav:hover { border-color: var(--navy); color: var(--navy); }
+.dp-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.dp-wd { text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 0; }
+.dp-day { height: 38px; border: 0; border-radius: 8px; background: none; font: 500 15px var(--font-body); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
+.dp-day:hover { background: #eff6ff; color: var(--navy); }
+.dp-day.today { box-shadow: inset 0 0 0 1.5px var(--gold); }
+.dp-day.sel { background: var(--navy); color: #fff; }
+.dp-foot { display: flex; justify-content: space-between; margin-top: 6px; padding-top: 2px; border-top: 1px solid var(--line); }
+.dp-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.dp-month { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: 600 14px var(--font-body); color: #334155; cursor: pointer; }
+.dp-month:hover { border-color: var(--navy); color: var(--navy); }
+.dp-month.sel { background: var(--navy); border-color: var(--navy); color: #fff; }
+@media (max-width: 420px) { .dp-pop { width: min(304px, calc(100vw - 32px)); } }
+@media (prefers-reduced-motion: reduce) { .dp-btn { transition: none; } }
+
+/* Salary raises by month (RaiseEditor) */
+.raise-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.raise-grid.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.raise-cell { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; cursor: text; transition: border-color .15s, background-color .15s; }
+.raise-cell > span:first-child { font-size: 13px; font-weight: 600; color: var(--muted); }
+.raise-cell .pct { display: flex; align-items: center; gap: 4px; }
+.raise-cell .pct i { font-style: normal; color: var(--muted); font-size: 14px; }
+.raise-cell input { width: 100%; min-width: 0; min-height: 36px; border: 0; border-bottom: 1px dashed #cbd5e1; padding: 0 2px; font: 600 16px var(--font-body); color: var(--ink); background: transparent; text-align: right; font-variant-numeric: tabular-nums; }
+.raise-cell input:focus { outline: none; border-bottom: 2px solid var(--navy); }
+.raise-cell input:disabled { color: var(--ink); }
+.raise-cell:focus-within { box-shadow: 0 0 0 3px #bfdbfe; }
+.raise-cell.on { background: #eff6ff; border-color: var(--navy); }
+.raise-cell.on > span:first-child { color: var(--navy); }
+.raise-cell.bad { border-color: #dc2626; background: #fef2f2; }
+.raise-sum { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--line); font-size: 14px; font-weight: 400; color: var(--ink); }
+.raise-sum b { font-variant-numeric: tabular-nums; }
+.raise-sum.none { background: #fffbeb; border-color: #fde68a; }
+.quick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.quick button { min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font: 600 13px var(--font-body); cursor: pointer; }
+.quick button:hover { border-color: var(--navy); color: var(--navy); }
+@media (prefers-reduced-motion: reduce) { .raise-cell { transition: none; } }
 .seg { min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: var(--muted); font: 600 14px var(--font-body); cursor: pointer; }
 .seg.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .btn-sec { min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: var(--ink); font: 600 15px var(--font-body); cursor: pointer; }

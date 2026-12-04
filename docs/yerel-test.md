@@ -117,11 +117,11 @@ Yine de denemek için:
 0. **Kendinize proje yöneticisi rolü verin:** ilk girişte yalnızca **Yönetici**siniz; proje açmak için proje yöneticisi gerekir. **Kullanıcılar** sayfasında kendi satırınızda **Proje yöneticisi** kutusunu işaretleyin. Bu yapılmadan **Yeni proje** sayfası sizi buraya yönlendirir.
 1. **Unvanlar ve Maliyetler:**
    - unvan tutarlarına bakın;
-   - **Varsayılan oranlar**'da **maaş güncellemesi aylarını** değiştirin (örneğin Mart + Eylül) ve **Oranları kaydet**;
+   - **Varsayılan oranlar**'da **maaş güncellemelerini** aylara göre değiştirin (örneğin Ocak %10, Temmuz %8; boş ay artışsızdır) ve **Oranları kaydet**;
    - bir **birim** ekleyin.
 2. **Projeler › + Yeni proje:** ad, müşteri, başlangıç, süre, proje yöneticisi ve birim seçip oluşturun.
 3. **Rev.0 › Maliyet hesabı:** birkaç personel satırı ve diğer gider ekleyip kaydedin. Aylık grafiğin değiştiğini görün.
-4. **Varsayımlar ve dönemler:** maaş artışını ve aylarını değiştirin. Teklif tutarının değiştiğini ve **"Varsayımlar ne kadar etkili?"** bölümünü kontrol edin.
+4. **Varsayımlar ve dönemler:** bir ayın maaş artışı oranını değiştirin, bir aya da yeni oran yazın. Teklif tutarının değiştiğini ve **"Varsayımlar ne kadar etkili?"** bölümünü kontrol edin.
 5. **Rev özeti:**
    - müşterinin sözleşmesini (.docx) ve bizim sözleşmemizi yükleyin;
    - bir sözleşme değişikliği ve not ekleyin.

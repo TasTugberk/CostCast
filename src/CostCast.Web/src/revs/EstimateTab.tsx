@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { num, parseTr, raiseMonthsText, tl, usd } from '../format';
+import { num, parseTr, raisesText, tl, usd } from '../format';
 import { revWith } from '../projects/types';
 import { useRev } from './RevLayout';
 import type { Cost, OtherLine, PersonnelLine } from './types';
@@ -44,6 +44,10 @@ export function EstimateTab() {
   const prevLine = (l: PersonnelLine) => prev?.personnel.find((p) => p.id === l.copiedFromLineId);
   const prevOther = (o: OtherLine) => prev?.others.find((p) => p.id === o.copiedFromLineId);
   const unitsInUse = [...new Set(personnel.map((l) => l.unitId))];
+  // One section per unit: the project's units first (chosen when the project was opened, shown even without staff
+  // while the Rev can be edited), then any other unit that has lines.
+  const projectUnits = (cat?.units ?? []).filter((u) => rev.projectUnitIds.includes(u.id)).map((u) => u.id);
+  const sections = [...(edit ? projectUnits : projectUnits.filter((id) => unitsInUse.includes(id))), ...unitsInUse.filter((id) => !projectUnits.includes(id))];
   const rowCost = (i: number) => preview.rows[i];
 
   function change(i: number, patch: Partial<PersonnelLine>) { setPersonnel(personnel.map((l, j) => (j === i ? { ...l, ...patch } : l))); }
@@ -64,10 +68,10 @@ export function EstimateTab() {
     <div className="cols">
       <div className="stack" style={{ flex: '999 1 680px', minWidth: 0, gap: 16 }}>
         <div className="banner blue">
-          <span className="grow">Her satır, kişinin <b>çalıştığı aylar</b> için hesaplanır: kişi sayısı × çalışma oranı × unvanın o aydaki maliyeti. Maaş güncellemeleri takvimde {raiseMonthsText(rev.assumptions.salaryRaiseMonths)} eklenir. Unvan maliyetleri <Link to="/unvanlar">Unvanlar ve Maliyetler</Link> sayfasından gelir{prev ? <>; {revWith(prev.number, 'dat')} göre değişen satırlar <mark>sarı</mark> işaretlidir</> : ''}.</span>
+          <span className="grow">Her satır, kişinin <b>çalıştığı aylar</b> için hesaplanır: kişi sayısı × çalışma oranı × unvanın o aydaki maliyeti. {rev.assumptions.salaryRaises.some((p) => p) ? <>Maaş güncellemeleri ({raisesText(rev.assumptions.salaryRaises)}) takvimdeki bu aylarda eklenir.</> : 'Bu Rev\'de maaş artışı yok.'} Unvan maliyetleri <Link to="/unvanlar">Unvanlar ve Maliyetler</Link> sayfasından gelir{prev ? <>; {revWith(prev.number, 'dat')} göre değişen satırlar <mark>sarı</mark> işaretlidir</> : ''}.</span>
         </div>
 
-        {unitsInUse.map((unitId, ui) => {
+        {sections.map((unitId, ui) => {
           const idx = personnel.map((l, i) => ({ l, i })).filter((x) => x.l.unitId === unitId);
           const u = preview.units.find((x) => x.unit === unitName(unitId));
           return (
@@ -84,6 +88,7 @@ export function EstimateTab() {
                 <table className="tbl est">
                   <thead><tr><th>Unvan ve çalışma dönemi</th><th>Kişi</th><th>Başlangıç</th><th>Süre (ay)</th><th>Çalışma oranı</th><th className="r">Tutar</th>{edit && <th><span className="sr">Sil</span></th>}</tr></thead>
                   <tbody>
+                    {idx.length === 0 && <tr><td colSpan={edit ? 7 : 6} className="muted">Bu birimde henüz personel yok.</td></tr>}
                     {idx.map(({ l, i }) => {
                       const r = rowCost(i);
                       const p = prevLine(l);
@@ -126,14 +131,15 @@ export function EstimateTab() {
             </section>
           );
         })}
-        {personnel.length === 0 && <p className="card pad muted" style={{ margin: 0 }}>Henüz personel yok. Bir birim seçip personel ekleyin.</p>}
-        {edit && cat && (
+        {sections.length === 0 && <p className="card pad muted" style={{ margin: 0 }}>Henüz personel yok. Aşağıdan bir birim ekleyip personel girin.</p>}
+        {edit && cat && cat.units.some((u) => !sections.includes(u.id)) && (
           <div className="row card pad" style={{ alignItems: 'flex-end' }}>
-            <label className="field grow">Birim ekle
+            <label className="field grow">Başka bir birim ekle
               <select value={addUnit} onChange={(e) => setAddUnit(e.target.value)}>
                 <option value="">Seçin</option>
-                {cat.units.filter((u) => !unitsInUse.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                {cat.units.filter((u) => !sections.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
               </select>
+              <span className="muted small" style={{ fontWeight: 400 }}>Projenin birimleri yukarıda hazır. Buradan eklenen birim, kaydedince projenin birimlerine de eklenir.</span>
             </label>
             <button className="btn-sec" type="button" disabled={!addUnit} onClick={() => { addRow(Number(addUnit)); setAddUnit(''); }}>Birimi ekle</button>
           </div>
@@ -200,7 +206,7 @@ export function EstimateTab() {
             </span>
           )}
           {dirty && <span className="small" style={{ color: 'var(--gold-ink)' }}>Kaydedilmemiş değişiklikler var.</span>}
-          <span className="muted small">Bu Rev'in varsayımları: {raiseMonthsText(rev.assumptions.salaryRaiseMonths)} %{rev.assumptions.salaryRaisePercent.toLocaleString('tr-TR')} maaş güncellemesi, diğer giderlerde yıllık %{rev.assumptions.priceIncreasePercent.toLocaleString('tr-TR')} fiyat artışı.</span>
+          <span className="muted small">Bu Rev'in varsayımları: {rev.assumptions.salaryRaises.some((p) => p) ? raisesText(rev.assumptions.salaryRaises) + ' maaş güncellemesi' : 'maaş artışı yok'}, diğer giderlerde yıllık %{rev.assumptions.priceIncreasePercent.toLocaleString('tr-TR')} fiyat artışı.</span>
           <Link className="btn-sec link-btn" to="../varsayimlar" relative="path">Artış oranlarını değiştir</Link>
         </section>
         <section className="card pad stack">
