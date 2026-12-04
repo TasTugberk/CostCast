@@ -44,5 +44,5 @@ public sealed class RevCalculator(CostCastDbContext db)
 
     public static CostAssumptions ToAssumptions(RevAssumptions a, IReadOnlyList<DomainTable> tables) => new(
         ToMonth(a.ProjectStart), a.DurationMonths, ToMonth(a.PriceDate),
-        a.SalaryRaisePercent, a.PriceIncreasePercent, a.KurumPayiPercent, a.TolerancePercent, tables);
+        a.SalaryRaisePercent, a.PriceIncreasePercent, a.KurumPayiPercent, a.TolerancePercent, tables, a.SalaryRaiseMonths);
 }

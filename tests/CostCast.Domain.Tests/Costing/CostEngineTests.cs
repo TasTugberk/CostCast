@@ -94,6 +94,39 @@ public class CostEngineTests
     }
 
     [Fact]
+    public void Salary_raises_fall_on_the_chosen_months()
+    {
+        var march = RaiseMonths.FromList([3])!.Value;
+        var quarterly = RaiseMonths.FromList([1, 4, 7, 10])!.Value;
+        var table = new YearMonth(2026, 7);
+        Assert.Equal(0, CostEngine.RaisePointsBetween(table, new YearMonth(2027, 2), march));
+        Assert.Equal(1, CostEngine.RaisePointsBetween(table, new YearMonth(2027, 3), march));
+        Assert.Equal(1, CostEngine.RaisePointsBetween(table, new YearMonth(2027, 12), march));
+        Assert.Equal(3, CostEngine.RaisePointsBetween(table, new YearMonth(2027, 4), quarterly)); // Eki, Oca, Nis
+        Assert.Equal(12, CostEngine.RaisePointsBetween(table, new YearMonth(2027, 7), RaiseMonths.All));
+
+        // The whole calculation follows the months: one raise a year in March costs less than Ocak + Temmuz.
+        var a = SampleProject.Assumptions();
+        var twice = CostEngine.Calculate(a, SampleProject.Rev3Rows(), []);
+        var once = CostEngine.Calculate(a with { SalaryRaiseMonths = march }, SampleProject.Rev3Rows(), []);
+        Assert.True(once.Personnel < twice.Personnel);
+        Assert.Equal(twice.Personnel, CostEngine.Calculate(a with { SalaryRaiseMonths = RaiseMonths.Default }, SampleProject.Rev3Rows(), []).Personnel);
+    }
+
+    [Fact]
+    public void Raise_months_are_read_and_described_in_turkish()
+    {
+        Assert.Equal([1, 7], RaiseMonths.ToList(RaiseMonths.Default));
+        Assert.Equal("Ocak ve Temmuz", RaiseMonths.Describe(RaiseMonths.Default));
+        Assert.Equal("Ocak, Nisan, Temmuz ve Ekim", RaiseMonths.Describe(RaiseMonths.FromList([10, 1, 7, 4])!.Value));
+        Assert.Equal("Mart", RaiseMonths.Describe(RaiseMonths.FromList([3])!.Value));
+        Assert.Equal("her ay", RaiseMonths.Describe(RaiseMonths.All));
+        Assert.Null(RaiseMonths.FromList([]));
+        Assert.Null(RaiseMonths.FromList([0]));
+        Assert.Null(RaiseMonths.FromList([13]));
+    }
+
+    [Fact]
     public void A_project_starting_in_april_gets_its_first_raise_in_july()
     {
         var tables = new[] { Tem2026 };

@@ -11,7 +11,7 @@ public sealed class RevException(string message, int status = 400) : Exception(m
 public sealed record AssumptionsDto(
     DateOnly ProjectStart, int DurationMonths, DateOnly PriceDate,
     decimal SalaryRaisePercent, decimal PriceIncreasePercent, decimal KurumPayiPercent, decimal TolerancePercent,
-    decimal UsdRate, DateOnly UsdRateDate, int TitleCostTableId, DateOnly TitleCostTableDate);
+    decimal UsdRate, DateOnly UsdRateDate, int TitleCostTableId, DateOnly TitleCostTableDate, List<int> SalaryRaiseMonths);
 
 public sealed record PersonnelLineDto(int? Id, int UnitId, int TitleId, int People, int StartMonth, int Months, decimal WorkRatioPercent, int? CopiedFromLineId);
 public sealed record OtherCostLineDto(int? Id, string Name, string? Hint, decimal Price, int PurchaseMonth, int? CopiedFromLineId);
@@ -45,7 +45,8 @@ public sealed record RevDetail(
 
 public sealed record SaveCostRequest(uint Version, List<PersonnelLineDto> Personnel, List<OtherCostLineDto> Others);
 public sealed record SaveAssumptionsRequest(uint Version, DateOnly? ProjectStart, int? DurationMonths, DateOnly? PriceDate,
-    decimal SalaryRaisePercent, decimal PriceIncreasePercent, decimal KurumPayiPercent, decimal TolerancePercent, decimal UsdRate, DateOnly UsdRateDate);
+    decimal SalaryRaisePercent, decimal PriceIncreasePercent, decimal KurumPayiPercent, decimal TolerancePercent, decimal UsdRate, DateOnly UsdRateDate,
+    List<int>? SalaryRaiseMonths = null);
 /// <param name="ScenarioId">Optional Pazarlık scenario of the base Rev to start the new Rev from.</param>
 public sealed record NewRevRequest(RevKind Kind, string? Reason, int BaseNumber, bool UseCurrentTitleCosts, DateOnly? ResponseDue, int? ScenarioId = null);
 public sealed record NewContractChange(string ArticleNo, string? Title, string? After, string? Before, string? ClientComment);

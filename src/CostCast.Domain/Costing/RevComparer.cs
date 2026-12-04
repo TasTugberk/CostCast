@@ -73,7 +73,8 @@ public static class RevComparer
         }
 
         var scheduleSame = aa.ProjectStart == bb.ProjectStart && aa.DurationMonths == bb.DurationMonths && aa.PriceDate == bb.PriceDate;
-        var ratesSame = aa.SalaryRaisePercent == bb.SalaryRaisePercent && aa.PriceIncreasePercent == bb.PriceIncreasePercent && SameTables(aa.TitleCostTables, bb.TitleCostTables);
+        var ratesSame = aa.SalaryRaisePercent == bb.SalaryRaisePercent && aa.SalaryRaiseMonths == bb.SalaryRaiseMonths
+            && aa.PriceIncreasePercent == bb.PriceIncreasePercent && SameTables(aa.TitleCostTables, bb.TitleCostTables);
         var sharesSame = aa.KurumPayiPercent == bb.KurumPayiPercent && aa.TolerancePercent == bb.TolerancePercent;
         raw.Add((new CompareItem(CompareItemKind.Schedule, scheduleSame ? LineChange.Unchanged : LineChange.Changed, null, null, 0), (afterAtSchedule.Cost - afterAtA.Cost) * factor));
         raw.Add((new CompareItem(CompareItemKind.Rates, ratesSame ? LineChange.Unchanged : LineChange.Changed, null, null, 0), (after.Cost - afterAtSchedule.Cost) * factor));

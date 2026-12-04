@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth/AuthContext';
-import { dateTr, num, parseTr, pct } from '../format';
+import { dateTr, num, parseTr, pct, raiseMonthsText } from '../format';
+import { RaiseMonthsPicker } from '../RaiseMonthsPicker';
 
 interface Title { id: number; name: string; predefined: boolean; sortOrder: number }
 interface Unit { id: number; name: string }
 interface Table { id: number; effectiveFrom: string; savedAt: string; savedBy: string | null; entries: { titleId: number; monthlyCost: number }[] }
-interface Rates { salaryRaisePercent: number; priceIncreasePercent: number; kurumPayiPercent: number; tolerancePercent: number; usdRate: number; usdRateDate: string }
+interface Rates { salaryRaiseMonths: number[]; salaryRaisePercent: number; priceIncreasePercent: number; kurumPayiPercent: number; tolerancePercent: number; usdRate: number; usdRateDate: string }
 interface Catalog { titles: Title[]; units: Unit[]; tables: Table[]; rates: Rates }
 
 const PAL = [['#1E3A8A', '#FFFFFF', '#1E3A8A'], ['#1D4ED8', '#FFFFFF', '#1D4ED8'], ['#DBEAFE', '#1E3A8A', '#3B82F6'], ['#EFF6FF', '#1E3A8A', '#60A5FA'], ['#F1F5F9', '#334155', '#93C5FD']];
@@ -200,10 +201,11 @@ function AddTitle({ onAdded, onError }: { onAdded: (msg: string) => void; onErro
 function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: boolean; onSaved: (m: string) => void; onError: (e: string) => void }) {
   const fmt = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 4 });
   const [f, setF] = useState({ raise: fmt(rates.salaryRaisePercent), infl: fmt(rates.priceIncreasePercent), kp: fmt(rates.kurumPayiPercent), tol: fmt(rates.tolerancePercent), usd: rates.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }), date: rates.usdRateDate.slice(0, 10) });
-  const dirty = parseTr(f.raise) !== rates.salaryRaisePercent || parseTr(f.infl) !== rates.priceIncreasePercent || parseTr(f.kp) !== rates.kurumPayiPercent || parseTr(f.tol) !== rates.tolerancePercent || parseTr(f.usd) !== rates.usdRate || f.date !== rates.usdRateDate.slice(0, 10);
+  const [months, setMonths] = useState(rates.salaryRaiseMonths);
+  const dirty = months.join() !== rates.salaryRaiseMonths.join() || parseTr(f.raise) !== rates.salaryRaisePercent || parseTr(f.infl) !== rates.priceIncreasePercent || parseTr(f.kp) !== rates.kurumPayiPercent || parseTr(f.tol) !== rates.tolerancePercent || parseTr(f.usd) !== rates.usdRate || f.date !== rates.usdRateDate.slice(0, 10);
   async function save() {
     try {
-      await api('/api/catalog/rates', { method: 'PUT', body: JSON.stringify({ salaryRaisePercent: parseTr(f.raise), priceIncreasePercent: parseTr(f.infl), kurumPayiPercent: parseTr(f.kp), tolerancePercent: parseTr(f.tol), usdRate: parseTr(f.usd), usdRateDate: f.date }) });
+      await api('/api/catalog/rates', { method: 'PUT', body: JSON.stringify({ salaryRaisePercent: parseTr(f.raise), priceIncreasePercent: parseTr(f.infl), kurumPayiPercent: parseTr(f.kp), tolerancePercent: parseTr(f.tol), usdRate: parseTr(f.usd), usdRateDate: f.date, salaryRaiseMonths: months }) });
       onSaved('Varsayılan oranlar kaydedildi. Yeni açılan Rev\'ler bu değerlerle başlar.');
     } catch (err) { onError(err instanceof ApiError ? err.message : 'Kaydedilemedi.'); }
   }
@@ -217,7 +219,11 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
     <section className="card pad stack" aria-labelledby="rt-h">
       <h2 id="rt-h" className="h side-title">Varsayılan oranlar</h2>
       <p className="muted small">Yeni açılan Rev'ler bu oranlarla başlar. Bir Rev'in kendi oranları o Rev'in "Varsayımlar ve dönemler" sekmesinden değiştirilir; Rev gönderilince dondurulur.</p>
-      {field('raise', 'Maaş güncellemesi', 'Her Ocak ve Temmuz, tüm unvanlara', '%')}
+      {field('raise', 'Maaş güncellemesi', `Seçili aylarda (${raiseMonthsText(months)}), tüm unvanlara`, '%')}
+      <div className="stack" style={{ gap: 6 }}>
+        <b>Maaş güncellemesi ayları</b>
+        <RaiseMonthsPicker value={months} disabled={!canEdit} onChange={setMonths} />
+      </div>
       {field('infl', 'Fiyat artışı (yıllık)', 'Diğer giderler, alım ayına kadar', '%')}
       {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir', '%')}
       {field('tol', 'Tolerans', 'Öngörülemeyen giderler için', '%')}

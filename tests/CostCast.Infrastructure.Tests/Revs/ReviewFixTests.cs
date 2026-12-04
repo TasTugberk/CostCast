@@ -120,6 +120,31 @@ public class ReviewFixTests
     }
 
     [Fact]
+    public async Task A_revs_raise_months_can_be_chosen_and_change_the_offer()
+    {
+        var r = await _revs.GetAsync(_kaya, _pid, 0);
+        Assert.Equal([1, 7], r.Assumptions.SalaryRaiseMonths); // from the default rates
+        await _revs.SaveCostAsync(_kaya, _pid, 0, new SaveCostRequest(r.Version, [Line(2)], []));
+        r = await _revs.GetAsync(_kaya, _pid, 0);
+        var before = r.Cost.Offer;
+        var a = r.Assumptions;
+        SaveAssumptionsRequest Req(uint v, List<int>? months) => new(v, null, null, null, a.SalaryRaisePercent, a.PriceIncreasePercent,
+            a.KurumPayiPercent, a.TolerancePercent, a.UsdRate, a.UsdRateDate, months);
+
+        // Every month instead of twice a year: more raises, a higher offer.
+        await _revs.SaveAssumptionsAsync(_kaya, _pid, 0, Req(r.Version, [.. Enumerable.Range(1, 12)]));
+        r = await _revs.GetAsync(_kaya, _pid, 0);
+        Assert.Equal(12, r.Assumptions.SalaryRaiseMonths.Count);
+        Assert.True(r.Cost.Offer > before);
+
+        // Not sending the months keeps them; an empty list is refused.
+        await _revs.SaveAssumptionsAsync(_kaya, _pid, 0, Req(r.Version, null));
+        Assert.Equal(12, (await _revs.GetAsync(_kaya, _pid, 0)).Assumptions.SalaryRaiseMonths.Count);
+        var ex = await Assert.ThrowsAsync<RevException>(() => _revs.SaveAssumptionsAsync(_kaya, _pid, 0, Req(r.Version, [])));
+        Assert.Equal("Maaş artışı için en az bir ay seçin.", ex.Message);
+    }
+
+    [Fact]
     public async Task Too_long_input_gets_a_message_instead_of_an_error_page()
     {
         await _revs.UploadAsync(_kaya, _pid, 0, DocumentKind.BackingFile, new string('a', 300) + ".pdf", new string('x', 200), [1, 2, 3]);
