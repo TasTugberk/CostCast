@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { backTo } from '../BackLink';
+import { useAzureEnabled } from '../azure';
 import { useAuth } from '../auth/AuthContext';
 import { dateTr } from '../format';
 import { period, type AzureProject, type PersonRef } from './types';
@@ -11,6 +12,7 @@ interface Unit { id: number; name: string }
 /** Yeni proje (design/NewProject.dc.html). Creates the project and its first round, Rev.0. */
 export function NewProjectPage() {
   const { me } = useAuth();
+  const azureOn = useAzureEnabled();
   const nav = useNavigate();
   const isPm = !!me?.roles.includes('ProjectManager');
   const [units, setUnits] = useState<Unit[]>([]);
@@ -29,12 +31,15 @@ export function NewProjectPage() {
   const [due, setDue] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pmsLoaded, setPmsLoaded] = useState(false);
+  const isAdmin = !!me?.roles.includes('Admin');
 
   useEffect(() => {
     api<{ units: Unit[] }>('/api/catalog').then((c) => setUnits(c.units)).catch((e) => setError(e.message));
-    api<PersonRef[]>('/api/people/project-managers').then(setPms).catch(() => {});
-    api<AzureProject[]>('/api/azure/projects').then(setAzure).catch((e) => setAzureError(e.message));
+    api<PersonRef[]>('/api/people/project-managers').then((l) => { setPms(l); setPmsLoaded(true); }).catch(() => {});
   }, []);
+  // Azure DevOps off in this installation: no picker, nothing to load.
+  useEffect(() => { if (azureOn) api<AzureProject[]>('/api/azure/projects').then(setAzure).catch((e) => setAzureError(e.message)); }, [azureOn]);
 
   const dur = Number(months);
   const pmIds = [pm1, pm2].filter(Boolean).map(Number);
@@ -70,10 +75,20 @@ export function NewProjectPage() {
         <p className="muted">Müşteriden ilk talep geldiğinde projeyi açın. İlk teklifiniz Rev.0 olur.</p>
       </div>
       {error && <div role="alert" className="alert-error">{error}</div>}
+      {/* A fresh installation has only the first admin, who is not a project manager yet. */}
+      {pmsLoaded && pms.length === 0 && (
+        <div className="banner gold">
+          <span className="grow">Henüz <b>proje yöneticisi</b> rolü olan kimse yok; her projenin en az bir proje yöneticisi olmalı.{' '}
+            {isAdmin
+              ? <><Link to="/yonetim/kullanicilar" state={backTo('/projeler/yeni', 'Yeni proje sayfasına dön')}>Kullanıcılar</Link> sayfasından kendinize ya da bir iş arkadaşınıza "Proje yöneticisi" rolünü verin, sonra bu sayfaya dönün.</>
+              : 'Sistem yöneticinizden bu rolü isteyin.'}
+          </span>
+        </div>
+      )}
 
       <form className="cols" onSubmit={submit} noValidate>
         <section className="card pad stack" style={{ flex: '999 1 560px', gap: 22 }} aria-label="Proje bilgileri">
-          <fieldset className="plain stack" style={{ gap: 10 }}>
+          {azureOn && <fieldset className="plain stack" style={{ gap: 10 }}>
             <legend className="lbl">Azure DevOps projesi</legend>
             <span className="muted small">Azure DevOps'ta üyesi olduğunuz projeler. Birini seçerseniz toplantı notları o projeye görev olarak yayımlanır. İsterseniz bağlamadan başlayıp sonra bağlayabilirsiniz.</span>
             {azureError && <span className="alert-warn small">{azureError} {azureError.includes('Hesabım') ? <Link to="/hesabim" state={backTo('/projeler/yeni', 'Yeni proje sayfasına dön')}>Hesabım'a git</Link> : 'Projeyi şimdi bağlamadan oluşturup sonra bağlayabilirsiniz.'}</span>}
@@ -88,7 +103,7 @@ export function NewProjectPage() {
               <input type="radio" name="az" checked={az === ''} onChange={() => pickAzure(null)} />
               <span className="stack" style={{ gap: 1 }}><b>Şimdilik bağlama</b><span className="muted small">Proje sayfasından sonra bağlanabilir.</span></span>
             </label>
-          </fieldset>
+          </fieldset>}
 
           <div className="row">
             <label className="field grow">Proje adı<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Saha İzleme Sistemi" /></label>
@@ -154,7 +169,7 @@ export function NewProjectPage() {
               <dt>Gelen</dt><dd>{kind === 'Contract' ? 'Müşterinin sözleşme taslağı (.docx)' : 'Müşterinin şartnamesi ya da teklif isteği'}</dd>
               <dt>Dönem</dt><dd>{dur >= 1 ? period(start + '-01', dur) : '—'}</dd>
               <dt>Maliyet hesabı</dt><dd>Boş başlar · {unitIds.length} birim. Güncel unvan maliyetleri ve varsayılan oranlar kullanılır.</dd>
-              <dt>Azure DevOps</dt><dd>{az ? az + ' · notlar bu projeye görev olarak yayımlanır' : 'Bağlı değil (sonra bağlanabilir)'}</dd>
+              {azureOn && <><dt>Azure DevOps</dt><dd>{az ? az + ' · notlar bu projeye görev olarak yayımlanır' : 'Bağlı değil (sonra bağlanabilir)'}</dd></>}
             </dl>
           </section>
         </aside>

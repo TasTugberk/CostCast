@@ -41,12 +41,16 @@ public static class DependencyInjection
         services.AddScoped<Audit.AuditService>();
         services.AddScoped<Reports.ReportService>();
 
-        // Azure DevOps Server: the fake client is used until the integration is switched on (AzureDevOps:Enabled).
+        // Azure DevOps Server: the real client when switched on (AzureDevOps:Enabled), sample data only when development
+        // asks for it (AzureDevOps:UseSampleData), otherwise off: no projects and nothing published.
         services.Configure<AzureDevOpsOptions>(config.GetSection(AzureDevOpsOptions.Section));
-        if (config.GetSection(AzureDevOpsOptions.Section).GetValue<bool>("Enabled"))
+        var azure = config.GetSection(AzureDevOpsOptions.Section);
+        if (azure.GetValue<bool>("Enabled"))
             services.AddSingleton<IAzureDevOpsClient, HttpAzureDevOpsClient>();
-        else
+        else if (azure.GetValue<bool>("UseSampleData"))
             services.AddSingleton<IAzureDevOpsClient, FakeAzureDevOpsClient>();
+        else
+            services.AddSingleton<IAzureDevOpsClient, DisabledAzureDevOpsClient>();
         return services;
     }
 }

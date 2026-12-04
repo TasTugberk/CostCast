@@ -114,6 +114,7 @@ Yine de denemek için:
 
 Önerilen sıra; her adım bir sonrakine veri hazırlar.
 
+0. **Kendinize proje yöneticisi rolü verin:** ilk girişte yalnızca **Yönetici**siniz; proje açmak için proje yöneticisi gerekir. **Kullanıcılar** sayfasında kendi satırınızda **Proje yöneticisi** kutusunu işaretleyin. Bu yapılmadan **Yeni proje** sayfası sizi buraya yönlendirir.
 1. **Unvanlar ve Maliyetler:**
    - unvan tutarlarına bakın;
    - **Varsayılan oranlar**'da **maaş güncellemesi aylarını** değiştirin (örneğin Mart + Eylül) ve **Oranları kaydet**;

@@ -6,7 +6,13 @@ namespace CostCast.Infrastructure.AzureDevOps;
 public sealed class AzureDevOpsOptions
 {
     public const string Section = "AzureDevOps";
+    /// <summary>The real Azure DevOps Server is connected.</summary>
     public bool Enabled { get; set; }
+    /// <summary>
+    /// Development only (appsettings.Development.json): sample projects and pretend work items while
+    /// <see cref="Enabled"/> is false. Never set on a server: there, Azure DevOps is simply off until enabled.
+    /// </summary>
+    public bool UseSampleData { get; set; }
     public string BaseUrl { get; set; } = "https://azuredevops.kurum.local/KurumKoleksiyonu";
     public string ApiVersion { get; set; } = "7.1";
     public string WorkItemType { get; set; } = "Task";
@@ -30,6 +36,12 @@ public sealed record AzureProject(string Name, string? Description, DateTimeOffs
 /// <summary>Azure DevOps Server (on-premises). Only the parts CostCast needs.</summary>
 public interface IAzureDevOpsClient
 {
+    /// <summary>
+    /// false when Azure DevOps is off (AzureDevOps:Enabled false): no projects, nothing is published, and the
+    /// screens hide the Azure DevOps parts.
+    /// </summary>
+    bool Available => true;
+
     /// <param name="userToken">The user's own token ("UserPat" mode): the result is the projects that user can see.</param>
     Task<IReadOnlyList<AzureProject>> ListProjectsAsync(string? userToken = null, CancellationToken ct = default);
 
@@ -41,7 +53,23 @@ public interface IAzureDevOpsClient
     string WorkItemUrl(string project, int id);
 }
 
-/// <summary>Used until the real server is connected (AzureDevOps:Enabled = false). Returns sample projects.</summary>
+/// <summary>Azure DevOps is off (AzureDevOps:Enabled false on a server): no projects, nothing can be published.</summary>
+public sealed class DisabledAzureDevOpsClient(IOptions<AzureDevOpsOptions> options) : IAzureDevOpsClient
+{
+    public bool Available => false;
+
+    public Task<IReadOnlyList<AzureProject>> ListProjectsAsync(string? userToken = null, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<AzureProject>>([]);
+
+    public string ProjectUrl(string project) => options.Value.BaseUrl.TrimEnd('/') + "/" + Uri.EscapeDataString(project);
+
+    public Task<int> CreateWorkItemAsync(string project, string title, string description, string? userToken = null, CancellationToken ct = default) =>
+        throw new InvalidOperationException("Azure DevOps is off (AzureDevOps:Enabled is false).");
+
+    public string WorkItemUrl(string project, int id) => ProjectUrl(project) + "/_workitems/edit/" + id;
+}
+
+/// <summary>Development only (AzureDevOps:UseSampleData): sample projects and pretend work item numbers.</summary>
 public sealed class FakeAzureDevOpsClient(IOptions<AzureDevOpsOptions> options) : IAzureDevOpsClient
 {
     private static readonly AzureProject[] Sample =

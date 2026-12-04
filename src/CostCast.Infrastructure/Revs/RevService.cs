@@ -375,7 +375,8 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         {
             RevId = rev.Id, AuthorId = actor.Id, CreatedAt = clock.GetUtcNow(), Text = text.Trim(),
             // Published by the background publisher once the project is linked to an Azure DevOps project.
-            PublishState = publish ? PublishState.Pending : PublishState.NotRequested
+            // With Azure DevOps off the note only stays in CostCast.
+            PublishState = publish && azure.Available ? PublishState.Pending : PublishState.NotRequested
         };
         rev.Notes.Add(note);
         await Save(ct);

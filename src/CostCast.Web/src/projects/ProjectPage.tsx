@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { backTo } from '../BackLink';
+import { useAzureEnabled } from '../azure';
 import { useAuth } from '../auth/AuthContext';
 import { tl, usd } from '../format';
 import { PmChip } from './ProjectsPage';
@@ -18,6 +19,7 @@ const KIND: Record<RevSummary['kind'], string> = { Contract: 'Müşterinin sözl
 /** Proje sayfası (design/Project.dc.html). */
 export function ProjectPage() {
   const { id } = useParams();
+  const azureOn = useAzureEnabled();
   const [p, setP] = useState<ProjectDetail | null>(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
@@ -101,7 +103,7 @@ export function ProjectPage() {
         </div>
         <aside className="side">
           {open && <CloseProject p={p} onDone={(m) => act(async () => {}, m)} onError={setError} />}
-          <AzureLink p={p} act={act} />
+          {azureOn && <AzureLink p={p} act={act} />}
           <Pms p={p} act={act} />
           <section className="card pad stack">
             <h2 className="h side-title">Proje bilgileri</h2>

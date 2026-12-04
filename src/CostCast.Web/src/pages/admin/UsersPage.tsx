@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../api';
+import { BackLink } from '../../BackLink';
 import { useAuth, type Role } from '../../auth/AuthContext';
 
 interface UserDto {
@@ -67,6 +68,7 @@ export function UsersPage() {
 
   return (
     <main className="page">
+      <BackLink />
       <div className="stack" style={{ gap: 6 }}>
         <h1 className="h page-title">Kullanıcılar</h1>
         <p className="muted">CostCast'e yalnızca burada eklenen kişiler girebilir. Kişiler kurum hesaplarıyla giriş yapar; rollerini burada verirsiniz.</p>

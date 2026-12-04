@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError } from '../api';
+import { useAzureEnabled } from '../azure';
 import { tl, usd } from '../format';
 import { numSuffix, revWith, shortDate } from '../projects/types';
 import { Section, useRev } from './RevLayout';
@@ -264,6 +265,7 @@ function Article({ c, open, toggle }: { c: ContractChange; open: boolean; toggle
 
 function Notes() {
   const { rev, base, run } = useRev();
+  const azureOn = useAzureEnabled();
   const [text, setText] = useState('');
   const [publish, setPublish] = useState(true);
   return (
@@ -276,16 +278,16 @@ function Notes() {
             <span style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>{n.text}</span>
             {n.publishState === 'Published' && n.azureUrl && <a className="file" href={n.azureUrl} target="_blank" rel="noreferrer">Azure DevOps · Toplantı görevi #{n.azureWorkItemId}</a>}
             {n.publishState === 'Failed' && <span className="alert-warn small">Azure DevOps'a yayımlanamadı: {n.publishError}</span>}
-            {n.publishState === 'Pending' && <span className="muted small">{rev.azureDevOpsProject ? 'Azure DevOps\'a yayımlanıyor…' : 'Proje Azure DevOps\'a bağlanınca yayımlanacak.'}{n.publishError ? ' ' + n.publishError : ''}</span>}
+            {n.publishState === 'Pending' && azureOn && <span className="muted small">{rev.azureDevOpsProject ? 'Azure DevOps\'a yayımlanıyor…' : 'Proje Azure DevOps\'a bağlanınca yayımlanacak.'}{n.publishError ? ' ' + n.publishError : ''}</span>}
           </li>
         ))}
       </ul>
-      <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (await run(() => api(`${base}/notes`, { method: 'POST', body: JSON.stringify({ text, publish }) }), 'Not eklendi.')) setText(''); }}>
+      <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (await run(() => api(`${base}/notes`, { method: 'POST', body: JSON.stringify({ text, publish: publish && !!azureOn }) }), 'Not eklendi.')) setText(''); }}>
         <label className="field">Yeni not<textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Toplantıda ne konuşuldu, ne kararlaştırıldı?" /></label>
-        <span className="row" style={{ alignItems: 'center' }}>
-          <label className="chk grow"><input type="checkbox" checked={publish} onChange={() => setPublish(!publish)} />
+        <span className="row" style={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+          {azureOn && <label className="chk grow"><input type="checkbox" checked={publish} onChange={() => setPublish(!publish)} />
             <span className="stack" style={{ gap: 0 }}><span>Azure DevOps'a toplantı görevi olarak yayımla</span><span className="muted small">{rev.azureDevOpsProject ? rev.azureDevOpsProject : 'Proje henüz bağlı değil; bağlanınca yayımlanır'}</span></span>
-          </label>
+          </label>}
           <button className="btn-pri small-btn" type="submit" disabled={!text.trim()}>Notu ekle</button>
         </span>
       </form>

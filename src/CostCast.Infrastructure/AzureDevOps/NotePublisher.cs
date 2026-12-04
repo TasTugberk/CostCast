@@ -20,6 +20,8 @@ public sealed class NotePublisher(CostCastDbContext db, IAzureDevOpsClient azure
 
     public async Task<int> PublishPendingAsync(int max = 20, CancellationToken ct = default)
     {
+        if (!azure.Available) return 0; // Azure DevOps is off: notes stay in CostCast
+
         var perUser = options.Value.Enabled && options.Value.PerUser;
         var linked = from n in db.Notes
                      join r in db.Revs on n.RevId equals r.Id
