@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
 import { BackLink } from '../BackLink';
+import { DateInput } from '../DateInput';
 import { initials, roleLabel, useAuth } from '../auth/AuthContext';
 import { dateTr } from '../format';
 import { daysUntil } from '../projects/types';
@@ -115,7 +116,7 @@ export function AccountPage() {
                   </span>
                 </label>
                 <label className="field" style={{ maxWidth: 260 }}>Son kullanma tarihi
-                  <input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
+                  <DateInput value={expires} onChange={setExpires} clearable />
                   <span className="muted small" style={{ fontWeight: 400 }}>İsteğe bağlı; süresi dolmadan iki hafta önce hatırlatılır.</span>
                 </label>
                 <span className="row">

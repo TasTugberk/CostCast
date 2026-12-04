@@ -92,6 +92,35 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--navy); cur
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 .bar { padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .segs { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+/* Turkish date and month pickers (DateInput, MonthInput) */
+.dp { position: relative; display: inline-flex; width: 180px; max-width: 100%; vertical-align: top; }
+.dp .dp-text, .field .dp .dp-text { width: 100%; min-height: 44px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 44px 0 12px; font: 400 15px var(--font-body); color: var(--ink); background: #fff; }
+.dp input.dp-text:disabled, .dp input.dp-text:read-only, .dp button.dp-text:disabled { background: #f8fafc; }
+.dp.bad .dp-text { border-color: #dc2626; background: #fef2f2; }
+.dp-btn { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; transition: color .15s, background-color .15s; }
+.dp-btn:hover { color: var(--navy); background: #eff6ff; }
+.dp .dp-month-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 12px; text-align: left; cursor: pointer; }
+.dp .dp-month-btn svg { color: var(--muted); flex: none; }
+.dp .dp-month-btn:disabled { cursor: default; }
+.dp-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; width: 304px; box-sizing: border-box; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, .16); font-weight: 400; }
+.dp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.dp-head b { font: 600 16px var(--font-head); color: var(--ink); }
+.dp-nav { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+.dp-nav:hover { border-color: var(--navy); color: var(--navy); }
+.dp-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.dp-wd { text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 0; }
+.dp-day { height: 38px; border: 0; border-radius: 8px; background: none; font: 500 15px var(--font-body); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
+.dp-day:hover { background: #eff6ff; color: var(--navy); }
+.dp-day.today { box-shadow: inset 0 0 0 1.5px var(--gold); }
+.dp-day.sel { background: var(--navy); color: #fff; }
+.dp-foot { display: flex; justify-content: space-between; margin-top: 6px; padding-top: 2px; border-top: 1px solid var(--line); }
+.dp-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.dp-month { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: 600 14px var(--font-body); color: #334155; cursor: pointer; }
+.dp-month:hover { border-color: var(--navy); color: var(--navy); }
+.dp-month.sel { background: var(--navy); border-color: var(--navy); color: #fff; }
+@media (max-width: 420px) { .dp-pop { width: min(304px, calc(100vw - 32px)); } }
+@media (prefers-reduced-motion: reduce) { .dp-btn { transition: none; } }
+
 /* Salary raises by month (RaiseEditor) */
 .raise-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .raise-grid.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

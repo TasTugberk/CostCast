@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { BackLink } from '../BackLink';
+import { DateInput } from '../DateInput';
 
 interface Item { id: number; at: string; user: string; action: string; actionLabel: string; category: string; projectId: number | null; projectName: string | null; revNumber: number | null; details: string }
 interface Option { id: number; name: string }
@@ -85,8 +86,8 @@ export function AuditPage() {
             {Object.entries(CATEGORY).filter(([k, c]) => k !== 'other' && (!c.leadOnly || data?.seesAll)).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
           </select>
         </label>
-        <label className="field">Başlangıç<input type="date" value={params.get('baslangic') ?? ''} onChange={(e) => set('baslangic', e.target.value)} /></label>
-        <label className="field">Bitiş<input type="date" value={params.get('bitis') ?? ''} onChange={(e) => set('bitis', e.target.value)} /></label>
+        <label className="field">Başlangıç<DateInput value={params.get('baslangic') ?? ''} onChange={(v) => set('baslangic', v)} clearable /></label>
+        <label className="field">Bitiş<DateInput value={params.get('bitis') ?? ''} onChange={(v) => set('bitis', v)} clearable /></label>
         <form className="field grow" onSubmit={(e) => { e.preventDefault(); set('ara', text.trim()); }}>
           <label htmlFor="audit-q">Ayrıntıda ara</label>
           <span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>

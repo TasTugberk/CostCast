@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAzureEnabled } from '../azure';
+import { DateInput } from '../DateInput';
 import { tl, usd } from '../format';
 import { numSuffix, revWith, shortDate } from '../projects/types';
 import { Section, useRev } from './RevLayout';
@@ -179,7 +180,7 @@ function Readiness() {
         <div role="alertdialog" aria-labelledby="cf-h" className="confirm">
           <b id="cf-h">Rev.{rev.number} gönderildi olarak işaretlensin mi?</b>
           <span>Rev dondurulur: sözleşme, maliyet, unvan maliyetleri ve varsayımlar değiştirilemez. Toplantı notları ve açık konular eklenmeye devam eder. Daha yeni bir Rev açılmadıkça kilidi açabilirsiniz.</span>
-          <label className="field">Gönderim tarihi<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+          <label className="field">Gönderim tarihi<DateInput value={date} onChange={setDate} /></label>
           <span className="row">
             <button className="btn-pri small-btn" type="button" onClick={async () => { if (await run(() => api(`${base}/send`, { method: 'POST', body: JSON.stringify({ sentOn: date, version: rev.version }) }), `Rev.${rev.number} gönderildi olarak işaretlendi ve donduruldu.`)) setConfirm(false); }}>İşaretle ve dondur</button>
             <button className="btn-sec" type="button" onClick={() => setConfirm(false)}>Vazgeç</button>

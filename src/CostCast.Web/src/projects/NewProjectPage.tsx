@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { backTo } from '../BackLink';
 import { useAzureEnabled } from '../azure';
+import { DateInput, MonthInput } from '../DateInput';
 import { useAuth } from '../auth/AuthContext';
 import { dateTr } from '../format';
 import { period, type AzureProject, type PersonRef } from './types';
@@ -124,9 +125,9 @@ export function NewProjectPage() {
             </label>
           </div>
           <div className="row">
-            <label className="field">Planlanan başlangıç<input type="month" value={start} onChange={(e) => setStart(e.target.value)} /></label>
+            <label className="field">Planlanan başlangıç<MonthInput value={start} onChange={setStart} /></label>
             <label className="field" style={{ width: 120 }}>Süre (ay)<input className="num" type="number" min={1} max={120} value={months} onChange={(e) => setMonths(e.target.value)} /></label>
-            <label className="field">Son yanıt tarihi<input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
+            <label className="field">Son yanıt tarihi<DateInput value={due} onChange={setDue} clearable /></label>
           </div>
 
           <fieldset className="plain stack" style={{ gap: 8 }}>

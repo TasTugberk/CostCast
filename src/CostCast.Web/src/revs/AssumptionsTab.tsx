@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { dateTr, parseTr, tl, usd } from '../format';
 import { RaiseEditor, raiseError, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
+import { DateInput, MonthInput } from '../DateInput';
 import { useRev } from './RevLayout';
 import type { RevDetail } from './types';
 
@@ -60,7 +61,9 @@ export function AssumptionsTab() {
       <span className="kv"><span>{label}</span></span>
       <span className="row" style={{ alignItems: 'center', gap: 6 }}>
         {opts.pct && <span className="muted">%</span>}
-        <input className="input num" type={opts.type ?? 'text'} inputMode={opts.type ? undefined : 'decimal'} disabled={!edit} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} style={{ width: opts.width ?? 120 }} />
+        {opts.type === 'month' ? <MonthInput value={f[k]} disabled={!edit} onChange={(v) => setF({ ...f, [k]: v })} width={opts.width} />
+          : opts.type === 'date' ? <DateInput value={f[k]} disabled={!edit} onChange={(v) => setF({ ...f, [k]: v })} width={opts.width} />
+          : <input className="input num" type={opts.type ?? 'text'} inputMode={opts.type ? undefined : 'decimal'} disabled={!edit} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} style={{ width: opts.width ?? 120 }} />}
       </span>
       <span className="muted small" style={{ fontWeight: 400 }}>{hint}</span>
     </label>

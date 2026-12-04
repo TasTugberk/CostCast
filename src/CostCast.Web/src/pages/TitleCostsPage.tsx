@@ -3,6 +3,7 @@ import { api, ApiError } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { dateTr, num, parseTr, pct } from '../format';
 import { RaiseEditor, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
+import { DateInput, MonthInput } from '../DateInput';
 
 interface Title { id: number; name: string; predefined: boolean; sortOrder: number }
 interface Unit { id: number; name: string }
@@ -109,7 +110,7 @@ export function TitleCostsPage() {
             </span>
             <label className="field">
               Geçerlilik başlangıcı
-              <input type="month" value={draftDate} onChange={(e) => setDraftDate(e.target.value)} />
+              <MonthInput value={draftDate} onChange={setDraftDate} />
             </label>
             <button className="btn-pri small-btn" type="button" disabled={changed.length === 0} onClick={() => setConfirm(true)}>Kaydet</button>
             <button className="btn-sec" type="button" onClick={() => { setDraft(null); setConfirm(false); }}>Vazgeç</button>
@@ -229,7 +230,7 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
       {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir', '%')}
       {field('tol', 'Tolerans', 'Öngörülemeyen giderler için', '%')}
       {field('usd', 'Döviz kuru (1 USD)', 'Kapalı ağ: kuru siz girersiniz', '₺')}
-      <label className="field">Kur tarihi<input type="date" readOnly={!canEdit} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+      <label className="field">Kur tarihi<DateInput readOnly={!canEdit} value={f.date} onChange={(v) => setF({ ...f, date: v })} /></label>
       {canEdit && <button className="btn-pri small-btn" type="button" disabled={!dirty || !raisesNow} onClick={save}>Oranları kaydet</button>}
     </section>
   );
