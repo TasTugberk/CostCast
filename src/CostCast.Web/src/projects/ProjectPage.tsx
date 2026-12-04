@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
+import { backTo } from '../BackLink';
 import { useAuth } from '../auth/AuthContext';
 import { tl, usd } from '../format';
 import { PmChip } from './ProjectsPage';
@@ -106,7 +107,7 @@ export function ProjectPage() {
             <h2 className="h side-title">Proje bilgileri</h2>
             <div className="kv"><span className="muted">Planlanan süre</span><span className="num">{period(p.plannedStart, p.durationMonths)}</span></div>
             <div className="stack" style={{ gap: 6 }}><span className="muted">Birimler</span><span className="chips">{p.units.map((u) => <span key={u.id} className="chip sm">{u.name}</span>)}</span></div>
-            <Link to={`/degisiklik-kaydi?proje=${p.id}`} className="strong-link" style={{ alignSelf: 'flex-start' }}>Bu projenin değişiklik kaydı</Link>
+            <Link to={`/degisiklik-kaydi?proje=${p.id}`} state={backTo(`/projeler/${p.id}`, 'Proje sayfasına dön')} className="strong-link" style={{ alignSelf: 'flex-start' }}>Bu projenin değişiklik kaydı</Link>
           </section>
         </aside>
       </div>
@@ -202,7 +203,7 @@ function AzureLink({ p, act }: { p: ProjectDetail; act: (fn: () => Promise<unkno
       ) : (
         <>
           <span className="muted small">Bağlı değil. Notlar yalnızca CostCast'te kalır.</span>
-          {listError && <span className="alert-warn small">{listError} {listError.includes('Hesabım') ? <Link to="/hesabim">Hesabım'a git</Link> : "Bağlamayı daha sonra tekrar deneyin; notlar bu arada CostCast'te kalır."}</span>}
+          {listError && <span className="alert-warn small">{listError} {listError.includes('Hesabım') ? <Link to="/hesabim" state={backTo(`/projeler/${p.id}`, 'Proje sayfasına dön')}>Hesabım'a git</Link> : "Bağlamayı daha sonra tekrar deneyin; notlar bu arada CostCast'te kalır."}</span>}
           {!listError && <span className="row">
             <select aria-label="Azure DevOps projesi" className="grow" value={pick} onChange={(e) => setPick(e.target.value)}>{list.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}</select>
             <button className="btn-sec" type="button" disabled={!pick} onClick={() => set(pick, pick + ' projesine bağlandı.')}>Bağla</button>

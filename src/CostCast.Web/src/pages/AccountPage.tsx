@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
+import { BackLink } from '../BackLink';
 import { initials, roleLabel, useAuth } from '../auth/AuthContext';
 import { dateTr } from '../format';
 import { daysUntil } from '../projects/types';
@@ -53,6 +54,7 @@ export function AccountPage() {
   const st = s ? tokenState(s) : null;
   return (
     <main className="page">
+      <BackLink />
       <div className="stack" style={{ gap: 6 }}>
         <h1 className="h page-title">Hesabım</h1>
         <p className="muted">Kimliğiniz ve size özel bağlantılar.</p>
