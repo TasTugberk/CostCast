@@ -145,6 +145,10 @@ Yine de denemek için:
 14. **Hesabım:** sayfaya bakın. Azure DevOps bu testte kapalı, o kısım çalışmaz; bu beklenen bir durumdur.
 15. **Ekip** (takım lideri rolüyle): bir iş arkadaşınıza takım lideri rolü verin ve tüm projeleri gördüğünü kontrol edin.
 16. **Telefon genişliği:** tarayıcı penceresini daraltın; tablolar ve menü kullanılabilir kalmalı.
+17. **Bilgi düğmeleri ve Yardım:**
+    - başlıkların yanındaki **ⓘ** düğmelerine tıklayın: açıklama açılmalı, Esc ya da dışarı tıklayınca kapanmalı;
+    - üst menüdeki **?** simgesiyle **Yardım** sayfasını açın; içindekilerden bir bölüme gidin, aramaya "kurum payı" yazın;
+    - adres çubuğuna `…/yardim#maliyet` yazın: sayfa doğrudan o bölümde açılmalı.
 
 Bulduğunuz her sorunu şunlarla not edin:
 - hangi sayfa ve hangi adım;

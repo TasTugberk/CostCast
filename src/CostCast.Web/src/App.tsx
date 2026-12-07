@@ -6,6 +6,7 @@ import { UsersPage } from './pages/admin/UsersPage';
 import { CategoriesPage } from './pages/admin/CategoriesPage';
 import { TitleCostsPage } from './pages/TitleCostsPage';
 import { AccountPage } from './pages/AccountPage';
+import { HelpPage } from './pages/HelpPage';
 import { AuditPage } from './pages/AuditPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { ProjectsPage } from './projects/ProjectsPage';
@@ -36,7 +37,7 @@ export function App() {
       <header className="topbar">
         <NavLink to="/" className="brand"><Logo /><span className="h">CostCast</span></NavLink>
         <nav aria-label="Ana menü" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-          <NavLink to="/" className={({ isActive }) => nav({ isActive: isActive && !location.pathname.startsWith('/unvanlar') && !location.pathname.startsWith('/ekip') && !location.pathname.startsWith('/yonetim') && !location.pathname.startsWith('/raporlar') && !location.pathname.startsWith('/degisiklik-kaydi') && !location.pathname.startsWith('/hesabim') })}>Projeler</NavLink>
+          <NavLink to="/" className={({ isActive }) => nav({ isActive: isActive && !location.pathname.startsWith('/unvanlar') && !location.pathname.startsWith('/ekip') && !location.pathname.startsWith('/yonetim') && !location.pathname.startsWith('/raporlar') && !location.pathname.startsWith('/degisiklik-kaydi') && !location.pathname.startsWith('/hesabim') && !location.pathname.startsWith('/yardim') })}>Projeler</NavLink>
           {lead && <NavLink to="/ekip" className={nav}>Ekip</NavLink>}
           <NavLink to="/raporlar" className={nav}>Raporlar</NavLink>
           <NavLink to="/unvanlar" className={nav}>Unvanlar ve Maliyetler</NavLink>
@@ -44,9 +45,12 @@ export function App() {
           {me.roles.includes('Admin') && <NavLink to="/yonetim/kullanicilar" className={nav}>Kullanıcılar</NavLink>}
           {me.roles.includes('Admin') && <NavLink to="/yonetim/gider-kategorileri" className={nav}>Gider kategorileri</NavLink>}
         </nav>
-        <NavLink to="/hesabim" className="me" title="Hesabım">
+        <NavLink to="/yardim" className={(s) => nav(s) + ' help-link'} aria-label="Yardım" title="Yardım">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" /></svg>
+        </NavLink>
+        <NavLink to="/hesabim" className="me" title={'Hesabım · ' + me.displayName}>
           <span className="avatar sm" aria-hidden="true">{initials(me.displayName)}</span>
-          <span><b>{me.displayName}</b> · {roleLabel(me.roles)}</span>
+          <span className="me-name"><b>{me.displayName}</b> · {roleLabel(me.roles)}</span>
         </NavLink>
         <button className="tnav" type="button" onClick={logout}>Çıkış</button>
       </header>
@@ -66,6 +70,7 @@ export function App() {
         {lead && <Route path="/ekip" element={<TeamPage />} />}
         <Route path="/unvanlar" element={<TitleCostsPage />} />
         <Route path="/hesabim" element={<AccountPage />} />
+        <Route path="/yardim" element={<HelpPage />} />
         <Route path="/raporlar" element={<ReportsPage />} />
         <Route path="/degisiklik-kaydi" element={<AuditPage />} />
         {me.roles.includes('Admin') && <Route path="/yonetim/kullanicilar" element={<UsersPage />} />}
