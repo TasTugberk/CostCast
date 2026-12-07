@@ -47,10 +47,21 @@ export function TitleCostsPage() {
   const rows = useMemo(() => {
     if (!cat || !shown) return [];
     const value = (id: number) => (draft ? parseTr(draft[id] ?? '') : inUsd(shown, id) ?? 0);
-    const list = cat.titles.map((t) => ({ t, v: value(t.id) })).sort((a, b) => (b.v || 0) - (a.v || 0));
-    const max = Math.max(...list.map((x) => x.v || 0), 1);
-    const ref = value(cat.titles.find((t) => t.name === 'Araştırmacı')?.id ?? 1) || 1;
-    return list.map((x, i) => ({ ...x, lvl: list.length - i, pal: PAL[Math.min(4, Math.round((i / Math.max(1, list.length - 1)) * 4))], w: ((x.v || 0) / max) * 100, ratio: x.v / ref }));
+    // While editing, rows keep the order of the latest table so they do not jump around as amounts are typed.
+    const order = (id: number) => (draft ? latestInUsd(id) ?? 0 : value(id));
+    const valid = (n: number) => Number.isFinite(n) && n > 0;
+    const list = cat.titles.map((t) => ({ t, v: value(t.id) })).sort((a, b) => (order(b.t.id) || 0) - (order(a.t.id) || 0));
+    const max = Math.max(...list.map((x) => (valid(x.v) ? x.v : 0)), 1);
+    const ref = value(cat.titles.find((t) => t.name === 'Araştırmacı')?.id ?? 1);
+    return list.map((x, i) => ({
+      ...x,
+      lvl: list.length - i,
+      pal: PAL[Math.min(4, Math.round((i / Math.max(1, list.length - 1)) * 4))],
+      w: valid(x.v) ? (x.v / max) * 100 : 0,
+      // Compared with Araştırmacı only when both amounts are there.
+      ratio: valid(x.v) && valid(ref) ? x.v / ref : null,
+      missing: !!draft && !valid(x.v)
+    }));
   }, [cat, shown, draft]);
 
   function startNew() {
@@ -65,6 +76,7 @@ export function TitleCostsPage() {
   }
 
   const changed = draft && latest ? cat!.titles.filter((t) => parseTr(draft[t.id] ?? '') !== latestInUsd(t.id)) : [];
+  const missing = rows.filter((r) => r.missing).length;
   // Saving the converted amounts as they are is also a change: the first USD table.
   const firstUsd = !!draft && latest?.currency === 'TRY';
 
@@ -132,7 +144,8 @@ export function TitleCostsPage() {
               Geçerlilik başlangıcı
               <MonthInput value={draftDate} onChange={setDraftDate} />
             </label>
-            <button className="btn-pri small-btn" type="button" disabled={changed.length === 0 && !firstUsd} onClick={() => setConfirm(true)}>Kaydet</button>
+            {missing > 0 && <span className="small" role="status" style={{ color: '#991b1b', fontWeight: 600 }}>{missing} unvanın tutarı eksik</span>}
+            <button className="btn-pri small-btn" type="button" disabled={missing > 0 || (changed.length === 0 && !firstUsd)} onClick={() => setConfirm(true)}>Kaydet</button>
             <button className="btn-sec" type="button" onClick={() => { setDraft(null); setConfirm(false); }}>Vazgeç</button>
             {confirm && (
               <div role="alertdialog" aria-labelledby="sv-h" className="confirm">
@@ -148,7 +161,7 @@ export function TitleCostsPage() {
       <div className="cols">
         <section className="card" aria-label="Unvanlar" style={{ flex: '999 1 620px', minWidth: 0, overflow: 'hidden' }}>
           <div className="list-head"><span>Unvan</span><span>Aylık maliyet (kişi başı)</span></div>
-          {rows.map(({ t, v, lvl, pal, w, ratio }) => {
+          {rows.map(({ t, v, lvl, pal, w, ratio, missing: empty }) => {
             // Compare with the table before (or, while editing, the latest table in USD); tables in different currencies are not compared.
             const base = draft ? latestInUsd(t.id) : prev && prev.currency === shown?.currency ? inUsd(prev, t.id) : undefined;
             const isChanged = !!draft && v !== base;
@@ -161,16 +174,18 @@ export function TitleCostsPage() {
                   <div className="meter"><div style={{ width: w + '%', background: pal[2] }} /></div>
                 </div>
                 <div className="lvl-cost">
-                  <label className="money" style={{ borderColor: isChanged ? 'var(--gold)' : undefined, background: isChanged ? '#FFFBEB' : draft ? '#fff' : 'var(--ground)' }}>
+                  <label className="money" style={{ borderColor: empty ? '#dc2626' : isChanged ? 'var(--gold)' : undefined, background: empty ? '#FEF2F2' : isChanged ? '#FFFBEB' : draft ? '#fff' : 'var(--ground)' }}>
                     <span className="sr">{t.name} aylık maliyeti</span>
-                    <input className="num" inputMode="numeric" readOnly={!draft} value={draft ? draft[t.id] ?? '' : num(v)}
+                    <input className="num" inputMode="numeric" readOnly={!draft} placeholder="0" aria-invalid={empty || undefined} value={draft ? draft[t.id] ?? '' : num(v)}
                       onChange={(e) => setDraft({ ...draft!, [t.id]: e.target.value })}
                       onBlur={(e) => { const n = parseTr(e.target.value); if (!isNaN(n)) setDraft({ ...draft!, [t.id]: num(n) }); }} />
                     <span>$</span>
                   </label>
-                  <span className="muted small num" style={{ fontSize: 13 }}>{enteredTl !== undefined ? num(enteredTl) + ' ₺ girildi' : v > 0 ? tlText(v) : ''}</span>
-                  <span className="muted small num">{t.name === 'Araştırmacı' ? 'Başlangıç seviyesi' : 'Araştırmacının ' + ratio.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' katı'}</span>
-                  {base !== undefined && base !== v && v > 0 && (
+                  {empty
+                    ? <span className="small" style={{ color: '#991b1b', fontWeight: 600 }}>Tutar girin</span>
+                    : <span className="muted small num" style={{ fontSize: 13 }}>{enteredTl !== undefined ? num(enteredTl) + ' ₺ girildi' : v > 0 ? tlText(v) : ''}</span>}
+                  <span className="muted small num">{t.name === 'Araştırmacı' ? 'Başlangıç seviyesi' : ratio !== null ? 'Araştırmacının ' + ratio.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' katı' : ''}</span>
+                  {base !== undefined && base !== v && v > 0 && !empty && (
                     <span className="small num" style={{ color: isChanged ? 'var(--gold-ink)' : 'var(--muted)' }}>
                       {(draft ? (firstUsd ? 'Çevrilen: ' : 'Son kayıt: ') : dateTr(prev!.effectiveFrom, true) + ': ') + num(base) + ' $ · ' + (v > base ? '+' : '') + pct(Math.round(((v - base) / base) * 1000) / 10)}
                     </span>
