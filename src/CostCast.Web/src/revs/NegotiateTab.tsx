@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { parseTr, usd } from '../format';
+import { amountText } from '../AmountInput';
 import { revWith, shortDate } from '../projects/types';
 import { useRev } from './RevLayout';
 
@@ -339,9 +340,11 @@ export function NegotiateTab() {
 
 /** A price field that edits freely and reports on blur (typing "1.850.000" shouldn't recalculate on every key). */
 function OtherRow({ o, value, offer, month, onChange }: { o: Other; value: number; offer: number; month: string | null; onChange: (v: number) => void }) {
-  const [text, setText] = useState(value.toLocaleString('tr-TR'));
+  const [text, setText] = useState(amountText(value));
+  // A new value from outside (Çıkar, an opened scenario, "Rev değerlerine dön") replaces what the field shows.
+  useEffect(() => setText(amountText(value)), [value]);
   const changed = value !== o.price;
-  const commit = () => { const v = parseTr(text); if (!Number.isNaN(v) && v !== value) onChange(v); else setText(value.toLocaleString('tr-TR')); };
+  const commit = () => { const v = parseTr(text); if (!Number.isNaN(v) && v !== value) onChange(v); else setText(amountText(value)); };
   return (
     <div className="neg-other">
       <label htmlFor={'ov' + o.id} className="stack" style={{ flex: '1 1 150px', gap: 1 }}>
@@ -349,7 +352,7 @@ function OtherRow({ o, value, offer, month, onChange }: { o: Other; value: numbe
         <span className="small muted">{changed ? `Rev'de: ${usd(o.price)}` : 'Rev ile aynı'}{month ? ` · ${month}` : ''}</span>
       </label>
       <span className="row" style={{ alignItems: 'center', gap: 4 }}>
-        <input id={'ov' + o.id} className="input num" inputMode="numeric" value={text} style={{ width: 130, textAlign: 'right', borderColor: changed ? 'var(--gold)' : undefined }}
+        <input id={'ov' + o.id} className="input num" inputMode="decimal" placeholder="0" value={text} style={{ width: 130, textAlign: 'right', borderColor: changed ? 'var(--gold)' : undefined }}
           onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
         <span className="muted">$</span>
       </span>

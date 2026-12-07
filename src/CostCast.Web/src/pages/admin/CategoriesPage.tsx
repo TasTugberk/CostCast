@@ -73,8 +73,8 @@ export function CategoriesPage() {
               <tr key={c.id} className={c.active ? '' : 'inactive'}>
                 <td>
                   <span className="row" style={{ gap: 4 }}>
-                    <button className="icon-btn" type="button" aria-label={c.name + ' yukarı taşı'} disabled={i === 0} onClick={() => run(() => api(`/api/catalog/categories/${c.id}/move`, { method: 'POST', body: JSON.stringify({ direction: -1 }) }), '')}>↑</button>
-                    <button className="icon-btn" type="button" aria-label={c.name + ' aşağı taşı'} disabled={i === all.length - 1} onClick={() => run(() => api(`/api/catalog/categories/${c.id}/move`, { method: 'POST', body: JSON.stringify({ direction: 1 }) }), '')}>↓</button>
+                    <button className="icon-btn neutral" type="button" aria-label={c.name + ' yukarı taşı'} disabled={i === 0} onClick={() => run(() => api(`/api/catalog/categories/${c.id}/move`, { method: 'POST', body: JSON.stringify({ direction: -1 }) }), '')}>↑</button>
+                    <button className="icon-btn neutral" type="button" aria-label={c.name + ' aşağı taşı'} disabled={i === all.length - 1} onClick={() => run(() => api(`/api/catalog/categories/${c.id}/move`, { method: 'POST', body: JSON.stringify({ direction: 1 }) }), '')}>↓</button>
                   </span>
                 </td>
                 <td style={{ minWidth: 260 }}>

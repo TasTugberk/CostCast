@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { dateTr, num, parseTr, usd } from '../format';
 import { useRev } from './RevLayout';
+import { Trash } from '../components/Trash';
 import type { OfferLetterSettings } from './types';
 
 interface Preview {
@@ -93,13 +94,16 @@ export function OfferTab() {
               <div className="kv"><h2 id="pay-h" className="h side-title">Ödeme planı</h2><b className="num small" style={{ color: paySum === 100 ? 'var(--down)' : 'var(--up)' }}>Toplam %{paySum.toLocaleString('tr-TR')}</b></div>
               <span className="muted small">Önceki Rev'den kopyalandı. Sözleşmedeki ödeme maddesi değiştiyse burada düzeltin.</span>
               {pay.map((p, i) => (
-                <div key={i} className="stack pay-row">
-                  <label className="field">{i + 1}. ödeme · koşul<input className="input" value={p.condition} disabled={!edit} onChange={(e) => setPay(pay.map((x, j) => (j === i ? { ...x, condition: e.target.value } : x)))} placeholder="Örn. Sözleşme imzalandığında" /></label>
-                  <span className="row" style={{ alignItems: 'center' }}>
-                    <label className="row" style={{ alignItems: 'center', gap: 4 }}><span className="lbl">Oran %</span><input className="input num" style={{ width: 72, textAlign: 'right' }} inputMode="numeric" value={p.percent} disabled={!edit} onChange={(e) => setPay(pay.map((x, j) => (j === i ? { ...x, percent: e.target.value } : x)))} /></label>
-                    <span className="num muted small grow" style={{ textAlign: 'right' }}>{usd(rev.cost.offer * (parseTr(p.percent) || 0) / 100)}</span>
-                    {edit && <button className="btn-sec" type="button" onClick={() => setPay(pay.filter((_, j) => j !== i))} aria-label={`${i + 1}. ödemeyi sil`}>Sil</button>}
+                // One line per payment: number, condition, percent, delete; the amount it makes is underneath.
+                <div key={i} className="pay-row">
+                  <span className="pay-n num" aria-hidden="true">{i + 1}.</span>
+                  <input className="input" aria-label={`${i + 1}. ödemenin koşulu`} value={p.condition} disabled={!edit} onChange={(e) => setPay(pay.map((x, j) => (j === i ? { ...x, condition: e.target.value } : x)))} placeholder="Örn. Sözleşme imzalandığında" />
+                  <span className="row pay-pct" style={{ alignItems: 'center', gap: 4 }}>
+                    <span className="muted" aria-hidden="true">%</span>
+                    <input className="input num" aria-label={`${i + 1}. ödemenin oranı, yüzde`} style={{ width: 56, textAlign: 'right', padding: '0 8px' }} inputMode="decimal" value={p.percent} disabled={!edit} onChange={(e) => setPay(pay.map((x, j) => (j === i ? { ...x, percent: e.target.value } : x)))} />
                   </span>
+                  {edit && <button className="icon-btn" type="button" onClick={() => setPay(pay.filter((_, j) => j !== i))} aria-label={`${i + 1}. ödemeyi sil`}><Trash /></button>}
+                  <span className="pay-amount num muted small">{usd(rev.cost.offer * (parseTr(p.percent) || 0) / 100)}</span>
                 </div>
               ))}
               {edit && <button className="btn-ghost" type="button" onClick={() => setPay([...pay, { condition: '', percent: '0' }])}>+ Ödeme ekle</button>}

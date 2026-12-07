@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { num, raisesText, shortUsd, usd, tlOf } from '../format';
 import { AmountInput } from '../AmountInput';
+import { Trash } from '../components/Trash';
 import { groupByPeriod, PeriodChart, PeriodToggle, SeriesKeys, type PeriodMode } from './PeriodChart';
 import { categoryColor, categoryName, costSeries, type Category } from './categories';
 import { revWith } from '../projects/types';
@@ -276,8 +277,4 @@ export function EstimateTab() {
       </aside>
     </div>
   );
-}
-
-function Trash() {
-  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>;
 }

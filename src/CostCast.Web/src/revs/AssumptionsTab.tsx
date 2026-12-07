@@ -5,7 +5,7 @@ import { dateTr, parseTr, shortUsd, usd, tlOf } from '../format';
 import { groupByPeriod, PeriodChart, PeriodToggle, SeriesKeys, type PeriodMode, type Series } from './PeriodChart';
 import { costSeries, type Category } from './categories';
 import { RaiseEditor, raiseError, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
-import { DateInput, MonthInput } from '../DateInput';
+import { DateInput, DateNote, MonthInput } from '../DateInput';
 import { useRev } from './RevLayout';
 import type { RevDetail } from './types';
 
@@ -92,35 +92,23 @@ export function AssumptionsTab() {
           {field('tol', 'Tolerans', 'Öngörülemeyen giderler için.', { pct: true, width: 90 })}
         </div>
         <p className="muted small" style={{ margin: 0 }}>Kurum payı ve tolerans pazarlıkta değiştirilmez; yalnızca kurum kararıyla değişir.</p>
-        {sens && (
-          <div className="stack" style={{ gap: 10, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
-            <h3 className="h" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Varsayımlar ne kadar etkili?</h3>
-            {a.salaryRaises.some((p) => p) && <span className="kv"><span className="muted">Her maaş artışı 1 puan fazla olursa</span><b className="num">{signedTl(sens.salaryRaisePlus1)}</b></span>}
-            <span className="kv"><span className="muted">Fiyat artışı 5 puan fazla olursa</span><b className="num">{signedTl(sens.priceIncreasePlus5)}</b></span>
-            <span className="kv" style={{ flexWrap: 'wrap', gap: '8px 12px' }}>
-              <label className="row muted" style={{ alignItems: 'center', gap: 8 }}>Proje {monthLong(a.projectStart.slice(0, 7))} yerine
-                <select className="input" style={{ width: 'auto' }} value={slip} onChange={(e) => setSlip(Number(e.target.value))}>
-                  {sens.laterStart.map((s, i) => <option key={s.month} value={i}>{monthLong(s.month)}</option>)}
-                </select>
-                başlarsa</label>
-              <b className="num">{signedTl(sens.laterStart[slip].difference)}</b>
-            </span>
-            <span className="muted small">Kayıtlı varsayımlarla hesaplanır; aynı kadro ve süre. Maaş güncellemeleri yine aynı takvim aylarında. Teklif tutarını değiştirmez.</span>
-          </div>
-        )}
         <div className="stack" style={{ gap: 8, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
-          <b>Döviz kuru</b>
-          <div className="row">
-            {field('usd', '1 USD =', '₺', { width: 110 })}
-            {field('usdDate', 'Kur tarihi', '', { type: 'date', width: 170 })}
-          </div>
+          <label htmlFor="as-usd"><b>Döviz kuru</b></label>
+          <span className="row" style={{ alignItems: 'center', gap: 8 }}>
+            <span className="muted">1 USD =</span>
+            <input id="as-usd" className="input num" inputMode="decimal" disabled={!edit} value={f.usd} onChange={(e) => setF({ ...f, usd: e.target.value })} style={{ width: 110 }} />
+            <span className="muted">₺</span>
+          </span>
+          <DateNote label="Kur tarihi" value={f.usdDate} editable={edit} onChange={(v) => setF({ ...f, usdDate: v })} />
           <span className="muted small">Tutarlar USD'dir; bu kur yalnızca TL karşılıklarını gösterir.{a.titleCostTableCurrency === 'TRY' && <> Bu Rev'in unvan maliyetleri TL girilmiş bir tablodan geldiği için personel giderleri de bu kurla USD'ye çevrilir: kur değişirse personel gideri de değişir.</>}</span>
         </div>
         <p className="muted small" style={{ margin: 0 }}>Unvan maliyetleri: <b className="ink">{dateTr(a.titleCostTableDate)}</b> tablosu{a.titleCostTableCurrency === 'TRY' ? ' (TL)' : ' (USD)'} (<Link to="/unvanlar">Unvanlar ve Maliyetler</Link>).</p>
         {edit && (
-          <span className="row">
+          // While there are unsaved changes the buttons stay at the bottom of the screen: the raises at the top are far from here.
+          <span className={'row' + (dirty ? ' save-bar' : '')}>
             <button className="btn-pri small-btn" type="button" disabled={!dirty || raisesBad} onClick={save}>{dirty ? 'Varsayımları kaydet' : 'Kaydedildi'}</button>
             {dirty && <button className="btn-sec" type="button" onClick={() => setF(initial())}>Vazgeç</button>}
+            {dirty && <span className="small" style={{ color: 'var(--gold-ink)' }}>Kaydedilmemiş değişiklikler var.</span>}
           </span>
         )}
       </section>
@@ -149,6 +137,22 @@ export function AssumptionsTab() {
             </tbody>
           </table>
         </section>
+        {sens && (
+          <section className="card pad stack" aria-label="Varsayımlar ne kadar etkili?" style={{ gap: 10 }}>
+            <h2 className="h side-title" style={{ fontSize: 19 }}>Varsayımlar ne kadar etkili?</h2>
+            {a.salaryRaises.some((p) => p) && <span className="kv"><span className="muted">Her maaş artışı 1 puan fazla olursa</span><b className="num">{signedTl(sens.salaryRaisePlus1)}</b></span>}
+            <span className="kv"><span className="muted">Fiyat artışı 5 puan fazla olursa</span><b className="num">{signedTl(sens.priceIncreasePlus5)}</b></span>
+            <span className="kv" style={{ flexWrap: 'wrap', gap: '8px 12px', alignItems: 'center' }}>
+              <label className="row muted" style={{ alignItems: 'center', gap: 8 }}>Proje {monthLong(a.projectStart.slice(0, 7))} yerine
+                <select className="input" style={{ width: 'auto' }} value={slip} onChange={(e) => setSlip(Number(e.target.value))}>
+                  {sens.laterStart.map((s, i) => <option key={s.month} value={i}>{monthLong(s.month)}</option>)}
+                </select>
+                başlarsa</label>
+              <b className="num">{signedTl(sens.laterStart[slip].difference)}</b>
+            </span>
+            <span className="muted small">Kayıtlı varsayımlarla hesaplanır; aynı kadro ve süre. Maaş güncellemeleri yine aynı takvim aylarında. Teklif tutarını değiştirmez.</span>
+          </section>
+        )}
       </div>
     </div>
   );

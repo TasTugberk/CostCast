@@ -204,3 +204,27 @@ export function MonthInput({ value, onChange, disabled, width, id, ...rest }: Mo
     </span>
   );
 }
+
+/**
+ * A date that only qualifies another value (e.g. the rate's date): a small line "Kur tarihi: 3 Aralık 2026 · Değiştir".
+ * "Değiştir" opens the date field; without it (read-only) it is plain text.
+ */
+export function DateNote({ label, value, onChange, editable }: { label: string; value: string; onChange: (iso: string) => void; editable: boolean }) {
+  const [open, setOpen] = useState(false);
+  const shown = value ? `${Number(value.slice(8, 10))} ${MONTH_NAMES[Number(value.slice(5, 7)) - 1]} ${value.slice(0, 4)}` : '—';
+  if (open && editable) {
+    return (
+      <span className="row small" style={{ alignItems: 'center', gap: 8 }}>
+        <span className="muted">{label}:</span>
+        <DateInput value={value} onChange={onChange} width={160} aria-label={label} />
+        <button type="button" className="text-btn" onClick={() => setOpen(false)}>Tamam</button>
+      </span>
+    );
+  }
+  return (
+    <span className="muted small" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+      {label}: <span className="num">{shown}</span>
+      {editable && <>{' · '}<button type="button" className="text-btn" style={{ fontSize: 13 }} aria-label={label + 'ni değiştir'} onClick={() => setOpen(true)}>Değiştir</button></>}
+    </span>
+  );
+}

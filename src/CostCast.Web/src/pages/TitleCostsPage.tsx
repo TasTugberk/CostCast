@@ -3,7 +3,7 @@ import { api, ApiError } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { dateTr, num, parseTr, pct } from '../format';
 import { RaiseEditor, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
-import { DateInput, MonthInput } from '../DateInput';
+import { DateNote, MonthInput } from '../DateInput';
 
 interface Title { id: number; name: string; predefined: boolean; sortOrder: number }
 interface Unit { id: number; name: string }
@@ -220,7 +220,7 @@ export function TitleCostsPage() {
           <Rates rates={cat.rates} canEdit={canEdit} onSaved={async (m) => { await load(); setMsg(m); }} onError={setError} />
           <section className="card pad stack">
             <h2 className="h side-title">Bu değişiklik neyi etkiler?</h2>
-            <p className="muted">Yeni bir tablo kaydedildiğinde taslak Rev'lerde uyarı çıkar; teklif ekibi yeni tutarları kullanıp kullanmamaya karar verir.</p>
+            <p className="muted small">Yeni bir tablo kaydedildiğinde taslak Rev'lerde uyarı çıkar; teklif ekibi yeni tutarları kullanıp kullanmamaya karar verir.</p>
             <p className="muted small">Gönderilmiş Rev'ler ve kabul edilen projeler etkilenmez; o tutarlar dondurulmuştur.</p>
           </section>
           <section className="card pad stack">
@@ -314,8 +314,10 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
       {field('infl', 'Fiyat artışı (yıllık)', 'Diğer giderler, alım ayına kadar', '%')}
       {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir', '%')}
       {field('tol', 'Tolerans', 'Öngörülemeyen giderler için', '%')}
-      {field('usd', 'Döviz kuru (1 USD)', 'TL karşılıkları bu kurla gösterilir', '₺')}
-      <label className="field">Kur tarihi<DateInput readOnly={!canEdit} value={f.date} onChange={(v) => setF({ ...f, date: v })} /></label>
+      <div className="stack" style={{ gap: 0 }}>
+        {field('usd', 'Döviz kuru (1 USD)', 'TL karşılıkları bu kurla gösterilir', '₺')}
+        <DateNote label="Kur tarihi" value={f.date} editable={canEdit} onChange={(v) => setF({ ...f, date: v })} />
+      </div>
       {canEdit && <button className="btn-pri small-btn" type="button" disabled={!dirty} onClick={save}>Oranları kaydet</button>}
     </section>
   );

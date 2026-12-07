@@ -8,7 +8,8 @@ interface TeamPm { id: number; name: string; projects: number; shared: number; u
 interface Team { totals: { open: number; openTl: number; us: number; them: number; closed: number; wonCount: number; wonTotal: number }; pms: TeamPm[]; projects: ProjectListItem[] }
 
 const mn = (v: number) => (v / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' milyon $';
-const tlN = (v: number) => '≈ ' + Math.round(v).toLocaleString('tr-TR') + ' ₺';
+/** "≈ 1.234 ₺" under a USD amount; nothing for zero ("≈ 0 ₺" says nothing). */
+const tlN = (v: number) => (Math.round(v) ? '≈ ' + Math.round(v).toLocaleString('tr-TR') + ' ₺' : '');
 
 /** Ekip görünümü (design/Team.dc.html): team leaders and admins only. */
 export function TeamPage() {
