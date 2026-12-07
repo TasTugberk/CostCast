@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { dateTr, parseTr, tl, usd } from '../format';
+import { dateTr, parseTr, shortTl, tl, usd } from '../format';
+import { groupByPeriod, PeriodChart, PeriodToggle, SeriesKeys, type PeriodMode, type Series } from './PeriodChart';
 import { RaiseEditor, raiseError, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
 import { DateInput, MonthInput } from '../DateInput';
 import { useRev } from './RevLayout';
@@ -44,17 +45,12 @@ export function AssumptionsTab() {
     })
   })), 'Varsayımlar kaydedildi; teklif tutarı yeniden hesaplandı.');
 
-  // Calendar half-years (Oca–Haz, Tem–Ara); shares are spread in proportion to cost.
+  // Calendar years or half-years; kurum payı and tolerans are spread in proportion to cost.
+  const [mode, setMode] = useState<PeriodMode>('year');
   const share = rev.cost.cost ? (rev.cost.kurumPayi + rev.cost.tolerance) / rev.cost.cost : 0;
-  const halves = new Map<string, { p: number; o: number; months: string[] }>();
-  rev.cost.months.forEach((m) => {
-    const [y, mo] = m.month.split('-').map(Number);
-    const key = `${y} · ${mo <= 6 ? 1 : 2}. yarı`;
-    const h = halves.get(key) ?? { p: 0, o: 0, months: [] };
-    halves.set(key, { p: h.p + m.personnel, o: h.o + m.other, months: [...h.months, m.month] });
-  });
-  const rows = [...halves.entries()].map(([k, h]) => ({ label: k, ...h, s: (h.p + h.o) * share, t: (h.p + h.o) * (1 + share) }));
-  const max = Math.max(...rows.map((r) => r.t), 1);
+  const series: Series[] = [{ label: 'Personel', color: '#1E3A8A' }, { label: 'Diğer giderler', color: '#60A5FA' }, { label: 'Kurum payı + tolerans', color: '#64748B' }];
+  const rows = groupByPeriod(rev.cost.months.map((m) => ({ month: m.month, values: [m.personnel, m.other, (m.personnel + m.other) * share] })), mode);
+  const totals = [rev.cost.personnel, rev.cost.other, rev.cost.kurumPayi + rev.cost.tolerance];
 
   const field = (k: Exclude<keyof typeof f, 'raises'>, label: string, hint: string, opts: { pct?: boolean; type?: string; width?: number } = {}) => (
     <label className="field">
@@ -128,30 +124,22 @@ export function AssumptionsTab() {
           <span className="stack" style={{ gap: 2 }}><span className="lbl">Teklif tutarı</span><span className="h num" style={{ fontSize: 34, fontWeight: 700, color: 'var(--gold-ink)' }}>{tl(rev.cost.offer)}</span><span className="muted num">{usd(rev.cost.offer, a.usdRate)} · 1 USD = {fmt(a.usdRate, 4)} ₺</span></span>
           <span className="muted small" style={{ maxWidth: 420 }}>Maliyet hesabıyla aynı tutardır; burada dönemlere dağılımını görürsünüz.</span>
         </section>
-        <section className="card" aria-label="Altı aylık dönemlere göre">
-          <div className="sec-head"><h2 className="h side-title" style={{ fontSize: 19 }}>Altı aylık dönemlere göre</h2>
-            <span className="row small muted" style={{ gap: 14 }}><span><i className="key" style={{ background: '#1E3A8A' }} />Personel</span><span><i className="key" style={{ background: '#60A5FA' }} />Diğer giderler</span><span><i className="key" style={{ background: '#64748B' }} />Kurum payı + tolerans</span></span>
+        <section className="card" aria-label="Dönemlere göre">
+          <div className="sec-head" style={{ flexWrap: 'wrap', gap: 10 }}>
+            <h2 className="h side-title" style={{ fontSize: 19 }}>{mode === 'year' ? 'Yıllara göre' : 'Altı aylık dönemlere göre'}</h2>
+            <PeriodToggle mode={mode} onChange={setMode} />
           </div>
-          <div className="sec-body">
-            <div className="halves" role="img" aria-label={rows.map((r) => r.label + ' ' + tl(r.t)).join(', ')}>
-              {rows.map((r) => (
-                <div key={r.label} className="half">
-                  <b className="num small">{(r.t / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mn ₺</b>
-                  <div className="stack-bar" style={{ height: (r.t / max) * 200 }}>
-                    <span style={{ flex: r.s, background: '#64748B' }} /><span style={{ flex: r.o, background: '#60A5FA' }} /><span style={{ flex: r.p, background: '#1E3A8A' }} />
-                  </div>
-                  <span className="muted small">{r.label}</span>
-                </div>
-              ))}
-            </div>
+          <div className="sec-body stack" style={{ gap: 12 }}>
+            <SeriesKeys series={series} rows={rows} />
+            <PeriodChart rows={rows} series={series} short={shortTl} full={tl} />
           </div>
         </section>
         <section className="card" aria-label="Dönem dökümü" style={{ overflowX: 'auto' }}>
           <table className="tbl">
-            <thead><tr><th>Dönem</th><th className="r">Personel</th><th className="r">Diğer giderler</th><th className="r">Kurum payı + tolerans</th><th className="r">Toplam</th></tr></thead>
+            <thead><tr><th>{mode === 'year' ? 'Yıl' : 'Dönem'}</th>{series.map((s) => <th key={s.label} className="r">{s.label}</th>)}<th className="r">Toplam</th></tr></thead>
             <tbody>
-              {rows.map((r) => <tr key={r.label}><td><b>{r.label}</b></td><td className="r num">{tl(r.p)}</td><td className="r num">{tl(r.o)}</td><td className="r num">{tl(r.s)}</td><td className="r num"><b>{tl(r.t)}</b></td></tr>)}
-              <tr style={{ background: 'var(--ink)', color: '#fff' }}><td><b>Teklif tutarı</b></td><td className="r num">{tl(rev.cost.personnel)}</td><td className="r num">{tl(rev.cost.other)}</td><td className="r num">{tl(rev.cost.kurumPayi + rev.cost.tolerance)}</td><td className="r num"><b>{tl(rev.cost.offer)}</b></td></tr>
+              {rows.map((r) => <tr key={r.label}><td><b>{r.label}</b>{r.part && <span className="muted small"> · {r.part}</span>}</td>{r.values.map((v, i) => <td key={i} className="r num">{tl(v)}</td>)}<td className="r num"><b>{tl(r.total)}</b></td></tr>)}
+              <tr style={{ background: 'var(--ink)', color: '#fff' }}><td><b>Teklif tutarı</b></td>{totals.map((v, i) => <td key={i} className="r num">{tl(v)}</td>)}<td className="r num"><b>{tl(rev.cost.offer)}</b></td></tr>
             </tbody>
           </table>
         </section>

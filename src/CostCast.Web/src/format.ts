@@ -3,6 +3,10 @@ export const tl = (n: number) => Math.round(n).toLocaleString('tr-TR') + ' ₺';
 export const num = (n: number) => Math.round(n).toLocaleString('tr-TR');
 export const pct = (n: number) => '%' + n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
 export const usd = (amountTl: number, rate: number) => '≈ ' + Math.round(amountTl / rate).toLocaleString('tr-TR') + ' USD';
+/** Short amount for chart labels: "12,4 mn ₺", "850 bin ₺". */
+export const shortTl = (n: number) => (Math.abs(n) >= 1e6
+  ? (n / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mn'
+  : Math.round(n / 1e3).toLocaleString('tr-TR') + ' bin') + ' ₺';
 
 /** "1.850.000" or "1850000" → 1850000; "43,25" → 43.25. Returns NaN when empty. */
 export function parseTr(input: string): number {

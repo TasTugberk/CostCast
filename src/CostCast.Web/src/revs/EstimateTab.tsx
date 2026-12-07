@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { num, parseTr, raisesText, tl, usd } from '../format';
+import { num, parseTr, raisesText, shortTl, tl, usd } from '../format';
+import { groupByPeriod, PeriodChart, PeriodToggle, SeriesKeys, type PeriodMode, type Series } from './PeriodChart';
 import { revWith } from '../projects/types';
 import { useRev } from './RevLayout';
 import type { Cost, OtherLine, PersonnelLine } from './types';
@@ -21,6 +22,7 @@ export function EstimateTab() {
   const [preview, setPreview] = useState<Cost>(rev.cost);
   const [dist, setDist] = useState<'unit' | 'title'>('unit');
   const [addUnit, setAddUnit] = useState('');
+  const [mode, setMode] = useState<PeriodMode>('year');
   const dirty = JSON.stringify(personnel) !== JSON.stringify(rev.personnel) || JSON.stringify(others) !== JSON.stringify(rev.others);
   const timer = useRef<number>();
 
@@ -62,7 +64,8 @@ export function EstimateTab() {
     return [...m.entries()].sort((a, b) => b[1].cost - a[1].cost);
   }, [personnel, preview]); // eslint-disable-line
 
-  const monthsMax = Math.max(...preview.months.map((m) => m.personnel), 1);
+  const series: Series[] = [{ label: 'Personel', color: '#1E3A8A' }, { label: 'Diğer giderler', color: '#60A5FA' }];
+  const periodRows = groupByPeriod(preview.months.map((m) => ({ month: m.month, values: [m.personnel, m.other] })), mode);
 
   return (
     <div className="cols">
@@ -173,13 +176,14 @@ export function EstimateTab() {
           </div>
         </section>
 
-        <section className="card" aria-label="Aylara göre personel gideri">
-          <div className="sec-head"><h2 className="h side-title" style={{ fontSize: 19 }}>Aylara göre personel gideri</h2><span className="muted small">Ölçek üst sınırı: {tl(monthsMax)} / ay</span></div>
-          <div className="sec-body">
-            <div className="bars" role="img" aria-label={'Aylık personel gideri. En yüksek ay ' + tl(monthsMax)}>
-              {preview.months.map((m, k) => <span key={k} title={monthLabel(k) + ': ' + tl(m.personnel)} style={{ height: (m.personnel / monthsMax) * 100 + '%' }} />)}
-            </div>
-            <div className="bar-labels">{preview.months.map((_, k) => <span key={k}>{k % 3 === 0 ? monthLabel(k) : ''}</span>)}</div>
+        <section className="card" aria-label="Dönemlere göre gider">
+          <div className="sec-head" style={{ flexWrap: 'wrap', gap: 10 }}>
+            <h2 className="h side-title" style={{ fontSize: 19 }}>{mode === 'year' ? 'Yıllara göre gider' : 'Altı aylık dönemlere göre gider'}</h2>
+            <PeriodToggle mode={mode} onChange={setMode} />
+          </div>
+          <div className="sec-body stack" style={{ gap: 12 }}>
+            <SeriesKeys series={series} rows={periodRows} />
+            <PeriodChart rows={periodRows} series={series} short={shortTl} full={tl} />
             <details><summary className="strong-link">Aylık değerleri tablo olarak göster</summary>
               <div className="month-table">{preview.months.map((m, k) => <span key={k} className="kv num"><span className="muted">{monthLabel(k)}</span><b>{tl(m.personnel + m.other)}</b></span>)}</div>
             </details>

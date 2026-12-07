@@ -287,10 +287,6 @@ mark { background: #fef3c7; padding: 0 4px; border-radius: 4px; }
 .other-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .other-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
 .other-add { min-height: 120px; align-self: stretch; }
-.bars { display: flex; align-items: flex-end; gap: 3px; height: 180px; border-bottom: 1px solid #cbd5e1; }
-.bars span { flex: 1; min-width: 0; background: var(--navy); border-radius: 2px 2px 0 0; }
-.bar-labels { display: flex; gap: 3px; }
-.bar-labels span { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: visible; }
 .month-table { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px 16px; padding-top: 8px; }
 .side.sticky { position: sticky; top: 16px; align-self: flex-start; }
 .seg.on { background: var(--ink); color: #fff; border-color: var(--ink); }
