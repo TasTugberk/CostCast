@@ -116,16 +116,18 @@ Yine de denemek için:
 
 0. **Kendinize proje yöneticisi rolü verin:** ilk girişte yalnızca **Yönetici**siniz; proje açmak için proje yöneticisi gerekir. **Kullanıcılar** sayfasında kendi satırınızda **Proje yöneticisi** kutusunu işaretleyin. Bu yapılmadan **Yeni proje** sayfası sizi buraya yönlendirir.
 1. **Unvanlar ve Maliyetler:**
-   - unvan tutarlarına bakın;
-   - **Varsayılan oranlar**'da **maaş güncellemelerini** aylara göre değiştirin (örneğin Ocak %10, Temmuz %8; boş ay artışsızdır) ve **Oranları kaydet**;
-   - bir **birim** ekleyin.
+   - unvan tutarlarına bakın: USD, altında küçük puntoyla TL karşılığı;
+   - unvanların altındaki **Varsayılan maaş güncellemeleri**'nde oranları aylara göre değiştirin (örneğin Ocak %10, Temmuz %8; boş ay artışsızdır) ve **Kaydet**;
+   - bir **birim** ekleyin;
+   - bir tutara tıklayın (ya da **Yeni tutarlar gir**): yeni tablo son kayıttan hazırlanır; bir tutarı değiştirip kaydedin.
+   - **Gider kategorileri** (yönetici menüsü): bir kategori ekleyin, adını ve sırasını değiştirin, birini pasif yapın. Kullanılan bir kategorinin silinemediğini görün.
 2. **Projeler › + Yeni proje:** ad, müşteri, başlangıç, süre, proje yöneticisi ve birim seçip oluşturun.
-3. **Rev.0 › Maliyet hesabı:** birkaç personel satırı ve diğer gider ekleyip kaydedin. Aylık grafiğin değiştiğini görün.
+3. **Rev.0 › Maliyet hesabı:** birkaç personel satırı ve diğer gider ekleyip kaydedin. Diğer giderlerde kategori seçin (açıklama isteğe bağlı); fiyatlar USD girilir. Grafiğin **Yıllık** açıldığını, **Altı aylık**'a geçtiğini ve kategorilerin ayrı renklerle göründüğünü kontrol edin. Teklif tutarı USD, altında TL karşılığı görünmeli.
 4. **Varsayımlar ve dönemler:** bir ayın maaş artışı oranını değiştirin, bir aya da yeni oran yazın. Teklif tutarının değiştiğini ve **"Varsayımlar ne kadar etkili?"** bölümünü kontrol edin.
 5. **Rev özeti:**
    - müşterinin sözleşmesini (.docx) ve bizim sözleşmemizi yükleyin;
-   - bir sözleşme değişikliği ve not ekleyin.
-6. **Teklif belgesi:** ödeme planını girin, teklif mektubunu oluşturup indirin, Word'de açın.
+   - bir sözleşme değişikliği ve not ekleyin; maddeyi açıp **Maliyeti ya da süreyi etkiliyor mu?** sorusunu yanıtlayın (Maliyet, Süre, Maliyet ve süre, Etkilemiyor, Henüz bilinmiyor).
+6. **Teklif belgesi:** ödeme planını girin, teklif mektubunu oluşturup indirin, Word'de açın. Tutarlar yalnızca USD olmalı.
 7. **Rev özeti › Gönderildi olarak işaretle:** kontrol listesi tamamsa Rev dondurulur.
 8. **Yeni Rev aç (Rev.1):**
    - müşterinin **değiştirilmiş** sözleşmesini yükleyin;

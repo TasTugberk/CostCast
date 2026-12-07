@@ -3,21 +3,13 @@ import { Link } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAzureEnabled } from '../azure';
 import { DateInput } from '../DateInput';
-import { tl, usd } from '../format';
+import { usd, tlOf } from '../format';
 import { numSuffix, revWith, shortDate } from '../projects/types';
 import { Section, useRev } from './RevLayout';
 import { ARTICLE_KIND, shownKind } from './ComparePage';
-import { fileSize, type ContractChange, type CostImpact, type Doc, type DocumentKind } from './types';
-
-const IMPACT: { v: CostImpact; label: string; bg: string; fg: string; bd: string }[] = [
-  { v: 'Yes', label: 'Evet', bg: '#FFEDD5', fg: '#9A3412', bd: '#EA580C' },
-  { v: 'No', label: 'Hayır', bg: '#DCFCE7', fg: '#166534', bd: '#16A34A' },
-  { v: 'Unknown', label: 'Henüz bilinmiyor', bg: '#E2E8F0', fg: '#0F172A', bd: '#334155' }
-];
-const STATUS: Record<CostImpact, [string, string, string]> = {
-  Yes: ['Maliyeti etkiliyor', '#FFF7ED', '#9A3412'], No: ['Etkilemiyor', '#F0FDF4', '#166534'],
-  Unknown: ['Henüz bilinmiyor', '#F1F5F9', '#334155'], NotEvaluated: ['Değerlendirilmedi', '#FFFBEB', '#854D0E']
-};
+import { fileSize, type ContractChange, type Doc, type DocumentKind } from './types';
+import { IMPACT_OPTIONS, IMPACT_STATUS, impactDecided } from './impact';
+import { InfoTip } from '../components/InfoTip';
 
 /** Rev özeti (design/Rev.dc.html). */
 export function RevSummaryTab() {
@@ -40,7 +32,7 @@ export function RevSummaryTab() {
       {edit && tu && tu.decided === null && (
         <div id="unvan-uyari" role="alert" className="banner gold" style={{ scrollMarginTop: 16 }}>
           <span className="grow"><b>Kurum yeni unvan maliyetlerini kaydetti</b> ({shortDate(tu.newTableDate)} {tu.newTableDate.slice(0, 4)}'{numSuffix(Number(tu.newTableDate.slice(0, 4)), 'abl')} geçerli). Bu Rev, önceki tutarlar ve varsayılan maaş artışıyla hesaplandı.
-            Yeni tutarlarla teklif <b className="num">{(tu.offerWithNew >= tu.offerWithCurrent ? '+' : '−') + tl(Math.abs(Math.round(tu.offerWithNew) - Math.round(tu.offerWithCurrent)))}</b> değişir ve <b className="num">{tl(tu.offerWithNew)}</b> olur. Rev gönderilmeden önce birini seçin. <Link to="/unvanlar">Unvanlar ve Maliyetler</Link></span>
+            Yeni tutarlarla teklif <b className="num">{(tu.offerWithNew >= tu.offerWithCurrent ? '+' : '−') + usd(Math.abs(Math.round(tu.offerWithNew) - Math.round(tu.offerWithCurrent)))}</b> değişir ve <b className="num">{usd(tu.offerWithNew)}</b> olur. Rev gönderilmeden önce birini seçin. <Link to="/unvanlar">Unvanlar ve Maliyetler</Link></span>
           <span className="row">
             <button className="btn-pri small-btn" type="button" onClick={() => run(() => api(`${base}/title-costs`, { method: 'POST', body: JSON.stringify({ useNew: true }) }), 'Rev yeni unvan maliyetleriyle güncellendi.')}>Yeni tutarlarla güncelle</button>
             <button className="btn-sec" type="button" onClick={() => run(() => api(`${base}/title-costs`, { method: 'POST', body: JSON.stringify({ useNew: false }) }), 'Eski tutarlarla devam ediliyor.')}>Eski tutarlarla devam et</button>
@@ -98,16 +90,16 @@ export function RevSummaryTab() {
             <h2 id="cost-h" className="h side-title">Teklif tutarı</h2>
             {rev.cost.people > 0 ? (
               <>
-                <span className="h num" style={{ fontSize: 30, fontWeight: 600, color: 'var(--gold-ink)' }}>{tl(rev.cost.offer)}</span>
-                <span className="muted num">{usd(rev.cost.offer, rev.assumptions.usdRate)} · <Link to="varsayimlar">1 USD = {rev.assumptions.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺</Link></span>
+                <span className="h num" style={{ fontSize: 30, fontWeight: 600, color: 'var(--gold-ink)' }}>{usd(rev.cost.offer)}</span>
+                <span className="muted num">{tlOf(rev.cost.offer, rev.assumptions.usdRate)} · <Link to="varsayimlar">1 USD = {rev.assumptions.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺</Link></span>
                 {prevOffer !== undefined && prevOffer > 0 && (() => {
                   const d = Math.round(rev.cost.offer) - Math.round(prevOffer);
-                  return <span className="num" style={{ fontWeight: 600, color: d > 0 ? 'var(--up)' : d < 0 ? 'var(--down)' : 'var(--muted)' }}>{revWith(rev.previous!.number, 'dat')} göre {d === 0 ? 'değişmedi' : (d > 0 ? '+' : '−') + tl(Math.abs(d)) + ' (%' + Math.abs((d / prevOffer) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ')'}</span>;
+                  return <span className="num" style={{ fontWeight: 600, color: d > 0 ? 'var(--up)' : d < 0 ? 'var(--down)' : 'var(--muted)' }}>{revWith(rev.previous!.number, 'dat')} göre {d === 0 ? 'değişmedi' : (d > 0 ? '+' : '−') + usd(Math.abs(d)) + ' (%' + Math.abs((d / prevOffer) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ')'}</span>;
                 })()}
                 <div className="breakdown">
-                  <div className="kv"><span className="muted">Maliyet</span><span className="num">{tl(rev.cost.cost)}</span></div>
-                  <div className="kv"><span className="muted">+ Kurum payı %{rev.assumptions.kurumPayiPercent.toLocaleString('tr-TR')}</span><span className="num">{tl(rev.cost.kurumPayi)}</span></div>
-                  <div className="kv"><span className="muted">+ Tolerans %{rev.assumptions.tolerancePercent.toLocaleString('tr-TR')}</span><span className="num">{tl(rev.cost.tolerance)}</span></div>
+                  <div className="kv"><span className="muted">Maliyet</span><span className="num">{usd(rev.cost.cost)}</span></div>
+                  <div className="kv"><span className="muted">+ Kurum payı %{rev.assumptions.kurumPayiPercent.toLocaleString('tr-TR')}</span><span className="num">{usd(rev.cost.kurumPayi)}</span></div>
+                  <div className="kv"><span className="muted">+ Tolerans %{rev.assumptions.tolerancePercent.toLocaleString('tr-TR')}</span><span className="num">{usd(rev.cost.tolerance)}</span></div>
                 </div>
               </>
             ) : <p className="muted">Maliyet henüz girilmedi.</p>}
@@ -117,7 +109,7 @@ export function RevSummaryTab() {
             <h2 id="offer-h" className="h side-title">Teklif belgesi</h2>
             {!offerDoc && <p className="muted">Henüz oluşturulmadı. Teklif belgesi sekmesinde, ödeme planıyla birlikte hazırlanır.</p>}
             {offerDoc && offerCurrent && <p style={{ margin: 0, color: 'var(--down)' }}>Güncel · {offerDoc.fileName}</p>}
-            {offerDoc && !offerCurrent && <p className="alert-warn" style={{ margin: 0 }}>Belge eski tutarla oluşturuldu ({tl(offerDoc.offerAmount ?? 0)}); güncel tutar {tl(rev.cost.offer)}.</p>}
+            {offerDoc && !offerCurrent && <p className="alert-warn" style={{ margin: 0 }}>Belge eski tutarla oluşturuldu ({usd(offerDoc.offerAmount ?? 0)}); güncel tutar {usd(rev.cost.offer)}.</p>}
             <Link className="btn-sec link-btn" to="teklif">Teklif belgesine git</Link>
           </section>
           <Issues />
@@ -160,7 +152,7 @@ function Readiness() {
 
   return (
     <section className="card pad stack" aria-labelledby="ready-h" style={{ borderColor: ready ? 'var(--gold)' : undefined }}>
-      <div className="kv"><h2 id="ready-h" className="h side-title">Teklife hazırlık</h2><span className="muted num">{done}/{rev.checklist.length} adım</span></div>
+      <div className="kv"><h2 id="ready-h" className="h side-title">Teklife hazırlık<InfoTip label="Gönderildi olarak işaretlemek ne demek?" width={300}><p>Belgeleri müşteriye her zamanki yoldan siz gönderirsiniz; uygulama yalnızca kaydeder.</p><p>İşaretleyince Rev dondurulur: tutarlar, varsayımlar ve belgeler değişmez.</p></InfoTip></h2><span className="muted num">{done}/{rev.checklist.length} adım</span></div>
       <ul className="checklist">
         {rev.checklist.map((s) => (
           <li key={s.key}>
@@ -175,7 +167,7 @@ function Readiness() {
         ))}
       </ul>
       {rev.editable && !confirm && <button className="btn-gold" type="button" disabled={!ready} onClick={() => setConfirm(true)}>Gönderildi olarak işaretle</button>}
-      {rev.editable && !confirm && <span className="muted small">{ready ? 'İşaretleyince bu Rev dondurulur.' : `${rev.checklist.length - done} adım eksik. Eksik adımın adına tıklayarak tamamlayın.`} Belgeleri müşteriye her zamanki yoldan siz gönderirsiniz; uygulama yalnızca kaydeder.</span>}
+      {rev.editable && !confirm && <span className="muted small">{ready ? 'İşaretleyince bu Rev dondurulur.' : `${rev.checklist.length - done} adım eksik. Eksik adımın adına tıklayarak tamamlayın.`}</span>}
       {confirm && (
         <div role="alertdialog" aria-labelledby="cf-h" className="confirm">
           <b id="cf-h">Rev.{rev.number} gönderildi olarak işaretlensin mi?</b>
@@ -197,7 +189,7 @@ function Changes() {
   const [form, setForm] = useState(false);
   const [f, setF] = useState({ articleNo: '', title: '', before: '', after: '', clientComment: '' });
   const list = rev.contractChanges;
-  const evaluated = list.filter((c) => c.impact === 'Yes' || c.impact === 'No').length;
+  const evaluated = list.filter((c) => impactDecided(c.impact)).length;
   const unknown = list.filter((c) => c.impact === 'Unknown').length;
 
   async function add(e: FormEvent) {
@@ -206,9 +198,15 @@ function Changes() {
   }
 
   return (
-    <Section id="maddeler" title={`Değişen maddeler (${list.length})`} aside={list.length > 0 && <span className="num small" style={{ fontWeight: 600, color: evaluated === list.length ? 'var(--down)' : 'var(--gold-ink)' }}>{evaluated}/{list.length} değerlendirildi{unknown ? ` · ${unknown} henüz bilinmiyor` : ''}</span>}>
+    <Section id="maddeler" title={`Değişen maddeler (${list.length})`}
+      info={rev.number > 0 && (
+        <InfoTip label="Değişen maddeler nasıl bulunur?" width={380}>
+          <p>Müşterinin dosyası yüklenince maddeler önceki Rev'deki sözleşmeyle otomatik karşılaştırılır; bulunamayanları elle ekleyin.</p>
+          <p>Her değişikliği değerlendirin: maliyeti ya da süreyi etkiliyor mu? "Henüz bilinmiyor" geçicidir; gönderilmeden önce başka bir seçeneğe çevrilmelidir.</p>
+        </InfoTip>
+      )}
+      aside={list.length > 0 && <span className="num small" style={{ fontWeight: 600, color: evaluated === list.length ? 'var(--down)' : 'var(--gold-ink)' }}>{evaluated}/{list.length} değerlendirildi{unknown ? ` · ${unknown} henüz bilinmiyor` : ''}</span>}>
       {rev.number === 0 && <p className="muted small" style={{ marginTop: 0 }}>İlk Rev: önceki sözleşme olmadığı için karşılaştırma yapılmaz.</p>}
-      {rev.number > 0 && <p className="muted small" style={{ marginTop: 0 }}>Müşterinin dosyası yüklenince maddeler önceki Rev'deki sözleşmeyle otomatik karşılaştırılır; bulunamayanları elle ekleyin. Her değişikliği değerlendirin: maliyeti etkiliyor mu? "Henüz bilinmiyor" geçicidir; gönderilmeden önce Evet ya da Hayır'a çevrilmelidir.</p>}
       <ol className="arts">
         {list.map((c) => <Article key={c.id} c={c} open={!!open[c.id]} toggle={() => setOpen({ ...open, [c.id]: !open[c.id] })} />)}
       </ol>
@@ -231,7 +229,7 @@ function Changes() {
 
 function Article({ c, open, toggle }: { c: ContractChange; open: boolean; toggle: () => void }) {
   const { rev, base, run } = useRev();
-  const st = STATUS[c.impact];
+  const st = IMPACT_STATUS[c.impact];
   return (
     <li className="art">
       <button className="art-hd" type="button" aria-expanded={open} onClick={toggle}>
@@ -247,9 +245,9 @@ function Article({ c, open, toggle }: { c: ContractChange; open: boolean; toggle
           {c.after && <div className="diff after"><span>REV.{rev.number}</span>{c.after}</div>}
           {c.clientComment && <div className="note"><b>Müşterinin yorumu:</b> {c.clientComment}</div>}
           <div className="row" style={{ alignItems: 'center' }}>
-            <span className="lbl">Maliyeti etkiliyor mu?</span>
-            <span role="group" aria-label={`Madde ${c.articleNo} maliyeti etkiliyor mu`} className="row" style={{ gap: 6 }}>
-              {IMPACT.map((o) => {
+            <span className="lbl">Maliyeti ya da süreyi etkiliyor mu?</span>
+            <span role="group" aria-label={`Madde ${c.articleNo} maliyeti ya da süreyi etkiliyor mu`} className="row" style={{ gap: 6 }}>
+              {IMPACT_OPTIONS.map((o) => {
                 const on = c.impact === o.v;
                 return <button key={o.v} type="button" className="seg" aria-pressed={on} disabled={!rev.editable}
                   style={on ? { background: o.bg, color: o.fg, borderColor: o.bd, borderWidth: 2 } : undefined}

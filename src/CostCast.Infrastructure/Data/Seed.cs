@@ -24,8 +24,19 @@ internal static class Seed
             new Unit { Id = 3, Name = "Mekanik Tasarım" },
             new Unit { Id = 4, Name = "Test ve Doğrulama" });
 
-        // Current table (1 Temmuz 2026). Admins and team leaders add newer tables in the app.
-        b.Entity<TitleCostTable>().HasData(new TitleCostTable { Id = 1, EffectiveFrom = new DateOnly(2026, 7, 1), SavedAt = At });
+        // Diğer gider kategorileri; admins add, rename or retire them. "Diğer" takes lines that fit no other category.
+        b.Entity<OtherCostCategory>().HasData(
+            new OtherCostCategory { Id = 1, Name = "Seyahat", SortOrder = 1 },
+            new OtherCostCategory { Id = 2, Name = "Demirbaş", SortOrder = 2 },
+            new OtherCostCategory { Id = 3, Name = "Donanım", SortOrder = 3 },
+            new OtherCostCategory { Id = 4, Name = "Yazılım lisansı", SortOrder = 4 },
+            new OtherCostCategory { Id = 5, Name = "Hizmet alımı", SortOrder = 5 },
+            new OtherCostCategory { Id = 6, Name = "Sarf malzemesi", SortOrder = 6 },
+            new OtherCostCategory { Id = 7, Name = "Diğer", SortOrder = 7 });
+
+        // Current table (1 Temmuz 2026), in TL like every table saved before the switch to USD. Newer tables are USD.
+        // A new installation does not keep it in TL: migration NewInstallsStartInUsd converts it to USD while no Rev exists.
+        b.Entity<TitleCostTable>().HasData(new TitleCostTable { Id = 1, EffectiveFrom = new DateOnly(2026, 7, 1), SavedAt = At, Currency = Currencies.Try });
         b.Entity<TitleCostEntry>().HasData(
             new TitleCostEntry { Id = 1, TableId = 1, TitleId = 1, MonthlyCost = 95_000m },
             new TitleCostEntry { Id = 2, TableId = 1, TitleId = 2, MonthlyCost = 118_000m },

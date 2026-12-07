@@ -98,10 +98,11 @@ export function RevLayout() {
   );
 }
 
-export function Section({ title, children, aside, id }: { title: string; children: ReactNode; aside?: ReactNode; id?: string }) {
+/** A card with a heading; info (an InfoTip) sits right after the heading text. */
+export function Section({ title, children, aside, id, info }: { title: string; children: ReactNode; aside?: ReactNode; id?: string; info?: ReactNode }) {
   return (
     <section className="card" aria-label={title} id={id} style={{ scrollMarginTop: 16 }}>
-      <div className="sec-head"><h2 className="h side-title">{title}</h2>{aside}</div>
+      <div className="sec-head"><h2 className="h side-title">{title}{info}</h2>{aside}</div>
       <div className="sec-body">{children}</div>
     </section>
   );

@@ -1,5 +1,6 @@
 export type RevKind = 'Contract' | 'PriceOnly' | 'Specification';
-export type CostImpact = 'NotEvaluated' | 'Yes' | 'No' | 'Unknown';
+/** Effect of a changed article: cost, time (süre), both, none; Unknown is temporary. */
+export type ChangeImpact = 'NotEvaluated' | 'Cost' | 'Time' | 'CostAndTime' | 'No' | 'Unknown';
 export type DocumentKind = 'ClientContract' | 'OurContract' | 'OfferLetter' | 'BackingFile';
 
 export interface Assumptions {
@@ -8,17 +9,22 @@ export interface Assumptions {
   salaryRaises: number[];
   priceIncreasePercent: number; kurumPayiPercent: number; tolerancePercent: number;
   usdRate: number; usdRateDate: string; titleCostTableId: number; titleCostTableDate: string;
+  /** 'USD', or 'TRY' for a table saved before the switch to USD (converted at this Rev's rate). */
+  titleCostTableCurrency: 'USD' | 'TRY';
 }
 export interface PersonnelLine { id: number | null; unitId: number; titleId: number; people: number; startMonth: number; months: number; workRatioPercent: number; copiedFromLineId: number | null }
-export interface OtherLine { id: number | null; name: string; hint: string | null; price: number; purchaseMonth: number; copiedFromLineId: number | null }
+/** An other cost line: a category (Seyahat, Demirbaş …) and an optional description (name). */
+export interface OtherLine { id: number | null; categoryId: number; name: string; hint: string | null; price: number; purchaseMonth: number; copiedFromLineId: number | null }
 export interface Cost {
   personnel: number; other: number; cost: number; kurumPayi: number; tolerance: number; offer: number; people: number; personMonths: number;
   units: { unit: string; cost: number; personMonths: number; people: number }[];
   rows: { lineId: number; cost: number; personMonths: number; firstMonth: string | null; lastMonth: string | null; runsPastProjectEnd: boolean }[];
   others: { lineId: number; cost: number; purchaseMonth: string }[];
   months: { month: string; personnel: number; other: number }[];
+  /** Other costs added up per category. */
+  categories: { categoryId: number; cost: number }[];
 }
-export interface ContractChange { id: number; articleNo: string; title: string | null; kind: 'Changed' | 'Added' | 'Removed' | 'AddedManually'; before: string | null; after: string | null; clientComment: string | null; impact: CostImpact; costLink: string | null }
+export interface ContractChange { id: number; articleNo: string; title: string | null; kind: 'Changed' | 'Added' | 'Removed' | 'AddedManually'; before: string | null; after: string | null; clientComment: string | null; impact: ChangeImpact; costLink: string | null }
 export interface Note { id: number; author: string; createdAt: string; text: string; publishState: 'NotRequested' | 'Pending' | 'Published' | 'Failed'; azureWorkItemId: number | null; azureUrl: string | null; publishError: string | null }
 export interface Issue { id: number; text: string; articleNo: string | null; revNumber: number | null; done: boolean }
 export interface Doc { id: number; kind: DocumentKind; fileName: string; size: number; uploadedAt: string; uploadedBy: string; replaced: boolean; offerAmount: number | null; comparisonNote: string | null }

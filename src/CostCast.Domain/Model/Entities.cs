@@ -40,11 +40,20 @@ public class Title
     public int SortOrder { get; set; }
 }
 
+/// <summary>Currencies of entered amounts. Everything is entered in USD; only tables saved before the switch are TL.</summary>
+public static class Currencies
+{
+    public const string Usd = "USD";
+    public const string Try = "TRY";
+}
+
 /// <summary>Unvan maliyetleri tablosu: monthly cost per title, valid from a month on.</summary>
 public class TitleCostTable
 {
     public int Id { get; set; }
     public DateOnly EffectiveFrom { get; set; }
+    /// <summary>USD for every new table. TRY for tables saved before the switch to USD (converted at each Rev's rate).</summary>
+    public string Currency { get; set; } = Currencies.Usd;
     public DateTimeOffset SavedAt { get; set; }
     /// <summary>Null for tables loaded at installation.</summary>
     public int? SavedById { get; set; }
@@ -184,11 +193,30 @@ public class PersonnelLine
     public int? CopiedFromLineId { get; set; }
 }
 
+/// <summary>Diğer gider kategorisi (Seyahat, Demirbaş, Donanım …): managed by admins, chosen on each other cost line.</summary>
+public class OtherCostCategory
+{
+    public int Id { get; set; }
+    public required string Name { get; set; }
+    /// <summary>A passive category is not offered for new lines; lines that use it keep it.</summary>
+    public bool Active { get; set; } = true;
+    public int SortOrder { get; set; }
+}
+
 public class OtherCostLine
 {
     public int Id { get; set; }
     public int RevId { get; set; }
+    public int CategoryId { get; set; }
+    /// <summary>Açıklama: free text next to the category (e.g. "Ankara saha ziyaretleri"); may be empty.</summary>
     public required string Name { get; set; }
+
+    /// <summary>"Seyahat · Ankara saha ziyaretleri", or just the category when there is no description.</summary>
+    public string Label(IReadOnlyDictionary<int, string> categories)
+    {
+        var category = categories.GetValueOrDefault(CategoryId, "Diğer");
+        return string.IsNullOrWhiteSpace(Name) ? category : $"{category} · {Name}";
+    }
     public string? Hint { get; set; }
     public decimal Price { get; set; }
     public int PurchaseMonth { get; set; }
@@ -206,7 +234,7 @@ public class ContractChange
     public string? Before { get; set; }
     public string? After { get; set; }
     public string? ClientComment { get; set; }
-    public CostImpact Impact { get; set; }
+    public ChangeImpact Impact { get; set; }
     public string? CostLink { get; set; }
 }
 

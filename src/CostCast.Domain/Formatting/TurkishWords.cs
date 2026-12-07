@@ -26,6 +26,9 @@ public static class TurkishWords
     /// <summary>"otuz altı milyon … altmış altı Türk lirası" (whole lira).</summary>
     public static string Lira(decimal amount) => Write((long)Math.Round(amount, MidpointRounding.AwayFromZero)) + " Türk lirası";
 
+    /// <summary>"sekiz yüz elli yedi bin altı yüz yetmiş bir ABD doları" (whole dollars; offers are in USD).</summary>
+    public static string Dollars(decimal amount) => Write((long)Math.Round(amount, MidpointRounding.AwayFromZero)) + " ABD doları";
+
     private static string Hundreds(int n)
     {
         var h = n / 100;

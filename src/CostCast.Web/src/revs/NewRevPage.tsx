@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { DateInput } from '../DateInput';
-import { dateTr, tl } from '../format';
+import { dateTr, usd } from '../format';
 import { numSuffix, revWith, type ProjectDetail } from '../projects/types';
 import type { RevDetail } from './types';
 
@@ -77,7 +77,7 @@ export function NewRevPage() {
       {scenario && (
         <div className={'banner ' + (withScenario ? 'blue' : 'gold')}>
           {withScenario
-            ? <span>Rev.{next}, {revWith(scenarioBase!, 'gen')} pazarlık senaryosuyla başlayacak: <b>{scenario.name}</b> · {tl(scenario.offer)}{scenario.note ? ` (${scenario.note})` : ''}</span>
+            ? <span>Rev.{next}, {revWith(scenarioBase!, 'gen')} pazarlık senaryosuyla başlayacak: <b>{scenario.name}</b> · {usd(scenario.offer)}{scenario.note ? ` (${scenario.note})` : ''}</span>
             : <span>Pazarlık senaryosu Rev.{scenarioBase} için kaydedildi; başka bir Rev'den kopyalarsanız senaryo uygulanmaz.</span>}
         </div>
       )}
@@ -97,7 +97,7 @@ export function NewRevPage() {
           <div className="row">
             <label className="field grow">Hangi Rev'den kopyalansın?
               <select value={baseNo ?? ''} onChange={(e) => setBaseNo(Number(e.target.value))}>
-                {p.revs.filter((r) => r.status === 'Sent').map((r) => <option key={r.id} value={r.number}>Rev.{r.number} · {r.offer > 0 ? tl(r.offer) : 'maliyet yok'}</option>)}
+                {p.revs.filter((r) => r.status === 'Sent').map((r) => <option key={r.id} value={r.number}>Rev.{r.number} · {r.offer > 0 ? usd(r.offer) : 'maliyet yok'}</option>)}
               </select>
             </label>
             <label className="field">Son yanıt tarihi<DateInput value={due} onChange={setDue} clearable /></label>

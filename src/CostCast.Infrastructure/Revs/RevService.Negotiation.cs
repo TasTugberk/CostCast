@@ -77,7 +77,7 @@ public sealed partial class RevService
             rev.Assumptions.DurationMonths, rev.Assumptions.ProjectStart, rev.Assumptions.PriceDate, rev.TargetOffer,
             ctx.Lines.Select(l => new NegotiationLineDto(l.Id, l.UnitId, ctx.Units.GetValueOrDefault(l.UnitId, "?"), ctx.Titles.GetValueOrDefault(l.TitleId, "?"),
                 l.People, l.StartMonth, l.Months, l.WorkRatioPercent)).ToList(),
-            ctx.Others.Select(o => new NegotiationOtherDto(o.Id, o.Name, o.Price, o.PurchaseMonth)).ToList(),
+            ctx.Others.Select(o => new NegotiationOtherDto(o.Id, o.Label(ctx.Categories), o.Price, o.PurchaseMonth)).ToList(),
             scenarios.Select(s =>
             {
                 var r = ctx.Calculate(s.Changes).Cost;
@@ -165,7 +165,7 @@ public sealed partial class RevService
         var description = ctx.Describe(changes, rev.Number);
         ApplyLines(rev, lines);
         Touch(rev);
-        Audit(actor, "rev.scenario", rev, $"Rev.{rev.Number}: {description} · {Tr.Tl(before)} → {Tr.Tl(cost.Offer)}");
+        Audit(actor, "rev.scenario", rev, $"Rev.{rev.Number}: {description} · {Tr.Usd(before)} → {Tr.Usd(cost.Offer)}");
         await Save(ct);
     }
 
@@ -199,16 +199,19 @@ public sealed partial class RevService
         var tables = await Tables(ct);
         var pinned = tables.FirstOrDefault(t => t.Id == rev.Assumptions.TitleCostTableId) ?? tables.Last();
         var usable = tables.Where(t => t.EffectiveFrom <= pinned.EffectiveFrom)
-            .Select(t => new DomainTable(RevCalculator.ToMonth(t.EffectiveFrom), t.Costs)).ToList();
+            .Select(t => t.ForRev(rev.Assumptions.UsdRate)).ToList();
         var units = await db.Units.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name, ct);
         var titles = await db.Titles.AsNoTracking().ToDictionaryAsync(t => t.Id, t => t.Name, ct);
+        var categories = await db.OtherCostCategories.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name, ct);
         return new ScenarioCalc(RevCalculator.ToAssumptions(rev.Assumptions, usable),
-            rev.PersonnelLines.OrderBy(l => l.SortOrder).ToList(), rev.OtherCostLines.OrderBy(o => o.SortOrder).ToList(), units, titles);
+            rev.PersonnelLines.OrderBy(l => l.SortOrder).ToList(), rev.OtherCostLines.OrderBy(o => o.SortOrder).ToList(), units, titles, categories);
     }
 
     /// <summary>A Rev's lines and assumptions, ready to calculate scenarios against.</summary>
-    private sealed class ScenarioCalc(CostAssumptions assumptions, List<PersonnelLine> lines, List<OtherCostLine> others, Dictionary<int, string> units, Dictionary<int, string> titles)
+    private sealed class ScenarioCalc(CostAssumptions assumptions, List<PersonnelLine> lines, List<OtherCostLine> others, Dictionary<int, string> units, Dictionary<int, string> titles,
+        Dictionary<int, string> categories)
     {
+        public Dictionary<int, string> Categories => categories;
         public CostAssumptions Assumptions => assumptions;
         public List<PersonnelLine> Lines => lines;
 
@@ -219,7 +222,7 @@ public sealed partial class RevService
         public Dictionary<int, string> Titles => titles;
 
         private List<(int, PersonnelRow)> Rows => lines.Select(l => (l.Id, RevCalculator.Row(l, units, assumptions.TitleCostTables))).ToList();
-        private List<(int, OtherCost)> Items => others.Select(o => (o.Id, new OtherCost(o.Name, o.Price, o.PurchaseMonth))).ToList();
+        private List<(int, OtherCost)> Items => others.Select(o => (o.Id, new OtherCost(o.Name, o.Price, o.PurchaseMonth, o.CategoryId))).ToList();
 
         public (ScenarioLines Lines, CostResult Cost) Calculate(ScenarioChanges changes)
         {
@@ -257,10 +260,10 @@ public sealed partial class RevService
             foreach (var o in others)
             {
                 if (!c.Prices.TryGetValue(o.Id, out var p) || p == o.Price) continue;
-                var name = o.Name.ToLower(tr);
+                var name = o.Label(categories).ToLower(tr);
                 parts.Add(p == 0 ? $"{name} yok"
                     : p % 1000 == 0 ? $"{name} {(p / 1000).ToString("#,0", tr)} bin"
-                    : $"{name} {Tr.Tl(p)}");
+                    : $"{name} {Tr.Usd(p)}");
             }
             if (parts.Count == 0) return $"Rev.{revNumber} ile aynı";
             var text = string.Join(" · ", parts);

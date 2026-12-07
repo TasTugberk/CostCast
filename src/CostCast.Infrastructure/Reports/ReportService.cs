@@ -28,7 +28,7 @@ public sealed class ReportException(string message) : Exception(message);
 
 /// <summary>
 /// Raporlar: offers and outcomes over a period. A PM sees their own projects; team leaders and admins see all.
-/// Amounts are offer amounts (TL, rounded as on screen). A project's value is its last sent offer.
+/// Amounts are offer amounts (USD, rounded as on screen). A project's value is its last sent offer.
 /// </summary>
 public sealed class ReportService(CostCastDbContext db, RevCalculator calc, TimeProvider clock)
 {
@@ -121,7 +121,7 @@ public sealed class ReportService(CostCastDbContext db, RevCalculator calc, Time
         var r = await GetAsync(actor, from, to, ct);
         var tr = Domain.Formatting.Tr.Culture;
         var sb = new StringBuilder();
-        sb.AppendLine(Csv.Row("Proje", "Müşteri", "Proje yöneticileri", "Durum", "Rev sayısı", "Gönderilen Rev", "İlk teklif (TL)", "Son teklif (TL)", "Değişim (%)", "Oluşturuldu", "Sonuçlandı", "Neden"));
+        sb.AppendLine(Csv.Row("Proje", "Müşteri", "Proje yöneticileri", "Durum", "Rev sayısı", "Gönderilen Rev", "İlk teklif (USD)", "Son teklif (USD)", "Değişim (%)", "Oluşturuldu", "Sonuçlandı", "Neden"));
         foreach (var p in r.Projects)
             sb.AppendLine(Csv.Row(p.Name, p.Client, p.Pms, p.Status, p.Revs.ToString(), p.SentRevs.ToString(),
                 p.FirstOffer.ToString("0", tr), p.LastOffer.ToString("0", tr), p.ChangePercent?.ToString("0.0", tr) ?? "",

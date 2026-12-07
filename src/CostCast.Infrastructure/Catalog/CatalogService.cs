@@ -8,9 +8,12 @@ namespace CostCast.Infrastructure.Catalog;
 public sealed class CatalogException(string message) : Exception(message);
 
 public sealed record TitleCostEntryRow(int TitleId, decimal MonthlyCost);
-public sealed record TitleCostTableRow(int Id, DateOnly EffectiveFrom, DateTimeOffset SavedAt, string? SavedBy, List<TitleCostEntryRow> Entries);
+/// <param name="Currency">USD; TRY for tables saved before the switch to USD (each Rev converts them at its own rate).</param>
+public sealed record TitleCostTableRow(int Id, DateOnly EffectiveFrom, DateTimeOffset SavedAt, string? SavedBy, List<TitleCostEntryRow> Entries, string Currency);
 public sealed record TitleRow(int Id, string Name, bool Predefined, int SortOrder);
 public sealed record UnitRow(int Id, string Name);
+/// <param name="Lines">Other cost lines (all Revs) that use the category; a used category cannot be deleted.</param>
+public sealed record CategoryRow(int Id, string Name, bool Active, int Lines);
 /// <param name="SalaryRaises">Salary raise percent of each calendar month, Ocak first (12 values; 0 = no raise).</param>
 public sealed record DefaultRates(List<decimal> SalaryRaises, decimal PriceIncreasePercent, decimal KurumPayiPercent, decimal TolerancePercent, decimal UsdRate, DateOnly UsdRateDate);
 
@@ -29,7 +32,7 @@ public sealed class CatalogService(CostCastDbContext db, TimeProvider clock)
     public async Task<List<TitleCostTableRow>> TablesAsync(CancellationToken ct = default) =>
         await db.TitleCostTables.OrderBy(t => t.EffectiveFrom)
             .Select(t => new TitleCostTableRow(t.Id, t.EffectiveFrom, t.SavedAt, t.SavedBy != null ? t.SavedBy.DisplayName : null,
-                t.Entries.OrderBy(e => e.TitleId).Select(e => new TitleCostEntryRow(e.TitleId, e.MonthlyCost)).ToList()))
+                t.Entries.OrderBy(e => e.TitleId).Select(e => new TitleCostEntryRow(e.TitleId, e.MonthlyCost)).ToList(), t.Currency))
             .ToListAsync(ct);
 
     /// <summary>Saves new amounts valid from <paramref name="effectiveFrom"/> (first day of a month, later than the latest table).</summary>
@@ -48,11 +51,11 @@ public sealed class CatalogService(CostCastDbContext db, TimeProvider clock)
 
         var table = new TitleCostTable
         {
-            EffectiveFrom = effectiveFrom, SavedAt = clock.GetUtcNow(), SavedById = actorId,
+            EffectiveFrom = effectiveFrom, SavedAt = clock.GetUtcNow(), SavedById = actorId, Currency = Currencies.Usd,
             Entries = titleIds.Select(id => new TitleCostEntry { TitleId = id, MonthlyCost = Math.Round(given[id], 2) }).ToList()
         };
         db.TitleCostTables.Add(table);
-        Audit(actorId, "title-costs.add", $"{effectiveFrom:yyyy-MM-dd} · {titleIds.Count} unvan");
+        Audit(actorId, "title-costs.add", $"{effectiveFrom:yyyy-MM-dd} · {titleIds.Count} unvan · USD");
         await db.SaveChangesAsync(ct);
         return (await TablesAsync(ct)).Single(t => t.Id == table.Id);
     }
@@ -72,8 +75,10 @@ public sealed class CatalogService(CostCastDbContext db, TimeProvider clock)
         var title = new Title { Name = name, SortOrder = (await db.Titles.MaxAsync(t => (int?)t.SortOrder, ct) ?? 0) + 1 };
         db.Titles.Add(title);
         await db.SaveChangesAsync(ct);
-        latest.Entries.Add(new TitleCostEntry { TitleId = title.Id, MonthlyCost = Math.Round(monthlyCost, 2) });
-        Audit(actorId, "title.add", $"{name} · {monthlyCost}");
+        // The cost is always entered in USD. A TL table (saved before the switch to USD) gets it at the default rate.
+        var stored = latest.Currency == Currencies.Try ? monthlyCost * (await db.Settings.SingleAsync(ct)).UsdRate : monthlyCost;
+        latest.Entries.Add(new TitleCostEntry { TitleId = title.Id, MonthlyCost = Math.Round(stored, 2) });
+        Audit(actorId, "title.add", $"{name} · {Domain.Formatting.Tr.Usd(monthlyCost)}");
         await db.SaveChangesAsync(ct);
         return new TitleRow(title.Id, title.Name, false, title.SortOrder);
     }
@@ -90,6 +95,82 @@ public sealed class CatalogService(CostCastDbContext db, TimeProvider clock)
         Audit(actorId, "unit.add", name);
         await db.SaveChangesAsync(ct);
         return new UnitRow(unit.Id, unit.Name);
+    }
+
+    // ---------------------------------------------------------------- Diğer gider kategorileri (admins)
+
+    /// <summary>All categories in their order; <c>Lines</c> = how many other cost lines (all Revs) use each.</summary>
+    public async Task<List<CategoryRow>> CategoriesAsync(CancellationToken ct = default)
+    {
+        var used = await db.Set<OtherCostLine>().GroupBy(o => o.CategoryId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+        return (await db.OtherCostCategories.AsNoTracking().OrderBy(c => c.SortOrder).ThenBy(c => c.Id).ToListAsync(ct))
+            .Select(c => new CategoryRow(c.Id, c.Name, c.Active, used.GetValueOrDefault(c.Id))).ToList();
+    }
+
+    public async Task<CategoryRow> AddCategoryAsync(int actorId, string name, CancellationToken ct = default)
+    {
+        name = await UniqueCategoryName(name, null, ct);
+        var c = new OtherCostCategory { Name = name, SortOrder = (await db.OtherCostCategories.MaxAsync(x => (int?)x.SortOrder, ct) ?? 0) + 1 };
+        db.OtherCostCategories.Add(c);
+        Audit(actorId, "category.add", name);
+        await db.SaveChangesAsync(ct);
+        return (await CategoriesAsync(ct)).Single(x => x.Id == c.Id);
+    }
+
+    /// <summary>Renames a category or makes it passive/active. A renamed category is renamed in every Rev, sent ones too.</summary>
+    public async Task<CategoryRow> UpdateCategoryAsync(int actorId, int id, string name, bool active, CancellationToken ct = default)
+    {
+        var c = await db.OtherCostCategories.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new CatalogException("Kategori bulunamadı.");
+        name = await UniqueCategoryName(name, id, ct);
+        if (!active && c.Active && !await db.OtherCostCategories.AnyAsync(x => x.Active && x.Id != id, ct))
+            throw new CatalogException("En az bir kategori kullanımda kalmalı.");
+        var changes = new List<string>();
+        if (c.Name != name) changes.Add($"{c.Name} → {name}");
+        if (c.Active != active) changes.Add(active ? "kullanıma açıldı" : "pasif");
+        (c.Name, c.Active) = (name, active);
+        if (changes.Count > 0) Audit(actorId, "category.update", $"{name}: {string.Join(", ", changes)}");
+        await db.SaveChangesAsync(ct);
+        return (await CategoriesAsync(ct)).Single(x => x.Id == id);
+    }
+
+    /// <summary>Moves a category one place up (-1) or down (+1); the order is the order of lists and charts.</summary>
+    public async Task<List<CategoryRow>> MoveCategoryAsync(int actorId, int id, int direction, CancellationToken ct = default)
+    {
+        var all = await db.OtherCostCategories.OrderBy(c => c.SortOrder).ThenBy(c => c.Id).ToListAsync(ct);
+        var i = all.FindIndex(c => c.Id == id);
+        if (i < 0) throw new CatalogException("Kategori bulunamadı.");
+        var j = i + Math.Sign(direction);
+        if (j >= 0 && j < all.Count)
+        {
+            (all[i], all[j]) = (all[j], all[i]);
+            for (var k = 0; k < all.Count; k++) all[k].SortOrder = k + 1;
+            await db.SaveChangesAsync(ct);
+        }
+        return await CategoriesAsync(ct);
+    }
+
+    /// <summary>Only an unused category can be deleted; a used one can be made passive instead.</summary>
+    public async Task DeleteCategoryAsync(int actorId, int id, CancellationToken ct = default)
+    {
+        var c = await db.OtherCostCategories.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new CatalogException("Kategori bulunamadı.");
+        var used = await db.Set<OtherCostLine>().CountAsync(o => o.CategoryId == id, ct);
+        if (used > 0) throw new CatalogException($"\"{c.Name}\" {used} gider kaleminde kullanılıyor; silinemez. Yeni kalemlerde çıkmaması için pasif yapın.");
+        if (c.Active && !await db.OtherCostCategories.AnyAsync(x => x.Active && x.Id != id, ct))
+            throw new CatalogException("En az bir kategori kullanımda kalmalı.");
+        db.OtherCostCategories.Remove(c);
+        Audit(actorId, "category.delete", c.Name);
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task<string> UniqueCategoryName(string? name, int? exceptId, CancellationToken ct)
+    {
+        name = (name ?? "").Trim();
+        if (name.Length == 0) throw new CatalogException("Kategori adını girin.");
+        if (name.Length > 120) throw new CatalogException("Kategori adı en fazla 120 karakter olabilir.");
+        var lower = name.ToLower(Domain.Formatting.Tr.Culture);
+        var names = await db.OtherCostCategories.Where(c => c.Id != exceptId).Select(c => c.Name).ToListAsync(ct);
+        if (names.Any(n => n.ToLower(Domain.Formatting.Tr.Culture) == lower)) throw new CatalogException("Bu adla bir kategori zaten var.");
+        return name;
     }
 
     public async Task<DefaultRates> RatesAsync(CancellationToken ct = default)

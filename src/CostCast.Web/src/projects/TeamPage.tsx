@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { tl } from '../format';
+import { usd } from '../format';
 import { avatarColor, initials, revLine, shortDate, STATE, type ProjectListItem } from './types';
+import { InfoTip } from '../components/InfoTip';
 
-interface TeamPm { id: number; name: string; projects: number; shared: number; us: number; them: number; won: number; lost: number; openTotal: number; openUsd: number; next: { id: number; name: string; due: string } | null }
-interface Team { totals: { open: number; openUsd: number; us: number; them: number; closed: number; wonCount: number; wonTotal: number }; pms: TeamPm[]; projects: ProjectListItem[] }
+interface TeamPm { id: number; name: string; projects: number; shared: number; us: number; them: number; won: number; lost: number; openTotal: number; openTl: number; next: { id: number; name: string; due: string } | null }
+interface Team { totals: { open: number; openTl: number; us: number; them: number; closed: number; wonCount: number; wonTotal: number }; pms: TeamPm[]; projects: ProjectListItem[] }
 
-const mn = (v: number) => (v / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' milyon ₺';
-const usdN = (v: number) => '≈ ' + Math.round(v).toLocaleString('tr-TR') + ' USD';
+const mn = (v: number) => (v / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' milyon $';
+/** "≈ 1.234 ₺" under a USD amount; nothing for zero ("≈ 0 ₺" says nothing). */
+const tlN = (v: number) => (Math.round(v) ? '≈ ' + Math.round(v).toLocaleString('tr-TR') + ' ₺' : '');
 
 /** Ekip görünümü (design/Team.dc.html): team leaders and admins only. */
 export function TeamPage() {
@@ -21,12 +23,15 @@ export function TeamPage() {
   const rows = t.projects.filter((p) => all || p.state === 'us' || p.state === 'them');
   return (
     <main className="page">
-      <div className="stack" style={{ gap: 6 }}>
-        <h1 className="h page-title">Ekip görünümü</h1>
-        <p className="muted" style={{ maxWidth: 760 }}>Proje yöneticilerinin teklifleri tek yerde: kimde ne kadar iş var, hangi yanıt tarihi yaklaşıyor. İki PM'in ortak yürüttüğü projeler her iki PM'de görünür, ekip toplamlarında bir kez sayılır.</p>
-      </div>
+      <h1 className="h page-title">Ekip görünümü
+        <InfoTip label="Ekip görünümü nasıl hesaplanır?" width={380}>
+          <p>Proje yöneticilerinin teklifleri tek yerde: kimde ne kadar iş var, hangi yanıt tarihi yaklaşıyor.</p>
+          <p>İki PM'in ortak yürüttüğü projeler her iki PM'de görünür, ekip toplamlarında bir kez sayılır.</p>
+          <p>Tutarlar USD; TL karşılıkları her Rev'in kendi kuruyla, bilgi amaçlıdır. Bu sayfa yalnızca takım liderlerine ve yöneticilere görünür.</p>
+        </InfoTip>
+      </h1>
       <section className="kpis" aria-label="Ekip özeti">
-        <div className="card kpi"><span className="lbl">Açık teklifler</span><span className="h num kpi-v gold">{mn(t.totals.open)}</span><span className="muted small num">{usdN(t.totals.openUsd)}</span></div>
+        <div className="card kpi"><span className="lbl">Açık teklifler</span><span className="h num kpi-v gold">{mn(t.totals.open)}</span><span className="muted small num">{tlN(t.totals.openTl)}</span></div>
         <div className="card kpi"><span className="lbl">Sıra bizde</span><span className="h num kpi-v">{t.totals.us}</span><span className="muted small">yanıt bekleyen teklif</span></div>
         <div className="card kpi"><span className="lbl">Müşteride</span><span className="h num kpi-v">{t.totals.them}</span><span className="muted small">gönderilmiş, yanıt bekleniyor</span></div>
         <div className="card kpi"><span className="lbl">Sonuçlanan</span><span className="h num kpi-v">{t.totals.closed} proje</span><span className="muted small">{t.totals.wonCount} kabul{t.totals.wonTotal ? ' · ' + mn(t.totals.wonTotal) : ''}</span></div>
@@ -47,7 +52,7 @@ export function TeamPage() {
                 <span className="pill" style={{ background: STATE.won.bg, color: STATE.won.fg }}>Kabul: {m.won}</span>
                 <span className="pill" style={{ background: STATE.lost.bg, color: STATE.lost.fg }}>Kayıp/iptal: {m.lost}</span>
               </span>
-              <span className="kv" style={{ paddingTop: 10, borderTop: '1px solid #f1f5f9' }}><span className="muted">Açık teklifler</span><span className="num right stack" style={{ gap: 0 }}><b>{tl(m.openTotal)}</b><span className="muted small">{usdN(m.openUsd)}</span></span></span>
+              <span className="kv" style={{ paddingTop: 10, borderTop: '1px solid #f1f5f9' }}><span className="muted">Açık teklifler</span><span className="num right stack" style={{ gap: 0 }}><b>{usd(m.openTotal)}</b><span className="muted small">{tlN(m.openTl)}</span></span></span>
               <span className="muted small">Sıradaki son yanıt tarihi: <b className="ink">{m.next ? `${m.next.name} · ${shortDate(m.next.due)}` : 'Sırada teklif yok'}</b></span>
               <Link className="btn-sec link-btn" to={`/?pm=${m.id}`} style={{ alignSelf: 'flex-start' }}>Projelerini gör</Link>
             </div>
@@ -73,13 +78,12 @@ export function TeamPage() {
                 <td className="small">{p.pms.map((x) => x.name).join(', ')}</td>
                 <td><span className="pill" style={{ background: STATE[p.state].bg, color: STATE[p.state].fg }}>{STATE[p.state].label}</span></td>
                 <td className="small num">{p.outcomeReason ?? revLine(p.latestRev)}</td>
-                <td className="r num">{p.latestRev && p.latestRev.offer > 0 ? <><b>{tl(p.latestRev.offer)}</b><div className="muted small">{usdN(p.latestRev.offer / p.latestRev.usdRate)}</div></> : '—'}</td>
+                <td className="r num">{p.latestRev && p.latestRev.offer > 0 ? <><b>{usd(p.latestRev.offer)}</b><div className="muted small">{tlN(p.latestRev.offer * p.latestRev.usdRate)}</div></> : '—'}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </section>
-      <p className="muted small">Yalnızca takım liderlerine ve yöneticilere görünür. USD tutarları her Rev'in kendi kuruyla, bilgi amaçlıdır.</p>
     </main>
   );
 }

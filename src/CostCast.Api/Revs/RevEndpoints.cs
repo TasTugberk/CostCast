@@ -7,7 +7,7 @@ using static CostCast.Api.Projects.ProjectEndpoints;
 namespace CostCast.Api.Revs;
 
 public sealed record DecideRequest(bool UseNew);
-public sealed record ImpactRequest(CostImpact Impact, string? CostLink);
+public sealed record ImpactRequest(ChangeImpact Impact, string? CostLink);
 public sealed record NoteRequest(string Text, bool Publish);
 public sealed record IssueRequest(string Text, string? ArticleNo);
 public sealed record IssueDoneRequest(bool Done);

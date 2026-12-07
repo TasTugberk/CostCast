@@ -11,22 +11,24 @@ public sealed class RevException(string message, int status = 400) : Exception(m
 public sealed record AssumptionsDto(
     DateOnly ProjectStart, int DurationMonths, DateOnly PriceDate,
     List<decimal> SalaryRaises, decimal PriceIncreasePercent, decimal KurumPayiPercent, decimal TolerancePercent,
-    decimal UsdRate, DateOnly UsdRateDate, int TitleCostTableId, DateOnly TitleCostTableDate);
+    decimal UsdRate, DateOnly UsdRateDate, int TitleCostTableId, DateOnly TitleCostTableDate, string TitleCostTableCurrency);
 
 public sealed record PersonnelLineDto(int? Id, int UnitId, int TitleId, int People, int StartMonth, int Months, decimal WorkRatioPercent, int? CopiedFromLineId);
-public sealed record OtherCostLineDto(int? Id, string Name, string? Hint, decimal Price, int PurchaseMonth, int? CopiedFromLineId);
+/// <param name="Name">Açıklama next to the category; may be empty.</param>
+public sealed record OtherCostLineDto(int? Id, string Name, string? Hint, decimal Price, int PurchaseMonth, int? CopiedFromLineId, int CategoryId);
 
 public sealed record RowCostDto(int LineId, decimal Cost, decimal PersonMonths, string? FirstMonth, string? LastMonth, bool RunsPastProjectEnd);
 public sealed record OtherCostResultDto(int LineId, decimal Cost, string PurchaseMonth);
 public sealed record UnitCostDto(string Unit, decimal Cost, decimal PersonMonths, int People);
 public sealed record MonthDto(string Month, decimal Personnel, decimal Other);
+public sealed record CategoryCostDto(int CategoryId, decimal Cost);
 public sealed record CostDto(decimal Personnel, decimal Other, decimal Cost, decimal KurumPayi, decimal Tolerance, decimal Offer, int People, decimal PersonMonths,
-    List<UnitCostDto> Units, List<RowCostDto> Rows, List<OtherCostResultDto> Others, List<MonthDto> Months);
+    List<UnitCostDto> Units, List<RowCostDto> Rows, List<OtherCostResultDto> Others, List<MonthDto> Months, List<CategoryCostDto> Categories);
 
 /// <summary>A newer title-cost table exists than the one this Rev uses.</summary>
 public sealed record TitleCostUpdateDto(int NewTableId, DateOnly NewTableDate, bool? Decided, decimal OfferWithCurrent, decimal OfferWithNew);
 
-public sealed record ContractChangeDto(int Id, string ArticleNo, string? Title, ContractChangeKind Kind, string? Before, string? After, string? ClientComment, CostImpact Impact, string? CostLink);
+public sealed record ContractChangeDto(int Id, string ArticleNo, string? Title, ContractChangeKind Kind, string? Before, string? After, string? ClientComment, ChangeImpact Impact, string? CostLink);
 public sealed record NoteDto(int Id, string Author, DateTimeOffset CreatedAt, string Text, PublishState PublishState, int? AzureWorkItemId, string? AzureUrl, string? PublishError);
 public sealed record IssueDto(int Id, string Text, string? ArticleNo, int? RevNumber, bool Done);
 public sealed record DocumentDto(int Id, DocumentKind Kind, string FileName, long Size, DateTimeOffset UploadedAt, string UploadedBy, bool Replaced, decimal? OfferAmount, string? ComparisonNote);
@@ -53,4 +55,8 @@ public sealed record NewRevRequest(RevKind Kind, string? Reason, int BaseNumber,
 public sealed record NewContractChange(string ArticleNo, string? Title, string? After, string? Before, string? ClientComment);
 
 /// <summary>A title-cost table in memory: id, valid-from date and monthly cost per title id.</summary>
-public sealed record TitleCostTableRef(int Id, DateOnly EffectiveFrom, Dictionary<int, decimal> Costs);
+public sealed record TitleCostTableRef(int Id, DateOnly EffectiveFrom, Dictionary<int, decimal> Costs, string Currency = Domain.Model.Currencies.Usd)
+{
+    /// <summary>The table as the engine uses it for a Rev: in USD, a TL table converted at the Rev's rate.</summary>
+    public Domain.Costing.TitleCostTable ForRev(decimal usdRate) => new(Projects.RevCalculator.ToMonth(EffectiveFrom), Projects.RevCalculator.InUsd(Costs, Currency, usdRate));
+}

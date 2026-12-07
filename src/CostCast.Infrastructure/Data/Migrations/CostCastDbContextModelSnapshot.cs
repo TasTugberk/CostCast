@@ -193,8 +193,8 @@ namespace CostCast.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.Property<decimal?>("OfferAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<bool>("Replaced")
                         .HasColumnType("boolean");
@@ -315,6 +315,84 @@ namespace CostCast.Infrastructure.Data.Migrations
                     b.ToTable("Notes");
                 });
 
+            modelBuilder.Entity("CostCast.Domain.Model.OtherCostCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("OtherCostCategories", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Active = true,
+                            Name = "Seyahat",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Active = true,
+                            Name = "Demirbaş",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Active = true,
+                            Name = "Donanım",
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Active = true,
+                            Name = "Yazılım lisansı",
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Active = true,
+                            Name = "Hizmet alımı",
+                            SortOrder = 5
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Active = true,
+                            Name = "Sarf malzemesi",
+                            SortOrder = 6
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Active = true,
+                            Name = "Diğer",
+                            SortOrder = 7
+                        });
+                });
+
             modelBuilder.Entity("CostCast.Domain.Model.OtherCostLine", b =>
                 {
                     b.Property<int>("Id")
@@ -322,6 +400,9 @@ namespace CostCast.Infrastructure.Data.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
 
                     b.Property<int?>("CopiedFromLineId")
                         .HasColumnType("integer");
@@ -336,8 +417,8 @@ namespace CostCast.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.Property<decimal>("Price")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)");
 
                     b.Property<int>("PurchaseMonth")
                         .HasColumnType("integer");
@@ -349,6 +430,8 @@ namespace CostCast.Infrastructure.Data.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
 
                     b.HasIndex("RevId");
 
@@ -562,8 +645,8 @@ namespace CostCast.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.Property<decimal?>("TargetOffer")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<int?>("TitleCostBaseTableId")
                         .HasColumnType("integer");
@@ -758,6 +841,11 @@ namespace CostCast.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
                     b.Property<DateOnly>("EffectiveFrom")
                         .HasColumnType("date");
 
@@ -780,6 +868,7 @@ namespace CostCast.Infrastructure.Data.Migrations
                         new
                         {
                             Id = 1,
+                            Currency = "TRY",
                             EffectiveFrom = new DateOnly(2026, 7, 1),
                             SavedAt = new DateTimeOffset(new DateTime(2026, 12, 2, 21, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
                         });
@@ -956,6 +1045,12 @@ namespace CostCast.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("CostCast.Domain.Model.OtherCostLine", b =>
                 {
+                    b.HasOne("CostCast.Domain.Model.OtherCostCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("CostCast.Domain.Model.Rev", null)
                         .WithMany("OtherCostLines")
                         .HasForeignKey("RevId")

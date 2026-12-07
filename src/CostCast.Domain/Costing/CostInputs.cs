@@ -14,7 +14,8 @@ public sealed record PersonnelRow(
 
 /// <summary>A non-personnel cost (equipment, consumables, travel, services) priced at the price date.</summary>
 /// <param name="PurchaseMonth">Project month of the purchase (0 = first project month).</param>
-public sealed record OtherCost(string Name, decimal Price, int PurchaseMonth);
+/// <param name="CategoryId">Diğer gider kategorisi (Seyahat, Demirbaş …); results are also added up per category.</param>
+public sealed record OtherCost(string Name, decimal Price, int PurchaseMonth, int CategoryId = 0);
 
 /// <summary>A title-cost table (unvan maliyetleri): monthly cost per person for each title, valid from a month on.</summary>
 public sealed record TitleCostTable(YearMonth EffectiveFrom, IReadOnlyDictionary<int, decimal> MonthlyCost);

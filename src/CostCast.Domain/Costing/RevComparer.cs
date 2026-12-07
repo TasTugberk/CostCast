@@ -22,7 +22,7 @@ public enum CompareItemKind
 
 public enum LineChange { Added, Removed, Changed, Unchanged }
 
-/// <param name="Impact">Effect on the offer amount in whole TL, kurum payı and tolerans included.</param>
+/// <param name="Impact">Effect on the offer amount in whole USD, kurum payı and tolerans included.</param>
 public sealed record CompareItem(CompareItemKind Kind, LineChange Change, int? BeforeIndex, int? AfterIndex, decimal Impact);
 
 /// <param name="Difference">Rounded later offer minus rounded earlier offer (the amounts users see).</param>
@@ -30,7 +30,7 @@ public sealed record CompareItem(CompareItemKind Kind, LineChange Change, int? B
 public sealed record RevComparison(CostResult Before, CostResult After, decimal Difference, IReadOnlyList<CompareItem> Items);
 
 /// <summary>
-/// Explains the difference between two Revs' offers step by step, so every TL is accounted for:
+/// Explains the difference between two Revs' offers step by step, so every dollar is accounted for:
 /// 1. each changed line, priced with the earlier Rev's assumptions;
 /// 2. the schedule (start, duration, price date) moved to the later Rev's;
 /// 3. the rates (title costs, salary raise, price increase) moved to the later Rev's;
@@ -79,7 +79,7 @@ public static class RevComparer
         raw.Add((new CompareItem(CompareItemKind.Rates, ratesSame ? LineChange.Unchanged : LineChange.Changed, null, null, 0), (after.Cost - afterAtSchedule.Cost) * factor));
         raw.Add((new CompareItem(CompareItemKind.Shares, sharesSame ? LineChange.Unchanged : LineChange.Changed, null, null, 0), after.Offer - after.Cost * factor));
 
-        // Users see rounded amounts, so the items must add up to the rounded difference. The few TL of rounding
+        // Users see rounded amounts, so the items must add up to the rounded difference. The few dollars of rounding
         // go to the largest item, where they cannot change what the item says.
         var difference = Round(after.Offer) - Round(before.Offer);
         var rounded = raw.Select(r => Round(r.Value)).ToArray();

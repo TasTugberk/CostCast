@@ -31,6 +31,9 @@ public class RevServiceTests
     {
         _db = new(new DbContextOptionsBuilder<CostCastDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         _db.Database.EnsureCreated();
+        // The design's numbers in USD: the installation table counts as a USD table here (TL tables: TlTableTests).
+        _db.TitleCostTables.Single().Currency = Currencies.Usd;
+        _db.SaveChanges();
         var clock = new FixedClock(new DateTimeOffset(2026, 12, 3, 9, 0, 0, TimeSpan.Zero));
         _revs = new RevService(_db, _azure, clock);
         _projects = new ProjectService(_db, new RevCalculator(_db), clock);
@@ -50,8 +53,9 @@ public class RevServiceTests
         new(null, 4, 2, 1, 12, 12, 100, null), new(null, 4, 1, 1, 12, 12, 50, null), new(null, 4, 2, 1, 20, 4, 100, null)
     ],
     [
-        new(null, "Makine ve teçhizat", null, 1_850_000, 3, null), new(null, "Sarf malzemesi", null, 640_000, 9, null),
-        new(null, "Seyahat", null, 220_000, 21, null), new(null, "Hizmet alımı", null, 900_000, 15, null)
+        // Categories: 2 Demirbaş, 6 Sarf malzemesi, 1 Seyahat, 5 Hizmet alımı (a description only where it adds something).
+        new(null, "Makine ve teçhizat", null, 1_850_000, 3, null, 2), new(null, "", null, 640_000, 9, null, 6),
+        new(null, "", null, 220_000, 21, null, 1), new(null, "", null, 900_000, 15, null, 5)
     ]);
 
     private async Task<RevDetail> Rev0() => await _revs.GetAsync(_kaya, _pid, 0);
@@ -111,7 +115,7 @@ public class RevServiceTests
         await _revs.AddContractChangeAsync(_kaya, _pid, 2, new NewContractChange("17.2", "Gecikme cezası", "binde iki", "binde bir", null));
         var r2 = await _revs.GetAsync(_kaya, _pid, 2);
         await _revs.SaveCostAsync(_kaya, _pid, 2, new SaveCostRequest(r2.Version, r2.Personnel,
-            [.. r2.Others, new OtherCostLineDto(null, "Yazılım lisansı", null, 300_000, 2, null)]));
+            [.. r2.Others, new OtherCostLineDto(null, "", null, 300_000, 2, null, 4)])); // Yazılım lisansı
 
         var c = await _revs.CompareAsync(_kaya, _pid, 0, 2);
 
@@ -134,7 +138,7 @@ public class RevServiceTests
         Assert.True(removed.Impact < 0);
         var added = lines.Single(i => i.Change == LineChange.Added);
         Assert.Equal("Yazılım lisansı", added.Name);
-        Assert.Equal("300.000 ₺ · Mar 27", added.After);
+        Assert.Equal("300.000 $ · Mar 27", added.After);
         Assert.All(c.Items.Where(i => i.Kind is CompareItemKind.Schedule or CompareItemKind.Rates or CompareItemKind.Shares),
             i => Assert.Equal(LineChange.Unchanged, i.Change));
 
@@ -202,7 +206,7 @@ public class RevServiceTests
         Assert.Equal(1, applied.Personnel.Single(p => p.Id == yazilimArastirmaci).People);
         Assert.Equal(600_000m, applied.Others.Single(o => o.Id == hizmet).Price);
         // The change log says what the scenario changed (it once said "Rev.0 ile aynı", described after applying).
-        Assert.StartsWith("Rev.0: 20 ay · Yazılım 5 → 4 kişi · hizmet alımı 600 bin · 36.879.866 ₺ → ", _db.AuditEntries.Single(a => a.Action == "rev.scenario").Details);
+        Assert.StartsWith("Rev.0: 20 ay · Yazılım 5 → 4 kişi · hizmet alımı 600 bin · 36.879.866 $ → ", _db.AuditEntries.Single(a => a.Action == "rev.scenario").Details);
 
         await _revs.DeleteScenarioAsync(_kaya, _pid, 0, sid);
         Assert.Empty((await _revs.GetNegotiationAsync(_kaya, _pid, 0)).Scenarios);
@@ -262,12 +266,12 @@ public class RevServiceTests
         Assert.Equal(["Ek-2", "9", "14"], rev1.ContractChanges.Select(c => c.ArticleNo).OrderBy(x => x == "Ek-2" ? "" : x.PadLeft(3)));
         var nine = rev1.ContractChanges.Single(c => c.ArticleNo == "9");
         Assert.Equal((ContractChangeKind.Changed, "Fabrika kabul testi.", "Fabrika ve saha kabul testi."), (nine.Kind, nine.Before, nine.After));
-        await _revs.SetImpactAsync(_kaya, _pid, 1, nine.Id, CostImpact.Yes, "Test ve Doğrulama · saha testi");
+        await _revs.SetImpactAsync(_kaya, _pid, 1, nine.Id, ChangeImpact.Cost, "Test ve Doğrulama · saha testi");
 
         // A corrected file: the assessment of the unchanged article 9 is kept, the hand-entered article stays.
         await _revs.UploadAsync(_kaya, _pid, 1, DocumentKind.ClientContract, "Sozlesme_musteri_v2b.docx", "application/octet-stream", theirs);
         rev1 = await _revs.GetAsync(_kaya, _pid, 1);
-        Assert.Equal(CostImpact.Yes, rev1.ContractChanges.Single(c => c.ArticleNo == "9").Impact);
+        Assert.Equal(ChangeImpact.Cost, rev1.ContractChanges.Single(c => c.ArticleNo == "9").Impact);
         Assert.Equal("Test ve Doğrulama · saha testi", rev1.ContractChanges.Single(c => c.ArticleNo == "9").CostLink);
         Assert.Contains(rev1.ContractChanges, c => c.Id == manual);
         Assert.Equal(3, rev1.ContractChanges.Count);
@@ -400,10 +404,18 @@ public class RevServiceTests
         var step = (await _revs.GetAsync(_kaya, _pid, 1)).Checklist.Single(s => s.Key == "articles");
         Assert.False(step.Done);
 
-        await _revs.SetImpactAsync(_kaya, _pid, 1, id, CostImpact.Unknown, null);
+        await _revs.SetImpactAsync(_kaya, _pid, 1, id, ChangeImpact.Unknown, null);
         Assert.Contains("1 henüz bilinmiyor", (await _revs.GetAsync(_kaya, _pid, 1)).Checklist.Single(s => s.Key == "articles").Detail);
-        await _revs.SetImpactAsync(_kaya, _pid, 1, id, CostImpact.No, null);
+        await _revs.SetImpactAsync(_kaya, _pid, 1, id, ChangeImpact.No, null);
         Assert.True((await _revs.GetAsync(_kaya, _pid, 1)).Checklist.Single(s => s.Key == "articles").Done);
+        // One question covers cost and time: every effect counts as evaluated.
+        foreach (var effect in new[] { ChangeImpact.Time, ChangeImpact.CostAndTime, ChangeImpact.Cost })
+        {
+            await _revs.SetImpactAsync(_kaya, _pid, 1, id, effect, null);
+            var rev = await _revs.GetAsync(_kaya, _pid, 1);
+            Assert.Equal(effect, rev.ContractChanges.Single().Impact);
+            Assert.True(rev.Checklist.Single(s => s.Key == "articles").Done);
+        }
         await _revs.DeleteContractChangeAsync(_kaya, _pid, 1, id);
     }
 

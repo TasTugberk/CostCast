@@ -12,9 +12,9 @@ describe('shownKind', () => {
 
 describe('signed', () => {
   it('shows plus, a real minus sign, and no sign for zero', () => {
-    expect(signed(810660)).toBe('+810.660 ₺');
-    expect(signed(-42000)).toBe('−42.000 ₺');
-    expect(signed(0)).toBe('0 ₺');
+    expect(signed(810660)).toBe('+810.660 $');
+    expect(signed(-42000)).toBe('−42.000 $');
+    expect(signed(0)).toBe('0 $');
   });
 });
 

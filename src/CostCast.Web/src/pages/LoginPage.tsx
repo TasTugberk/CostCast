@@ -141,7 +141,6 @@ export function LoginPage() {
             Hesabınız yoksa ya da rolünüz yanlışsa (proje yöneticisi, takım lideri, yönetici) sistem yöneticinize başvurun. Parolanız CostCast'te saklanmaz; kurum dizininde doğrulanır.
           </p>
         </section>
-        <span className="login-foot">Kurum ağı içinde çalışır · İnternet bağlantısı gerekmez</span>
       </main>
     </div>
   );

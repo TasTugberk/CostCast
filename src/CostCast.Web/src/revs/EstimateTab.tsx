@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { num, parseTr, raisesText, tl, usd } from '../format';
+import { num, raisesText, shortUsd, usd, tlOf } from '../format';
+import { AmountInput } from '../AmountInput';
+import { Trash } from '../components/Trash';
+import { groupByPeriod, PeriodChart, PeriodToggle, SeriesKeys, type PeriodMode } from './PeriodChart';
+import { categoryColor, categoryName, costSeries, type Category } from './categories';
 import { revWith } from '../projects/types';
 import { useRev } from './RevLayout';
 import type { Cost, OtherLine, PersonnelLine } from './types';
+import { InfoTip } from '../components/InfoTip';
 
-interface Catalog { titles: { id: number; name: string; sortOrder: number }[]; units: { id: number; name: string }[] }
+interface Catalog { titles: { id: number; name: string; sortOrder: number }[]; units: { id: number; name: string }[]; categories: Category[] }
 
 const MN = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const UNIT_COLORS = ['#1E3A8A', '#3B82F6', '#0E7490', '#93C5FD', '#67E8F9', '#7C3AED'];
@@ -21,6 +26,7 @@ export function EstimateTab() {
   const [preview, setPreview] = useState<Cost>(rev.cost);
   const [dist, setDist] = useState<'unit' | 'title'>('unit');
   const [addUnit, setAddUnit] = useState('');
+  const [mode, setMode] = useState<PeriodMode>('year');
   const dirty = JSON.stringify(personnel) !== JSON.stringify(rev.personnel) || JSON.stringify(others) !== JSON.stringify(rev.others);
   const timer = useRef<number>();
 
@@ -62,14 +68,24 @@ export function EstimateTab() {
     return [...m.entries()].sort((a, b) => b[1].cost - a[1].cost);
   }, [personnel, preview]); // eslint-disable-line
 
-  const monthsMax = Math.max(...preview.months.map((m) => m.personnel), 1);
+  // Personel and each other cost category separately (in the admin's category order).
+  const cats = cat?.categories ?? [];
+  const { series, months: seriesMonths, used: usedCategories } = costSeries(cats, preview, others);
+  const periodRows = groupByPeriod(seriesMonths, mode);
+  const catOptions = (current: number) => cats.filter((c) => c.active || c.id === current);
+  const firstCategory = cats.find((c) => c.active)?.id ?? 0;
 
   return (
     <div className="cols">
       <div className="stack" style={{ flex: '999 1 680px', minWidth: 0, gap: 16 }}>
-        <div className="banner blue">
-          <span className="grow">Her satır, kişinin <b>çalıştığı aylar</b> için hesaplanır: kişi sayısı × çalışma oranı × unvanın o aydaki maliyeti. {rev.assumptions.salaryRaises.some((p) => p) ? <>Maaş güncellemeleri ({raisesText(rev.assumptions.salaryRaises)}) takvimdeki bu aylarda eklenir.</> : 'Bu Rev\'de maaş artışı yok.'} Unvan maliyetleri <Link to="/unvanlar">Unvanlar ve Maliyetler</Link> sayfasından gelir{prev ? <>; {revWith(prev.number, 'dat')} göre değişen satırlar <mark>sarı</mark> işaretlidir</> : ''}.</span>
-        </div>
+        <span className="row small muted" style={{ alignItems: 'center', gap: 2 }}>
+          {prev ? <>{revWith(prev.number, 'dat')} göre değişen satırlar <mark style={{ margin: '0 4px' }}>sarı</mark> işaretli.</> : 'Maliyet nasıl hesaplanır?'}
+          <InfoTip label="Maliyet nasıl hesaplanır?" width={380}>
+            <p>Her satır, kişinin <b>çalıştığı aylar</b> için hesaplanır: kişi sayısı × çalışma oranı × unvanın o aydaki maliyeti.</p>
+            <p>{rev.assumptions.salaryRaises.some((p) => p) ? <>Maaş güncellemeleri ({raisesText(rev.assumptions.salaryRaises)}) takvimdeki bu aylarda eklenir.</> : 'Bu Rev\'de maaş artışı yok.'}</p>
+            <p>Unvan maliyetleri <Link to="/unvanlar">Unvanlar ve Maliyetler</Link> sayfasından gelir.</p>
+          </InfoTip>
+        </span>
 
         {sections.map((unitId, ui) => {
           const idx = personnel.map((l, i) => ({ l, i })).filter((x) => x.l.unitId === unitId);
@@ -82,7 +98,7 @@ export function EstimateTab() {
                   <h2 className="h side-title" style={{ fontSize: 19 }}>{unitName(unitId)}</h2>
                   <span className="muted small" style={{ display: 'inline' }}>{u ? `${u.people} kişi · ${u.personMonths.toLocaleString('tr-TR')} adam-ay` : ''}</span>
                 </span>
-                <b className="h num" style={{ fontSize: 19 }}>{u ? tl(u.cost) : '—'}</b>
+                <b className="h num" style={{ fontSize: 19 }}>{u ? usd(u.cost) : '—'}</b>
               </div>
               <div style={{ overflowX: 'auto' }}>
                 <table className="tbl est">
@@ -119,7 +135,7 @@ export function EstimateTab() {
                           <td><select aria-label="Başlangıç ayı" value={l.startMonth} disabled={!edit} onChange={(e) => change(i, { startMonth: Number(e.target.value) })}>{Array.from({ length: dur }, (_, k) => <option key={k} value={k}>{monthLabel(k)}</option>)}</select></td>
                           <td><input className="input num" style={{ width: 64 }} type="number" min={1} max={dur} aria-label="Süre (ay)" value={l.months} disabled={!edit} onChange={(e) => change(i, { months: Math.max(1, Number(e.target.value) || 1) })} /></td>
                           <td><select aria-label="Çalışma oranı" value={l.workRatioPercent} disabled={!edit} onChange={(e) => change(i, { workRatioPercent: Number(e.target.value) })}>{[10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 100].map((v) => <option key={v} value={v}>%{v}</option>)}</select></td>
-                          <td className="r num"><b>{r ? tl(r.cost) : '—'}</b></td>
+                          <td className="r num"><b>{r ? usd(r.cost) : '—'}</b></td>
                           {edit && <td><button className="icon-btn" type="button" aria-label="Satırı sil" onClick={() => setPersonnel(personnel.filter((_, j) => j !== i))}><Trash /></button></td>}
                         </tr>
                       );
@@ -148,40 +164,65 @@ export function EstimateTab() {
         <section className="card" aria-label="Diğer giderler">
           <div className="sec-head">
             <span className="stack" style={{ gap: 2 }}><h2 className="h side-title" style={{ fontSize: 19 }}>Diğer giderler</h2><span className="muted small">Fiyat tarihindeki ({new Date(rev.assumptions.priceDate).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })}) fiyatı ve alım ayını girin; alım ayına kadarki fiyat artışı eklenir.</span></span>
-            <b className="h num" style={{ fontSize: 19 }}>{tl(preview.other)}</b>
+            <b className="h num" style={{ fontSize: 19 }}>{usd(preview.other)}</b>
           </div>
           <div className="sec-body other-grid">
             {others.map((o, i) => {
               const p = prevOther(o);
-              const diffs = !prev ? [] : !p ? ['Bu Rev\'de eklendi'] : [p.price !== o.price && num(p.price) + ' ₺', p.purchaseMonth !== o.purchaseMonth && monthLabel(p.purchaseMonth) + ' alım'].filter(Boolean) as string[];
+              const diffs = !prev ? [] : !p ? ['Bu Rev\'de eklendi'] : [
+                p.categoryId !== o.categoryId && categoryName(cats, p.categoryId), p.name.trim() !== o.name.trim() && (p.name.trim() ? '"' + p.name.trim() + '"' : 'açıklama yoktu'),
+                p.price !== o.price && num(p.price) + ' $', p.purchaseMonth !== o.purchaseMonth && monthLabel(p.purchaseMonth) + ' alım'].filter(Boolean) as string[];
+              const label = categoryName(cats, o.categoryId) + (o.name.trim() ? ' · ' + o.name.trim() : '');
+              const inOffer = preview.others[i]?.cost;
+              const increase = inOffer !== undefined && o.price > 0 ? inOffer - o.price : 0;
               return (
-                <div key={i} className="other-card" style={diffs.length ? { borderColor: '#FCD34D', background: '#FFFBEB' } : undefined}>
-                  <span className="row" style={{ alignItems: 'center', gap: 6 }}>
-                    <label className="grow"><span className="sr">Kalem adı</span><input className="input" style={{ fontWeight: 600 }} value={o.name} disabled={!edit} placeholder="Kalem adı" onChange={(e) => changeOther(i, { name: e.target.value })} /></label>
-                    {edit && <button className="icon-btn" type="button" aria-label={(o.name || 'Kalem') + ' kalemini sil'} onClick={() => setOthers(others.filter((_, j) => j !== i))}><Trash /></button>}
-                  </span>
-                  <span className="row" style={{ gap: 8 }}>
-                    <label className="field grow">Fiyat<input className="input num" inputMode="numeric" style={{ textAlign: 'right' }} disabled={!edit} value={num(o.price)} onChange={(e) => changeOther(i, { price: parseTr(e.target.value) || 0 })} /></label>
-                    <label className="field" style={{ width: 110 }}>Alım ayı<select value={o.purchaseMonth} disabled={!edit} onChange={(e) => changeOther(i, { purchaseMonth: Number(e.target.value) })}>{Array.from({ length: dur }, (_, k) => <option key={k} value={k}>{monthLabel(k)}</option>)}</select></label>
-                  </span>
-                  <span className="num small">Teklife giren: <b>{preview.others[i] ? tl(preview.others[i].cost) : '—'}</b></span>
+                <div key={i} className={'other-card' + (diffs.length ? ' changed' : '')} style={{ ['--cat' as string]: categoryColor(cats, o.categoryId) }}>
+                  <div className="other-head">
+                    <select aria-label="Kategori" value={o.categoryId} disabled={!edit} onChange={(e) => changeOther(i, { categoryId: Number(e.target.value) })}>
+                      {!cats.some((c) => c.id === o.categoryId) && <option value={o.categoryId}>…</option>}
+                      {catOptions(o.categoryId).map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? '' : ' (artık kullanılmıyor)'}</option>)}
+                    </select>
+                    {edit && <button className="icon-btn" type="button" aria-label={label + ' kalemini sil'} onClick={() => setOthers(others.filter((_, j) => j !== i))}><Trash /></button>}
+                  </div>
+                  <label className="field">
+                    <span>Açıklama <span className="muted" style={{ fontWeight: 400 }}>(isteğe bağlı)</span></span>
+                    <input className="input" value={o.name} disabled={!edit} maxLength={200} placeholder="ör. Ankara saha ziyaretleri" onChange={(e) => changeOther(i, { name: e.target.value })} />
+                  </label>
+                  <div className="other-price">
+                    <label className="field grow">Fiyat
+                      <span className="money" style={{ maxWidth: 'none', background: edit ? '#fff' : 'var(--ground)' }}>
+                        <AmountInput className="num" disabled={!edit} value={o.price} placeholder="0" onChange={(n) => changeOther(i, { price: n })} />
+                        <span aria-hidden="true">$</span>
+                      </span>
+                      <span className="muted num" style={{ fontSize: 13, fontWeight: 400, minHeight: '1.4em' }}>{o.price > 0 ? tlOf(o.price, rev.assumptions.usdRate) : ''}</span>
+                    </label>
+                    <label className="field" style={{ width: 116 }}>Alım ayı<select value={o.purchaseMonth} disabled={!edit} onChange={(e) => changeOther(i, { purchaseMonth: Number(e.target.value) })}>{Array.from({ length: dur }, (_, k) => <option key={k} value={k}>{monthLabel(k)}</option>)}</select></label>
+                  </div>
+                  <div className="other-foot">
+                    <span className="stack" style={{ gap: 0 }}>
+                      <span className="small" style={{ fontWeight: 600 }}>Teklife giren</span>
+                      <span className="muted num" style={{ fontSize: 13 }}>{increase >= 0.5 ? `+${usd(increase)} fiyat artışı (${monthLabel(o.purchaseMonth)} alım)` : o.price > 0 ? 'Fiyat artışı yok' : 'Fiyat girin'}</span>
+                    </span>
+                    <b className="num">{inOffer !== undefined ? usd(inOffer) : '—'}</b>
+                  </div>
                   {diffs.length > 0 && <span className="small" style={{ color: 'var(--gold-ink)', fontWeight: 600 }}>{p ? revWith(prev!.number, 'loc') + ': ' + diffs.join(' · ') : diffs[0]}</span>}
                 </div>
               );
             })}
-            {edit && <button className="btn-ghost other-add" type="button" onClick={() => setOthers([...others, { id: null, name: '', hint: null, price: 0, purchaseMonth: 0, copiedFromLineId: null }])}>+ Gider kalemi ekle</button>}
+            {edit && <button className="btn-ghost other-add" type="button" disabled={!firstCategory} onClick={() => setOthers([...others, { id: null, categoryId: firstCategory, name: '', hint: null, price: 0, purchaseMonth: 0, copiedFromLineId: null }])}>+ Gider kalemi ekle</button>}
           </div>
         </section>
 
-        <section className="card" aria-label="Aylara göre personel gideri">
-          <div className="sec-head"><h2 className="h side-title" style={{ fontSize: 19 }}>Aylara göre personel gideri</h2><span className="muted small">Ölçek üst sınırı: {tl(monthsMax)} / ay</span></div>
-          <div className="sec-body">
-            <div className="bars" role="img" aria-label={'Aylık personel gideri. En yüksek ay ' + tl(monthsMax)}>
-              {preview.months.map((m, k) => <span key={k} title={monthLabel(k) + ': ' + tl(m.personnel)} style={{ height: (m.personnel / monthsMax) * 100 + '%' }} />)}
-            </div>
-            <div className="bar-labels">{preview.months.map((_, k) => <span key={k}>{k % 3 === 0 ? monthLabel(k) : ''}</span>)}</div>
+        <section className="card" aria-label="Dönemlere göre gider">
+          <div className="sec-head" style={{ flexWrap: 'wrap', gap: 10 }}>
+            <h2 className="h side-title" style={{ fontSize: 19 }}>{mode === 'year' ? 'Yıllara göre gider' : 'Altı aylık dönemlere göre gider'}</h2>
+            <PeriodToggle mode={mode} onChange={setMode} />
+          </div>
+          <div className="sec-body stack" style={{ gap: 12 }}>
+            <SeriesKeys series={series} rows={periodRows} />
+            <PeriodChart rows={periodRows} series={series} short={shortUsd} full={usd} />
             <details><summary className="strong-link">Aylık değerleri tablo olarak göster</summary>
-              <div className="month-table">{preview.months.map((m, k) => <span key={k} className="kv num"><span className="muted">{monthLabel(k)}</span><b>{tl(m.personnel + m.other)}</b></span>)}</div>
+              <div className="month-table">{preview.months.map((m, k) => <span key={k} className="kv num"><span className="muted">{monthLabel(k)}</span><b>{usd(m.personnel + m.other)}</b></span>)}</div>
             </details>
           </div>
         </section>
@@ -190,14 +231,14 @@ export function EstimateTab() {
       <aside className="side sticky">
         <section className="card pad stack" style={{ borderColor: 'var(--gold)', boxShadow: 'inset 0 4px 0 var(--gold)' }}>
           <span className="lbl">Teklif tutarı</span>
-          <span className="h num" style={{ fontSize: 34, fontWeight: 700, color: 'var(--gold-ink)' }}>{tl(preview.offer)}</span>
-          <span className="muted num">{usd(preview.offer, rev.assumptions.usdRate)} · {preview.people} kişi · {preview.personMonths.toLocaleString('tr-TR')} adam-ay</span>
+          <span className="h num" style={{ fontSize: 34, fontWeight: 700, color: 'var(--gold-ink)' }}>{usd(preview.offer)}</span>
+          <span className="muted num">{tlOf(preview.offer, rev.assumptions.usdRate)} · {preview.people} kişi · {preview.personMonths.toLocaleString('tr-TR')} adam-ay</span>
           <div className="breakdown">
-            <div className="kv"><span>Personel giderleri</span><span className="num">{tl(preview.personnel)}</span></div>
-            <div className="kv"><span>Diğer giderler</span><span className="num">{tl(preview.other)}</span></div>
-            <div className="kv" style={{ fontWeight: 700 }}><span>Maliyet</span><span className="num">{tl(preview.cost)}</span></div>
-            <div className="kv"><span>+ Kurum payı (%{rev.assumptions.kurumPayiPercent.toLocaleString('tr-TR')})</span><span className="num">{tl(preview.kurumPayi)}</span></div>
-            <div className="kv"><span>+ Tolerans (%{rev.assumptions.tolerancePercent.toLocaleString('tr-TR')})</span><span className="num">{tl(preview.tolerance)}</span></div>
+            <div className="kv"><span>Personel giderleri</span><span className="num">{usd(preview.personnel)}</span></div>
+            <div className="kv"><span>Diğer giderler</span><span className="num">{usd(preview.other)}</span></div>
+            <div className="kv" style={{ fontWeight: 700 }}><span>Maliyet</span><span className="num">{usd(preview.cost)}</span></div>
+            <div className="kv"><span>+ Kurum payı (%{rev.assumptions.kurumPayiPercent.toLocaleString('tr-TR')})</span><span className="num">{usd(preview.kurumPayi)}</span></div>
+            <div className="kv"><span>+ Tolerans (%{rev.assumptions.tolerancePercent.toLocaleString('tr-TR')})</span><span className="num">{usd(preview.tolerance)}</span></div>
           </div>
           {edit && (
             <span className="row">
@@ -217,17 +258,29 @@ export function EstimateTab() {
           {(dist === 'unit' ? preview.units.map((u, i) => ({ name: u.unit, cost: u.cost, sub: `${u.people} kişi · ${u.personMonths.toLocaleString('tr-TR')} adam-ay`, color: UNIT_COLORS[i % UNIT_COLORS.length] }))
             : titlesUsed.map(([id, x]) => ({ name: titleName(id), cost: x.cost, sub: `${x.pm.toLocaleString('tr-TR')} adam-ay`, color: '#3B82F6' }))).map((x) => (
             <div key={x.name} className="stack" style={{ gap: 4 }}>
-              <span className="kv small"><b>{x.name}</b><span className="num">%{preview.personnel ? Math.round((x.cost / preview.personnel) * 100) : 0} · <b>{tl(x.cost)}</b></span></span>
+              <span className="kv small"><b>{x.name}</b><span className="num">%{preview.personnel ? Math.round((x.cost / preview.personnel) * 100) : 0} · <b>{usd(x.cost)}</b></span></span>
               <div className="meter"><div style={{ width: (preview.personnel ? (x.cost / preview.personnel) * 100 : 0) + '%', background: x.color }} /></div>
               <span className="muted small">{x.sub}</span>
             </div>
           ))}
         </section>
+        {preview.other > 0 && (
+          <section className="card pad stack" aria-labelledby="other-dist-h">
+            <h2 id="other-dist-h" className="h side-title">Diğer giderler nereye gidiyor?</h2>
+            {usedCategories.map((c) => {
+              const v = preview.categories.find((x) => x.categoryId === c.id)?.cost ?? 0;
+              const n = others.filter((o) => o.categoryId === c.id).length;
+              return (
+                <div key={c.id} className="stack" style={{ gap: 4 }}>
+                  <span className="kv small"><b>{c.name}</b><span className="num">%{Math.round((v / preview.other) * 100)} · <b>{usd(v)}</b></span></span>
+                  <div className="meter"><div style={{ width: (v / preview.other) * 100 + '%', background: categoryColor(cats, c.id) }} /></div>
+                  <span className="muted small">{n} kalem</span>
+                </div>
+              );
+            })}
+          </section>
+        )}
       </aside>
     </div>
   );
-}
-
-function Trash() {
-  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>;
 }

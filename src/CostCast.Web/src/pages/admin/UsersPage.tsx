@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../api';
 import { BackLink } from '../../BackLink';
 import { useAuth, type Role } from '../../auth/AuthContext';
+import { InfoTip } from '../../components/InfoTip';
 
 interface UserDto {
   id: number;
@@ -69,10 +70,12 @@ export function UsersPage() {
   return (
     <main className="page">
       <BackLink />
-      <div className="stack" style={{ gap: 6 }}>
-        <h1 className="h page-title">Kullanıcılar</h1>
-        <p className="muted">CostCast'e yalnızca burada eklenen kişiler girebilir. Kişiler kurum hesaplarıyla giriş yapar; rollerini burada verirsiniz.</p>
-      </div>
+      <h1 className="h page-title">Kullanıcılar
+        <InfoTip label="Kullanıcılar ve roller nasıl çalışır?" width={360}>
+          <p>CostCast'e yalnızca burada eklenen kişiler girebilir. Kişiler kurum hesaplarıyla giriş yapar; rollerini burada verirsiniz.</p>
+          <p>Yönetici kendi yetkisini kaldıramaz; en az bir aktif yönetici her zaman kalır. Pasif kullanıcı giriş yapamaz, geçmiş kayıtları korunur.</p>
+        </InfoTip>
+      </h1>
 
       {error && <div role="alert" className="alert-error">{error}</div>}
       {msg && <div role="status" className="alert-ok">{msg}</div>}
@@ -131,7 +134,6 @@ export function UsersPage() {
           </tbody>
         </table>
       </section>
-      <p className="muted small">Yönetici kendi yetkisini kaldıramaz; en az bir aktif yönetici her zaman kalır. Pasif kullanıcı giriş yapamaz, geçmiş kayıtları korunur.</p>
     </main>
   );
 }

@@ -20,6 +20,6 @@ describe('presets', () => {
 
 describe('mn', () => {
   it('shows millions with one decimal', () => {
-    expect(mn(36_879_866)).toBe('36,9 mn ₺');
+    expect(mn(36_879_866)).toBe('36,9 mn $');
   });
 });

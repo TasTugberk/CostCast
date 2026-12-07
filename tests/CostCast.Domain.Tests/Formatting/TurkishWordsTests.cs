@@ -23,4 +23,8 @@ public class TurkishWordsTests
     [Fact]
     public void Writes_lira_rounded() =>
         Assert.Equal("otuz altı milyon sekiz yüz yetmiş dokuz bin sekiz yüz altmış altı Türk lirası", TurkishWords.Lira(36_879_865.6m));
+
+    [Fact]
+    public void Writes_dollars_rounded() =>
+        Assert.Equal("sekiz yüz elli yedi bin altı yüz yetmiş bir ABD doları", TurkishWords.Dollars(857_671.3m));
 }

@@ -8,6 +8,9 @@ public sealed record UnitResult(string Unit, decimal Cost, decimal PersonMonths,
 
 public sealed record MonthResult(YearMonth Month, decimal Personnel, decimal Other);
 
+/// <summary>Other costs of one category, in the order the category first appears.</summary>
+public sealed record CategoryResult(int CategoryId, decimal Cost);
+
 /// <summary>Everything the screens show for a Rev. Amounts are unrounded; round only for display.</summary>
 public sealed record CostResult(
     IReadOnlyList<PersonnelRowResult> Rows,
@@ -21,6 +24,9 @@ public sealed record CostResult(
 {
     /// <summary>Maliyet: personnel + other costs.</summary>
     public decimal Cost => Personnel + Other;
+
+    /// <summary>Other costs added up per category.</summary>
+    public IReadOnlyList<CategoryResult> Categories => Others.GroupBy(o => o.Item.CategoryId).Select(g => new CategoryResult(g.Key, g.Sum(o => o.Cost))).ToList();
 
     /// <summary>Teklif tutarı: cost + kurum payı + tolerans.</summary>
     public decimal Offer => Cost + KurumPayi + Tolerance;
