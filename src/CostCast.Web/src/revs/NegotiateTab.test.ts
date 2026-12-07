@@ -21,7 +21,7 @@ describe('compact', () => {
 describe('goalOf', () => {
   it('says how far the scenario is from the target', () => {
     expect(goalOf(36_000_000, null).kind).toBe('none');
-    expect(goalOf(36_000_000, 35_000_000)).toMatchObject({ kind: 'short', short: '1.000.000 ₺ kaldı' });
+    expect(goalOf(36_000_000, 35_000_000)).toMatchObject({ kind: 'short', short: '1.000.000 $ kaldı' });
     expect(goalOf(34_900_000, 35_000_000)).toMatchObject({ kind: 'met', short: 'Ulaşıldı' });
     expect(goalOf(35_000_000.4, 35_000_000).kind).toBe('met'); // same rounded amount counts as reached
   });

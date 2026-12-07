@@ -40,11 +40,20 @@ public class Title
     public int SortOrder { get; set; }
 }
 
+/// <summary>Currencies of entered amounts. Everything is entered in USD; only tables saved before the switch are TL.</summary>
+public static class Currencies
+{
+    public const string Usd = "USD";
+    public const string Try = "TRY";
+}
+
 /// <summary>Unvan maliyetleri tablosu: monthly cost per title, valid from a month on.</summary>
 public class TitleCostTable
 {
     public int Id { get; set; }
     public DateOnly EffectiveFrom { get; set; }
+    /// <summary>USD for every new table. TRY for tables saved before the switch to USD (converted at each Rev's rate).</summary>
+    public string Currency { get; set; } = Currencies.Usd;
     public DateTimeOffset SavedAt { get; set; }
     /// <summary>Null for tables loaded at installation.</summary>
     public int? SavedById { get; set; }

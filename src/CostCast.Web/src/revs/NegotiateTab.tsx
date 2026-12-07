@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
-import { parseTr, tl } from '../format';
+import { parseTr, usd } from '../format';
 import { revWith, shortDate } from '../projects/types';
 import { useRev } from './RevLayout';
 
@@ -23,7 +23,7 @@ interface Result {
 
 const NONE: Changes = { durationMonths: null, people: {}, prices: {} };
 const MINUS = '−';
-const sg = (v: number) => (v > 0 ? '+' : v < 0 ? MINUS : '±') + tl(Math.abs(v));
+const sg = (v: number) => (v > 0 ? '+' : v < 0 ? MINUS : '±') + usd(Math.abs(v));
 const pc1 = (v: number) => '%' + v.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 const am = (v: number) => v.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' adam-ay';
 
@@ -42,7 +42,7 @@ export function goalOf(total: number, target: number | null) {
   const gap = Math.round(total) - Math.round(target);
   return gap <= 0
     ? { kind: 'met' as const, text: `Hedefe ulaşıldı (${sg(gap)})`, short: 'Ulaşıldı' }
-    : { kind: 'short' as const, text: `Hedefe ${tl(gap)} kaldı`, short: `${tl(gap)} kaldı` };
+    : { kind: 'short' as const, text: `Hedefe ${usd(gap)} kaldı`, short: `${usd(gap)} kaldı` };
 }
 
 /** Pazarlık (design/Negotiate.dc.html): try changes against the client's target without touching the Rev. */
@@ -150,7 +150,7 @@ export function NegotiateTab() {
   const effortNote = res.personMonths === neg.personMonths ? `Efor Rev.${n} ile aynı.`
     : res.personMonths < neg.personMonths ? `İş, ${pc1(((neg.personMonths - res.personMonths) / neg.personMonths) * 100)} daha az eforla yapılmalı. Ekip bunu karşılayabilir mi?`
     : `Efor ${pc1(((res.personMonths - neg.personMonths) / neg.personMonths) * 100)} artar.`;
-  const fmtUsd = (v: number) => Math.round(v / neg.usdRate).toLocaleString('tr-TR');
+  const fmtTl = (v: number) => Math.round(v * neg.usdRate).toLocaleString('tr-TR');
 
   return (
     <div className="stack" style={{ gap: 24 }}>
@@ -172,15 +172,15 @@ export function NegotiateTab() {
                 <input className="input num" inputMode="numeric" disabled={!canEdit} value={targetText} placeholder="—" style={{ width: 160, textAlign: 'right' }}
                   onChange={(e) => setTargetText(e.target.value)}
                   onBlur={() => { const v = parseTr(targetText); saveTarget(v > 0 ? v : null); }}
-                  onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} /> ₺
+                  onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} /> $
               </span>
               {target !== null && canEdit && <button type="button" className="text-btn" onClick={() => saveTarget(null)}>Temizle</button>}
             </label>
           </div>
           <div className="neg-figs">
-            <div><span className="lbl">Rev.{n} teklifi</span><span className="h num">{tl(offer)}</span></div>
-            <div className="blue"><span className="lbl">Müşterinin hedefi</span><span className="h num">{target ? tl(target) : '—'}</span></div>
-            <div><span className="lbl">Düşürülmesi gereken</span><span className="h num">{target ? tl(Math.max(0, offer - target)) : '—'}</span></div>
+            <div><span className="lbl">Rev.{n} teklifi</span><span className="h num">{usd(offer)}</span></div>
+            <div className="blue"><span className="lbl">Müşterinin hedefi</span><span className="h num">{target ? usd(target) : '—'}</span></div>
+            <div><span className="lbl">Düşürülmesi gereken</span><span className="h num">{target ? usd(Math.max(0, offer - target)) : '—'}</span></div>
           </div>
         </div>
       </section>
@@ -209,7 +209,7 @@ export function NegotiateTab() {
                   <div key={u} className="neg-unit" style={{ borderColor: changed ? '#FCD34D' : undefined, background: ur.people === 0 ? 'var(--ground)' : undefined }}>
                     <div className="kv" style={{ flexWrap: 'wrap' }}>
                       <b>{ur.unit}</b>
-                      <span className="num small"><b style={{ color: changed ? 'var(--gold-ink)' : undefined }}>{ur.people === 0 ? 'Birim yok' : changed ? `${ur.basePeople} → ${ur.people} kişi` : `${ur.people} kişi`}</b> <span className="muted">· {am(ur.personMonths)} · {tl(ur.offer)}</span></span>
+                      <span className="num small"><b style={{ color: changed ? 'var(--gold-ink)' : undefined }}>{ur.people === 0 ? 'Birim yok' : changed ? `${ur.basePeople} → ${ur.people} kişi` : `${ur.people} kişi`}</b> <span className="muted">· {am(ur.personMonths)} · {usd(ur.offer)}</span></span>
                     </div>
                     {neg.lines.filter((l) => l.unitId === u).map((l) => {
                       const p = people(l), rr = res.rows.find((x) => x.id === l.id)!;
@@ -247,8 +247,8 @@ export function NegotiateTab() {
 
           <div className="neg-panel">
             <span className="lbl">Senaryo: {res.name}{loadedScenario && <span className="muted"> · kayıtlı senaryo{unchangedSinceLoad ? '' : ', değiştirildi'}</span>}</span>
-            <span className="h num" style={{ fontSize: 32, fontWeight: 700, color: 'var(--gold-ink)' }}>{tl(res.offer)}</span>
-            <span className="num small muted" style={{ marginTop: -10 }}>≈ {fmtUsd(res.offer)} USD{target ? ` · hedef ≈ ${fmtUsd(target)} USD` : ''}</span>
+            <span className="h num" style={{ fontSize: 32, fontWeight: 700, color: 'var(--gold-ink)' }}>{usd(res.offer)}</span>
+            <span className="num small muted" style={{ marginTop: -10 }}>≈ {fmtTl(res.offer)} ₺{target ? ` · hedef ≈ ${fmtTl(target)} ₺` : ''}</span>
             <span className={'num ' + (d > 0 ? 'up' : d < 0 ? 'down' : 'muted')} style={{ fontWeight: 600 }}>{empty ? `Rev.${n} ile aynı` : `${revWith(n, 'dat')} göre ${sg(d)} (${d > 0 ? '+' : MINUS}${pc1((Math.abs(d) / offer) * 100)})`}</span>
             <div className={'goal ' + goal.kind}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -261,10 +261,10 @@ export function NegotiateTab() {
               <span className="small" style={{ color: res.personMonths < neg.personMonths ? 'var(--up)' : 'var(--muted)' }}>{effortNote}</span>
             </div>
             <div className="stack" style={{ gap: 6, paddingTop: 10, borderTop: '1px solid var(--line)' }}>
-              <span className="kv"><span className="muted">Personel giderleri ({res.people} kişi)</span><span className="num" style={{ fontWeight: 600 }}>{tl(res.personnel)}</span></span>
-              <span className="kv"><span className="muted">Diğer giderler</span><span className="num" style={{ fontWeight: 600 }}>{tl(res.other)}</span></span>
-              <span className="kv"><span className="muted">+ Kurum payı {pc1(neg.kurumPayiPercent)}</span><span className="num" style={{ fontWeight: 600 }}>{tl(res.kurumPayi)}</span></span>
-              <span className="kv"><span className="muted">+ Tolerans {pc1(neg.tolerancePercent)}</span><span className="num" style={{ fontWeight: 600 }}>{tl(res.tolerance)}</span></span>
+              <span className="kv"><span className="muted">Personel giderleri ({res.people} kişi)</span><span className="num" style={{ fontWeight: 600 }}>{usd(res.personnel)}</span></span>
+              <span className="kv"><span className="muted">Diğer giderler</span><span className="num" style={{ fontWeight: 600 }}>{usd(res.other)}</span></span>
+              <span className="kv"><span className="muted">+ Kurum payı {pc1(neg.kurumPayiPercent)}</span><span className="num" style={{ fontWeight: 600 }}>{usd(res.kurumPayi)}</span></span>
+              <span className="kv"><span className="muted">+ Tolerans {pc1(neg.tolerancePercent)}</span><span className="num" style={{ fontWeight: 600 }}>{usd(res.tolerance)}</span></span>
             </div>
             {canEdit && !empty && (
               <div className="row" style={{ gap: 8 }}>
@@ -279,7 +279,7 @@ export function NegotiateTab() {
             {confirm && (
               <div role="alertdialog" aria-labelledby="ap-h" className="neg-confirm">
                 <b id="ap-h">{revWith(n, 'gen')} maliyet hesabı bu senaryoya göre değişecek</b>
-                <span className="small">Teklif {tl(offer)} → {tl(res.offer)} olur ({sg(d)}). Kişi sayıları, süreler ve giderler maliyet hesabına, proje süresi varsayımlara aktarılır. Teklif belgesi varsa yeniden oluşturmanız gerekir.</span>
+                <span className="small">Teklif {usd(offer)} → {usd(res.offer)} olur ({sg(d)}). Kişi sayıları, süreler ve giderler maliyet hesabına, proje süresi varsayımlara aktarılır. Teklif belgesi varsa yeniden oluşturmanız gerekir.</span>
                 <span className="row" style={{ gap: 8 }}><button className="btn-pri small-btn" type="button" onClick={apply}>Uygula</button><button className="btn-sec" type="button" onClick={() => setConfirm(false)}>Vazgeç</button></span>
               </div>
             )}
@@ -308,7 +308,7 @@ export function NegotiateTab() {
                     return (
                       <tr key={s.id} style={s.id === loaded ? { background: '#FFFBEB' } : undefined}>
                         <td><b>{s.name}</b>{s.staleLines > 0 && <div className="small muted">{s.staleLines} satır Rev'den silinmiş; hesaba katılmıyor</div>}</td>
-                        <td className="r num"><b>{tl(s.offer)}</b></td>
+                        <td className="r num"><b>{usd(s.offer)}</b></td>
                         <td className={'r num ' + (dd > 0 ? 'up' : dd < 0 ? 'down' : 'muted')} style={{ fontWeight: 600 }}>{sg(dd)}</td>
                         <td className="r num small muted" style={{ whiteSpace: 'nowrap' }}>{am(s.personMonths)}</td>
                         <td className="num small" style={{ fontWeight: 600, color: g.kind === 'met' ? 'var(--down)' : g.kind === 'short' ? 'var(--up)' : 'var(--muted)' }}>{g.short}</td>
@@ -329,7 +329,7 @@ export function NegotiateTab() {
       </section>
       {/* Narrow screens: the result panel is below the editor, so keep the total in view while changing numbers. */}
       <div className="neg-mini" aria-hidden="true">
-        <span className="stack" style={{ gap: 0 }}><span className="small muted">Senaryo</span><b className="h num" style={{ color: 'var(--gold-ink)' }}>{tl(res.offer)}</b></span>
+        <span className="stack" style={{ gap: 0 }}><span className="small muted">Senaryo</span><b className="h num" style={{ color: 'var(--gold-ink)' }}>{usd(res.offer)}</b></span>
         <span className={'small num ' + (goal.kind === 'met' ? 'down' : goal.kind === 'short' ? 'up' : 'muted')} style={{ fontWeight: 700, textAlign: 'right' }}>{empty ? `Rev.${n} ile aynı` : sg(d)}<br />{goal.short !== '—' ? goal.short : ''}</span>
       </div>
       <p className="muted small">Tüm tutarlara maaş güncellemeleri ve fiyat artışları, kurum payı ve tolerans dahildir. Senaryolar her açılışta güncel unvan maliyetleri ve varsayımlarla yeniden hesaplanır.</p>
@@ -346,15 +346,15 @@ function OtherRow({ o, value, offer, month, onChange }: { o: Other; value: numbe
     <div className="neg-other">
       <label htmlFor={'ov' + o.id} className="stack" style={{ flex: '1 1 150px', gap: 1 }}>
         <span>{o.name}</span>
-        <span className="small muted">{changed ? `Rev'de: ${tl(o.price)}` : 'Rev ile aynı'}{month ? ` · ${month}` : ''}</span>
+        <span className="small muted">{changed ? `Rev'de: ${usd(o.price)}` : 'Rev ile aynı'}{month ? ` · ${month}` : ''}</span>
       </label>
       <span className="row" style={{ alignItems: 'center', gap: 4 }}>
         <input id={'ov' + o.id} className="input num" inputMode="numeric" value={text} style={{ width: 130, textAlign: 'right', borderColor: changed ? 'var(--gold)' : undefined }}
           onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
-        <span className="muted">₺</span>
+        <span className="muted">$</span>
       </span>
       <button type="button" className="text-btn" disabled={value === 0} onClick={() => onChange(0)}>Çıkar</button>
-      <span className="num small muted" style={{ flex: '0 0 120px', textAlign: 'right' }}>{offer ? tl(offer) : 'Çıkarıldı'}</span>
+      <span className="num small muted" style={{ flex: '0 0 120px', textAlign: 'right' }}>{offer ? usd(offer) : 'Çıkarıldı'}</span>
     </div>
   );
 }

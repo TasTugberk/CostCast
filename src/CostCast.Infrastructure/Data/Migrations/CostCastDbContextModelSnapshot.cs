@@ -193,8 +193,8 @@ namespace CostCast.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.Property<decimal?>("OfferAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<bool>("Replaced")
                         .HasColumnType("boolean");
@@ -417,8 +417,8 @@ namespace CostCast.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.Property<decimal>("Price")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)");
 
                     b.Property<int>("PurchaseMonth")
                         .HasColumnType("integer");
@@ -645,8 +645,8 @@ namespace CostCast.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.Property<decimal?>("TargetOffer")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<int?>("TitleCostBaseTableId")
                         .HasColumnType("integer");
@@ -841,6 +841,11 @@ namespace CostCast.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
                     b.Property<DateOnly>("EffectiveFrom")
                         .HasColumnType("date");
 
@@ -863,6 +868,7 @@ namespace CostCast.Infrastructure.Data.Migrations
                         new
                         {
                             Id = 1,
+                            Currency = "TRY",
                             EffectiveFrom = new DateOnly(2026, 7, 1),
                             SavedAt = new DateTimeOffset(new DateTime(2026, 12, 2, 21, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
                         });

@@ -1,16 +1,22 @@
-/** tr-TR display formats (same as the server's Tr class). */
+/**
+ * tr-TR display formats (same as the server's Tr class). Amounts are entered and calculated in USD; TL is shown
+ * as an equivalent at the Rev's rate.
+ */
+export const usd = (n: number) => Math.round(n).toLocaleString('tr-TR') + ' $';
+/** TL equivalent of a USD amount at a Rev's rate: "≈ 36.879.866 ₺". */
+export const tlOf = (amountUsd: number, rate: number) => '≈ ' + Math.round(amountUsd * rate).toLocaleString('tr-TR') + ' ₺';
+/** An amount in TL (title-cost tables saved before the switch to USD). */
 export const tl = (n: number) => Math.round(n).toLocaleString('tr-TR') + ' ₺';
 export const num = (n: number) => Math.round(n).toLocaleString('tr-TR');
 export const pct = (n: number) => '%' + n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
-export const usd = (amountTl: number, rate: number) => '≈ ' + Math.round(amountTl / rate).toLocaleString('tr-TR') + ' USD';
-/** Short amount for chart labels: "12,4 mn ₺", "850 bin ₺". */
-export const shortTl = (n: number) => (Math.abs(n) >= 1e6
+/** Short amount for chart labels: "1,2 mn $", "850 bin $", "4.200 $". */
+export const shortUsd = (n: number) => (Math.abs(n) >= 1e6
   ? (n / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mn'
-  : Math.round(n / 1e3).toLocaleString('tr-TR') + ' bin') + ' ₺';
+  : Math.abs(n) >= 1e4 ? Math.round(n / 1e3).toLocaleString('tr-TR') + ' bin' : Math.round(n).toLocaleString('tr-TR')) + ' $';
 
 /** "1.850.000" or "1850000" → 1850000; "43,25" → 43.25. Returns NaN when empty. */
 export function parseTr(input: string): number {
-  const s = input.trim().replace(/\s|₺|%/g, '');
+  const s = input.trim().replace(/\s|₺|\$|%/g, '');
   if (!s) return NaN;
   return Number(s.replace(/\./g, '').replace(',', '.'));
 }

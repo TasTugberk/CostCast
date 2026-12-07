@@ -56,7 +56,8 @@ public static class ProjectEndpoints
             var all = await svc.ListAsync(Actor(me), null, ct);
             var pms = await svc.ProjectManagersAsync(ct);
             bool Open(ProjectListItem p) => p.State is "us" or "them";
-            decimal Usd(ProjectListItem p) => p.LatestRev is { UsdRate: > 0 } r ? r.Offer / r.UsdRate : 0;
+            // Offers are USD; the TL equivalent uses each Rev's own rate.
+            decimal Tl(ProjectListItem p) => p.LatestRev is { } r ? r.Offer * r.UsdRate : 0;
             var perPm = pms.Select(pm =>
             {
                 var mine = all.Where(p => p.Pms.Any(x => x.Id == pm.Id)).ToList();
@@ -66,7 +67,7 @@ public static class ProjectEndpoints
                     pm.Id, pm.Name, Projects = mine.Count, Shared = mine.Count(p => p.Pms.Count > 1),
                     Us = mine.Count(p => p.State == "us"), Them = mine.Count(p => p.State == "them"), Won = mine.Count(p => p.State == "won"),
                     Lost = mine.Count(p => p.State is "lost" or "cancelled"),
-                    OpenTotal = mine.Where(Open).Sum(p => p.LatestRev?.Offer ?? 0), OpenUsd = mine.Where(Open).Sum(Usd),
+                    OpenTotal = mine.Where(Open).Sum(p => p.LatestRev?.Offer ?? 0), OpenTl = mine.Where(Open).Sum(Tl),
                     Next = next is null ? null : new { next.Id, next.Name, Due = next.LatestRev!.ResponseDue }
                 };
             }).ToList();
@@ -75,7 +76,7 @@ public static class ProjectEndpoints
             {
                 Totals = new
                 {
-                    Open = open.Sum(p => p.LatestRev?.Offer ?? 0), OpenUsd = open.Sum(Usd), Us = all.Count(p => p.State == "us"), Them = all.Count(p => p.State == "them"),
+                    Open = open.Sum(p => p.LatestRev?.Offer ?? 0), OpenTl = open.Sum(Tl), Us = all.Count(p => p.State == "us"), Them = all.Count(p => p.State == "them"),
                     Closed = all.Count(p => p.State is "won" or "lost" or "cancelled"), WonCount = all.Count(p => p.State == "won"), WonTotal = all.Where(p => p.State == "won").Sum(p => p.LatestRev?.Offer ?? 0)
                 },
                 Pms = perPm, Projects = all

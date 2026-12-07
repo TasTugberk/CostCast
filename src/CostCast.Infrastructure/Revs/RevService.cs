@@ -52,7 +52,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             rev.Number == latestNumber, Editable(project, rev), rev.Version,
             new AssumptionsDto(rev.Assumptions.ProjectStart, rev.Assumptions.DurationMonths, rev.Assumptions.PriceDate,
                 [.. rev.Assumptions.SalaryRaises.Percents], rev.Assumptions.PriceIncreasePercent, rev.Assumptions.KurumPayiPercent, rev.Assumptions.TolerancePercent,
-                rev.Assumptions.UsdRate, rev.Assumptions.UsdRateDate, pinned.Id, pinned.EffectiveFrom),
+                rev.Assumptions.UsdRate, rev.Assumptions.UsdRateDate, pinned.Id, pinned.EffectiveFrom, pinned.Currency),
             update, ToDto(cost, rev),
             rev.PersonnelLines.OrderBy(l => l.SortOrder).Select(ToDto).ToList(),
             rev.OtherCostLines.OrderBy(o => o.SortOrder).Select(ToDto).ToList(),
@@ -542,7 +542,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             OfferAmount = content.Total, UploadedAt = clock.GetUtcNow(), UploadedById = actor.Id
         };
         rev.Documents.Add(doc);
-        Audit(actor, "rev.offer-letter", rev, content.Number + " · " + Domain.Formatting.Tr.Tl(content.Total));
+        Audit(actor, "rev.offer-letter", rev, content.Number + " · " + Domain.Formatting.Tr.Usd(content.Total));
         Touch(rev);
         await Save(ct);
         return doc.Id;
@@ -550,7 +550,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
 
     private OfferLetterContent Compose(RevDetail d) => OfferLetterComposer.Compose(
         d.ProjectId, d.ProjectName, d.Client, d.Number, d.Kind, d.ReceivedOn, DateOnly.FromDateTime(clock.GetLocalNow().DateTime),
-        d.Assumptions.ProjectStart, d.Assumptions.DurationMonths, d.Assumptions.UsdRate, d.Assumptions.UsdRateDate,
+        d.Assumptions.ProjectStart, d.Assumptions.DurationMonths,
         d.Cost.Units.Select(u => (u.Unit, u.Cost, u.PersonMonths)).ToList(), d.Cost.Other,
         d.Assumptions.KurumPayiPercent, d.Assumptions.TolerancePercent, d.Cost.Offer,
         d.PaymentPlan.Select(p => (p.Condition, p.Percent)).ToList(), d.OfferLetter);
@@ -608,7 +608,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
 
     private async Task<List<TitleCostTableRef>> Tables(CancellationToken ct) =>
         (await db.TitleCostTables.AsNoTracking().Include(t => t.Entries).OrderBy(t => t.EffectiveFrom).ToListAsync(ct))
-            .Select(t => new TitleCostTableRef(t.Id, t.EffectiveFrom, t.Entries.ToDictionary(e => e.TitleId, e => e.MonthlyCost))).ToList();
+            .Select(t => new TitleCostTableRef(t.Id, t.EffectiveFrom, t.Entries.ToDictionary(e => e.TitleId, e => e.MonthlyCost), t.Currency)).ToList();
 
     /// <summary>The tables a Rev may use: its pinned table and the ones before it.</summary>
     private static List<TitleCostTableRef> UsableTables(List<TitleCostTableRef> tables, TitleCostTableRef pinned) =>
@@ -616,8 +616,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
 
     private static CostResult Calculate(Rev rev, List<TitleCostTableRef> tables, TitleCostTableRef pinned, Dictionary<int, string> units)
     {
-        var usable = tables.Where(t => t.EffectiveFrom <= pinned.EffectiveFrom)
-            .Select(t => new DomainTable(RevCalculator.ToMonth(t.EffectiveFrom), t.Costs)).ToList();
+        var usable = tables.Where(t => t.EffectiveFrom <= pinned.EffectiveFrom).Select(t => t.ForRev(rev.Assumptions.UsdRate)).ToList();
         return CostEngine.Calculate(RevCalculator.ToAssumptions(rev.Assumptions, usable),
             rev.PersonnelLines.OrderBy(l => l.SortOrder).Select(l => RevCalculator.Row(l, units, usable)),
             rev.OtherCostLines.OrderBy(o => o.SortOrder).Select(o => new OtherCost(o.Name, o.Price, o.PurchaseMonth, o.CategoryId)));

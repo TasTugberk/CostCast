@@ -34,8 +34,8 @@ internal static class Seed
             new OtherCostCategory { Id = 6, Name = "Sarf malzemesi", SortOrder = 6 },
             new OtherCostCategory { Id = 7, Name = "Diğer", SortOrder = 7 });
 
-        // Current table (1 Temmuz 2026). Admins and team leaders add newer tables in the app.
-        b.Entity<TitleCostTable>().HasData(new TitleCostTable { Id = 1, EffectiveFrom = new DateOnly(2026, 7, 1), SavedAt = At });
+        // Current table (1 Temmuz 2026), in TL like every table saved before the switch to USD. Newer tables are USD.
+        b.Entity<TitleCostTable>().HasData(new TitleCostTable { Id = 1, EffectiveFrom = new DateOnly(2026, 7, 1), SavedAt = At, Currency = Currencies.Try });
         b.Entity<TitleCostEntry>().HasData(
             new TitleCostEntry { Id = 1, TableId = 1, TitleId = 1, MonthlyCost = 95_000m },
             new TitleCostEntry { Id = 2, TableId = 1, TitleId = 2, MonthlyCost = 118_000m },

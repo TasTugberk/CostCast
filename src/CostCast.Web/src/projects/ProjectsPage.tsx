@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth/AuthContext';
-import { tl, usd } from '../format';
+import { usd, tlOf } from '../format';
 import { avatarColor, initials, period, revLine, STATE, type PersonRef, type ProjectListItem } from './types';
 
 /** Projelerim / Ekibin projeleri (design/Main.dc.html). */
@@ -32,7 +32,8 @@ export function ProjectsPage() {
 
   const open = shown.filter((p) => p.state === 'us' || p.state === 'them');
   const openSum = open.reduce((a, p) => a + (p.latestRev?.offer ?? 0), 0);
-  const openUsd = open.reduce((a, p) => a + (p.latestRev && p.latestRev.usdRate > 0 ? p.latestRev.offer / p.latestRev.usdRate : 0), 0);
+  // Offers are USD; the TL equivalent uses each Rev's own rate.
+  const openTl = open.reduce((a, p) => a + (p.latestRev ? p.latestRev.offer * p.latestRev.usdRate : 0), 0);
   const won = shown.filter((p) => p.state === 'won').reduce((a, p) => a + (p.latestRev?.offer ?? 0), 0);
   const mn = (v: number) => (v / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' milyon';
 
@@ -70,8 +71,8 @@ export function ProjectsPage() {
           )}
           <span className="num muted small grow" style={{ textAlign: 'right' }}>
             {shown.length} proje · <b style={{ color: 'var(--gold-ink)' }}>sıra bizde: {shown.filter((p) => p.state === 'us').length}</b>
-            {' · '}açık tekliflerde <b style={{ color: 'var(--ink)' }}>{mn(openSum)} ₺</b> (≈ {(openUsd / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} milyon USD)
-            {' · '}kabul edilen <b style={{ color: 'var(--ink)' }}>{won ? mn(won) + ' ₺' : 'yok'}</b>
+            {' · '}açık tekliflerde <b style={{ color: 'var(--ink)' }}>{mn(openSum)} $</b> (≈ {(openTl / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} milyon ₺)
+            {' · '}kabul edilen <b style={{ color: 'var(--ink)' }}>{won ? mn(won) + ' $' : 'yok'}</b>
           </span>
         </div>
 
@@ -105,8 +106,8 @@ export function ProjectsPage() {
                 <span className="muted small">Teklif tutarı</span>
                 {r && r.offer > 0 ? (
                   <>
-                    <span className="h num amount">{tl(r.offer)}</span>
-                    <span className="muted small num">{usd(r.offer, r.usdRate)}</span>
+                    <span className="h num amount">{usd(r.offer)}</span>
+                    <span className="muted small num">{tlOf(r.offer, r.usdRate)}</span>
                   </>
                 ) : <span className="muted">Maliyet henüz girilmedi</span>}
               </div>

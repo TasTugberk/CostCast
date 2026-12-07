@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
-import { tl } from '../format';
+import { usd } from '../format';
 import { revWith, shortDate, type RevKind, type RevStatus } from '../projects/types';
 import type { ChangeImpact } from './types';
 import { IMPACT_STATUS } from './impact';
@@ -21,9 +21,9 @@ export interface RevCompare {
 }
 
 const MINUS = '−';
-/** "+810.660 ₺", "−42.000 ₺", "0 ₺" */
-export const signed = (v: number) => (v > 0 ? '+' : v < 0 ? MINUS : '') + tl(Math.abs(v));
-const usdN = (v: number, rate: number) => Math.round(v / rate).toLocaleString('tr-TR');
+/** "+810.660 $", "−42.000 $", "0 $" */
+export const signed = (v: number) => (v > 0 ? '+' : v < 0 ? MINUS : '') + usd(Math.abs(v));
+const tlN = (v: number, rate: number) => Math.round(v * rate).toLocaleString('tr-TR');
 type Shown = 'Changed' | 'Added' | 'Removed';
 export const ARTICLE_KIND: Record<Shown, { label: string; bg: string; fg: string }> = {
   Changed: { label: 'Değişti', bg: '#DBEAFE', fg: '#1E40AF' },
@@ -152,15 +152,15 @@ export function ComparePage() {
           <div className="card kpi wide">
             <span className="lbl">Teklif tutarı</span>
             <span className="row" style={{ alignItems: 'baseline', gap: '8px 14px' }}>
-              <span className="h num" style={{ fontSize: 22, fontWeight: 600, color: 'var(--muted)' }}>{tl(a.offer)}</span>
+              <span className="h num" style={{ fontSize: 22, fontWeight: 600, color: 'var(--muted)' }}>{usd(a.offer)}</span>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="sonra"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-              <span className="h num kpi-v gold">{tl(b.offer)}</span>
+              <span className="h num kpi-v gold">{usd(b.offer)}</span>
             </span>
             <span className={'num ' + (d > 0 ? 'up' : d < 0 ? 'down' : 'muted')} style={{ fontSize: 16, fontWeight: 600 }}>
               {d === 0 ? 'Değişmedi' : `${signed(d)} · %${pct} ${d > 0 ? 'arttı' : 'azaldı'}`}
             </span>
             <span className="muted small num">
-              ≈ {usdN(a.offer, a.usdRate)} → {usdN(b.offer, b.usdRate)} USD
+              ≈ {tlN(a.offer, a.usdRate)} → {tlN(b.offer, b.usdRate)} ₺
               {a.usdRate === b.usdRate ? ` (1 USD = ${a.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺)` : ' (her Rev kendi kuruyla)'}
             </span>
           </div>
@@ -182,7 +182,7 @@ export function ComparePage() {
             <span className="row small muted" style={{ gap: '6px 16px' }}>
               <span><i className="key" style={{ background: '#EA580C' }} />Artış</span>
               <span><i className="key" style={{ background: '#16A34A' }} />Azalış</span>
-              <span>Eksen {(layout.min / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} milyon ₺'den başlar · etkiler kurum payı ve tolerans dahil</span>
+              <span>Eksen {(layout.min / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} milyon $'dan başlar · etkiler kurum payı ve tolerans dahil</span>
             </span>
           </div>
           <div className="sec-body">
@@ -195,7 +195,7 @@ export function ComparePage() {
                   <div key={i} role="row" className={'bridge-row' + (s.total && i > 0 ? ' total' : '')}>
                     <span role="cell" className="bridge-label"><span style={{ fontWeight: s.total ? 600 : 400 }}>{s.label}</span><span className="muted small">{s.why}</span></span>
                     <span role="cell" className="bridge-track" aria-hidden="true"><span style={{ left: bar.left + '%', width: bar.width + '%', background: color }} /></span>
-                    <span role="cell" className={'bridge-value num' + (s.total ? '' : v > 0 ? ' up' : ' down')} style={s.total && i > 0 ? { color: 'var(--gold-ink)' } : undefined}>{s.total ? tl(s.to) : signed(v)}</span>
+                    <span role="cell" className={'bridge-value num' + (s.total ? '' : v > 0 ? ' up' : ' down')} style={s.total && i > 0 ? { color: 'var(--gold-ink)' } : undefined}>{s.total ? usd(s.to) : signed(v)}</span>
                   </div>
                 );
               })}
@@ -224,7 +224,7 @@ export function ComparePage() {
                     </tr>
                   );
                 })}
-                <tr className="sum"><td>Teklif tutarı</td><td className="num">{tl(a.offer)}</td><td className="num">{tl(b.offer)}</td><td className={'r num' + (d > 0 ? ' up' : d < 0 ? ' down' : '')} style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{signed(d)}</td></tr>
+                <tr className="sum"><td>Teklif tutarı</td><td className="num">{usd(a.offer)}</td><td className="num">{usd(b.offer)}</td><td className={'r num' + (d > 0 ? ' up' : d < 0 ? ' down' : '')} style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{signed(d)}</td></tr>
               </tbody>
             </table>
           </div>

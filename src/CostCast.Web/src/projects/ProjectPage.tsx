@@ -4,7 +4,7 @@ import { api, ApiError } from '../api';
 import { backTo } from '../BackLink';
 import { useAzureEnabled } from '../azure';
 import { useAuth } from '../auth/AuthContext';
-import { tl, usd } from '../format';
+import { usd, tlOf } from '../format';
 import { PmChip } from './ProjectsPage';
 import { period, revLine, revWith, shortDate, STATE, type AzureProject, type PersonRef, type ProjectDetail, type RevSummary } from './types';
 
@@ -77,20 +77,20 @@ export function ProjectPage() {
           <span className="lbl">Güncel teklif{latest ? ` (Rev.${latest.number}${latest.status === 'Draft' ? ', taslak' : ''})` : ''}</span>
           {latest && latest.offer > 0 ? (
             <>
-              <span className="h num kpi-v gold">{tl(latest.offer)}</span>
-              <span className="muted small num">{usd(latest.offer, latest.usdRate)} · Kurum payı ve tolerans dahil</span>
+              <span className="h num kpi-v gold">{usd(latest.offer)}</span>
+              <span className="muted small num">{tlOf(latest.offer, latest.usdRate)} · Kurum payı ve tolerans dahil</span>
             </>
           ) : <span className="muted">Maliyet henüz girilmedi</span>}
         </div>
         <div className="card kpi">
           <span className="lbl">İlk teklif (Rev.0)</span>
-          <span className="h num kpi-v">{first && first.offer > 0 ? tl(first.offer) : '—'}</span>
+          <span className="h num kpi-v">{first && first.offer > 0 ? usd(first.offer) : '—'}</span>
           <span className="muted small">{first?.sentOn ? shortDate(first.sentOn) + "'da gönderildi" : 'Henüz gönderilmedi'}</span>
         </div>
         <div className="card kpi">
           <span className="lbl">İlk tekliften bu yana</span>
           <span className="h num kpi-v" style={{ color: diff === null ? undefined : diff > 0 ? 'var(--up)' : 'var(--down)' }}>
-            {diff === null ? '—' : (diff > 0 ? '+' : '−') + tl(Math.abs(Math.round(latest!.offer) - Math.round(first!.offer)))}
+            {diff === null ? '—' : (diff > 0 ? '+' : '−') + usd(Math.abs(Math.round(latest!.offer) - Math.round(first!.offer)))}
           </span>
           <span className="muted small">{diff === null ? 'İki teklif olunca görünür' : '%' + Math.abs((diff / first!.offer) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + (diff > 0 ? ' arttı' : ' azaldı')}</span>
         </div>
@@ -137,8 +137,8 @@ function RevCard({ r, projectId, current }: { r: RevSummary; projectId: number; 
         <span className="stack" style={{ gap: 2 }}><span className="lbl">Giden · bizden</span><span>{sent && r.sentOn ? shortDate(r.sentOn) : r.responseDue ? 'son yanıt ' + shortDate(r.responseDue) : 'taslak'}</span></span>
         <span className="stack right" style={{ gap: 2 }}>
           <span className="lbl">Teklif tutarı</span>
-          <span className="h num" style={{ fontSize: 20, fontWeight: 600, color: current ? 'var(--gold-ink)' : undefined }}>{r.offer > 0 ? tl(r.offer) : '—'}</span>
-          {r.offer > 0 && <span className="muted small num">{usd(r.offer, r.usdRate)}</span>}
+          <span className="h num" style={{ fontSize: 20, fontWeight: 600, color: current ? 'var(--gold-ink)' : undefined }}>{r.offer > 0 ? usd(r.offer) : '—'}</span>
+          {r.offer > 0 && <span className="muted small num">{tlOf(r.offer, r.usdRate)}</span>}
         </span>
       </div>
     </article>
@@ -171,7 +171,7 @@ function CloseProject({ p, onDone, onError }: { p: ProjectDetail; onDone: (m: st
         ))}
       </span>
       {pick === 'Won' && (
-        <p className="note">{lastSent ? `Kabul edilen teklif: Rev.${lastSent.number} (${tl(lastSent.offer)}, son gönderilen).` : 'Henüz gönderilmiş Rev yok. Kabul edilen Rev\'i önce gönderildi olarak işaretleyin.'}</p>
+        <p className="note">{lastSent ? `Kabul edilen teklif: Rev.${lastSent.number} (${usd(lastSent.offer)}, son gönderilen).` : 'Henüz gönderilmiş Rev yok. Kabul edilen Rev\'i önce gönderildi olarak işaretleyin.'}</p>
       )}
       {(pick === 'Lost' || pick === 'Cancelled') && (
         <>

@@ -31,6 +31,9 @@ public class RevServiceTests
     {
         _db = new(new DbContextOptionsBuilder<CostCastDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         _db.Database.EnsureCreated();
+        // The design's numbers in USD: the installation table counts as a USD table here (TL tables: TlTableTests).
+        _db.TitleCostTables.Single().Currency = Currencies.Usd;
+        _db.SaveChanges();
         var clock = new FixedClock(new DateTimeOffset(2026, 12, 3, 9, 0, 0, TimeSpan.Zero));
         _revs = new RevService(_db, _azure, clock);
         _projects = new ProjectService(_db, new RevCalculator(_db), clock);
@@ -135,7 +138,7 @@ public class RevServiceTests
         Assert.True(removed.Impact < 0);
         var added = lines.Single(i => i.Change == LineChange.Added);
         Assert.Equal("Yazılım lisansı", added.Name);
-        Assert.Equal("300.000 ₺ · Mar 27", added.After);
+        Assert.Equal("300.000 $ · Mar 27", added.After);
         Assert.All(c.Items.Where(i => i.Kind is CompareItemKind.Schedule or CompareItemKind.Rates or CompareItemKind.Shares),
             i => Assert.Equal(LineChange.Unchanged, i.Change));
 
@@ -203,7 +206,7 @@ public class RevServiceTests
         Assert.Equal(1, applied.Personnel.Single(p => p.Id == yazilimArastirmaci).People);
         Assert.Equal(600_000m, applied.Others.Single(o => o.Id == hizmet).Price);
         // The change log says what the scenario changed (it once said "Rev.0 ile aynı", described after applying).
-        Assert.StartsWith("Rev.0: 20 ay · Yazılım 5 → 4 kişi · hizmet alımı 600 bin · 36.879.866 ₺ → ", _db.AuditEntries.Single(a => a.Action == "rev.scenario").Details);
+        Assert.StartsWith("Rev.0: 20 ay · Yazılım 5 → 4 kişi · hizmet alımı 600 bin · 36.879.866 $ → ", _db.AuditEntries.Single(a => a.Action == "rev.scenario").Details);
 
         await _revs.DeleteScenarioAsync(_kaya, _pid, 0, sid);
         Assert.Empty((await _revs.GetNegotiationAsync(_kaya, _pid, 0)).Scenarios);

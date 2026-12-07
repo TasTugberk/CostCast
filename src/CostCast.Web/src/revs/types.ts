@@ -9,6 +9,8 @@ export interface Assumptions {
   salaryRaises: number[];
   priceIncreasePercent: number; kurumPayiPercent: number; tolerancePercent: number;
   usdRate: number; usdRateDate: string; titleCostTableId: number; titleCostTableDate: string;
+  /** 'USD', or 'TRY' for a table saved before the switch to USD (converted at this Rev's rate). */
+  titleCostTableCurrency: 'USD' | 'TRY';
 }
 export interface PersonnelLine { id: number | null; unitId: number; titleId: number; people: number; startMonth: number; months: number; workRatioPercent: number; copiedFromLineId: number | null }
 /** An other cost line: a category (Seyahat, Demirbaş …) and an optional description (name). */

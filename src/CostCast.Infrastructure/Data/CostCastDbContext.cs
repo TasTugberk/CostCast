@@ -54,6 +54,7 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
         b.Entity<TitleCostTable>(e =>
         {
             e.HasIndex(x => x.EffectiveFrom).IsUnique();
+            e.Property(x => x.Currency).HasMaxLength(3);
             e.HasMany(x => x.Entries).WithOne().HasForeignKey(x => x.TableId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.SavedBy).WithMany().HasForeignKey(x => x.SavedById).OnDelete(DeleteBehavior.Restrict);
         });
@@ -101,7 +102,7 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
             e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Reason).HasMaxLength(2000);
-            e.Property(x => x.TargetOffer).HasPrecision(18, 2);
+            e.Property(x => x.TargetOffer).HasPrecision(18, 4);
             e.OwnsOne(x => x.Assumptions, a =>
             {
                 a.Property(p => p.UsdRate).HasPrecision(18, 4);
@@ -134,7 +135,8 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
             e.HasOne<OtherCostCategory>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
             e.Property(x => x.Name).HasMaxLength(200);
             e.Property(x => x.Hint).HasMaxLength(400);
-            e.Property(x => x.Price).HasPrecision(18, 2);
+            // USD; 6 decimals so TL prices converted at a Rev's rate keep their exact TL value.
+            e.Property(x => x.Price).HasPrecision(18, 6);
         });
         b.Entity<ContractChange>(e =>
         {
@@ -159,7 +161,7 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
             e.Property(x => x.ContentType).HasMaxLength(120);
             e.Property(x => x.Sha256).HasMaxLength(64);
             e.Property(x => x.ComparisonNote).HasMaxLength(400);
-            e.Property(x => x.OfferAmount).HasPrecision(18, 2);
+            e.Property(x => x.OfferAmount).HasPrecision(18, 4);
             e.HasOne(x => x.Content).WithOne().HasForeignKey<DocumentContent>(c => c.DocumentId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<DocumentContent>(e => { e.ToTable("DocumentContents"); e.HasKey(x => x.DocumentId); });

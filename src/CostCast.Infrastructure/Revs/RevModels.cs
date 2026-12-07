@@ -11,7 +11,7 @@ public sealed class RevException(string message, int status = 400) : Exception(m
 public sealed record AssumptionsDto(
     DateOnly ProjectStart, int DurationMonths, DateOnly PriceDate,
     List<decimal> SalaryRaises, decimal PriceIncreasePercent, decimal KurumPayiPercent, decimal TolerancePercent,
-    decimal UsdRate, DateOnly UsdRateDate, int TitleCostTableId, DateOnly TitleCostTableDate);
+    decimal UsdRate, DateOnly UsdRateDate, int TitleCostTableId, DateOnly TitleCostTableDate, string TitleCostTableCurrency);
 
 public sealed record PersonnelLineDto(int? Id, int UnitId, int TitleId, int People, int StartMonth, int Months, decimal WorkRatioPercent, int? CopiedFromLineId);
 /// <param name="Name">Açıklama next to the category; may be empty.</param>
@@ -55,4 +55,8 @@ public sealed record NewRevRequest(RevKind Kind, string? Reason, int BaseNumber,
 public sealed record NewContractChange(string ArticleNo, string? Title, string? After, string? Before, string? ClientComment);
 
 /// <summary>A title-cost table in memory: id, valid-from date and monthly cost per title id.</summary>
-public sealed record TitleCostTableRef(int Id, DateOnly EffectiveFrom, Dictionary<int, decimal> Costs);
+public sealed record TitleCostTableRef(int Id, DateOnly EffectiveFrom, Dictionary<int, decimal> Costs, string Currency = Domain.Model.Currencies.Usd)
+{
+    /// <summary>The table as the engine uses it for a Rev: in USD, a TL table converted at the Rev's rate.</summary>
+    public Domain.Costing.TitleCostTable ForRev(decimal usdRate) => new(Projects.RevCalculator.ToMonth(EffectiveFrom), Projects.RevCalculator.InUsd(Costs, Currency, usdRate));
+}

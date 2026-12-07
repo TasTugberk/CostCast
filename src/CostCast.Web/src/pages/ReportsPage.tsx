@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { DateInput } from '../DateInput';
-import { tl } from '../format';
+import { usd } from '../format';
 import { STATE, type ProjectState } from '../projects/types';
 
 interface Kpis { sentCount: number; sentValue: number; newProjects: number; wonCount: number; wonValue: number; lostCount: number; lostValue: number; cancelledCount: number; winRate: number | null; avgChangePercent: number | null; avgRounds: number | null }
@@ -13,7 +13,7 @@ interface Report { from: string; to: string; seesAll: boolean; kpis: Kpis; month
 
 const MN = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export const mn = (v: number) => (v / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mn ₺';
+export const mn = (v: number) => (v / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mn $';
 const pct = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + Math.abs(v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 const monthLabel = (ym: string) => MN[Number(ym.slice(5, 7)) - 1] + ' ' + ym.slice(2, 4);
 const STATUS_KEY: Record<string, ProjectState> = { 'Kabul edildi': 'won', Kaybedildi: 'lost', 'İptal edildi': 'cancelled', Müşteride: 'them', 'Sıra bizde': 'us' };
@@ -54,7 +54,7 @@ export function ReportsPage() {
         <div className="stack" style={{ gap: 6 }}>
           <h1 className="h page-title">Raporlar</h1>
           <p className="muted" style={{ maxWidth: 760 }}>
-            Dönem içinde gönderilen teklifler ve sonuçlanan projeler. Tutarlar teklif tutarıdır (kurum payı ve tolerans dahil); bir projenin değeri son gönderilen teklifidir.
+            Dönem içinde gönderilen teklifler ve sonuçlanan projeler. Tutarlar USD teklif tutarıdır (kurum payı ve tolerans dahil); bir projenin değeri son gönderilen teklifidir.
             {r && !r.seesAll && ' Yalnızca yönettiğiniz projeler.'}
           </p>
         </div>
@@ -76,9 +76,9 @@ export function ReportsPage() {
       {!r || !k ? (!error && <p className="muted">Yükleniyor…</p>) : (
         <>
           <section className="kpis" aria-label="Özet">
-            <div className="card kpi"><span className="lbl">Gönderilen teklif</span><span className="h num kpi-v">{k.sentCount}</span><span className="muted small num">{tl(k.sentValue)}{k.newProjects ? ` · ${k.newProjects} yeni proje` : ''}</span></div>
-            <div className="card kpi"><span className="lbl">Kabul edilen</span><span className="h num kpi-v" style={{ color: 'var(--down)' }}>{k.wonCount}</span><span className="muted small num">{tl(k.wonValue)}{k.winRate !== null ? ` · kazanma oranı %${k.winRate.toLocaleString('tr-TR')}` : ''}</span></div>
-            <div className="card kpi"><span className="lbl">Kaybedilen · iptal</span><span className="h num kpi-v">{k.lostCount} · {k.cancelledCount}</span><span className="muted small num">{k.lostCount ? tl(k.lostValue) + ' kaybedildi' : 'Kaybedilen teklif yok'}</span></div>
+            <div className="card kpi"><span className="lbl">Gönderilen teklif</span><span className="h num kpi-v">{k.sentCount}</span><span className="muted small num">{usd(k.sentValue)}{k.newProjects ? ` · ${k.newProjects} yeni proje` : ''}</span></div>
+            <div className="card kpi"><span className="lbl">Kabul edilen</span><span className="h num kpi-v" style={{ color: 'var(--down)' }}>{k.wonCount}</span><span className="muted small num">{usd(k.wonValue)}{k.winRate !== null ? ` · kazanma oranı %${k.winRate.toLocaleString('tr-TR')}` : ''}</span></div>
+            <div className="card kpi"><span className="lbl">Kaybedilen · iptal</span><span className="h num kpi-v">{k.lostCount} · {k.cancelledCount}</span><span className="muted small num">{k.lostCount ? usd(k.lostValue) + ' kaybedildi' : 'Kaybedilen teklif yok'}</span></div>
             <div className="card kpi"><span className="lbl">Pazarlıkta değişim</span><span className="h num kpi-v gold">{k.avgChangePercent !== null ? pct(k.avgChangePercent) : '—'}</span><span className="muted small">{k.avgChangePercent !== null ? `ilk tekliften son teklife, kabul edilenlerde${k.avgRounds ? ` · ortalama ${k.avgRounds.toLocaleString('tr-TR')} tur` : ''}` : 'Birden fazla tur sonunda kabul edilen proje yok'}</span></div>
           </section>
 
@@ -95,8 +95,8 @@ export function ReportsPage() {
                     {r.months.map((m) => (
                       <div key={m.month} className="month">
                         <div className="month-bars">
-                          <span title={`${m.sentCount} teklif · ${tl(m.sentValue)}`} style={{ height: `${(m.sentValue / max) * 100}%`, background: '#1E3A8A' }} />
-                          <span title={`${m.wonCount} kabul · ${tl(m.wonValue)}`} style={{ height: `${(m.wonValue / max) * 100}%`, background: '#16A34A' }} />
+                          <span title={`${m.sentCount} teklif · ${usd(m.sentValue)}`} style={{ height: `${(m.sentValue / max) * 100}%`, background: '#1E3A8A' }} />
+                          <span title={`${m.wonCount} kabul · ${usd(m.wonValue)}`} style={{ height: `${(m.wonValue / max) * 100}%`, background: '#16A34A' }} />
                         </div>
                         <span className="muted small">{monthLabel(m.month)}</span>
                       </div>
@@ -110,7 +110,7 @@ export function ReportsPage() {
               <table className="tbl">
                 <thead><tr><th scope="col">Ay</th><th scope="col" className="r">Gönderilen</th><th scope="col" className="r">Tutar</th><th scope="col" className="r">Kabul</th><th scope="col" className="r">Kabul tutarı</th><th scope="col" className="r">Kayıp · iptal</th></tr></thead>
                 <tbody>{r.months.map((m) => (
-                  <tr key={m.month}><td>{monthLabel(m.month)}</td><td className="r num">{m.sentCount}</td><td className="r num">{m.sentValue ? tl(m.sentValue) : '—'}</td><td className="r num">{m.wonCount}</td><td className="r num">{m.wonValue ? tl(m.wonValue) : '—'}</td><td className="r num">{m.lostCount}</td></tr>
+                  <tr key={m.month}><td>{monthLabel(m.month)}</td><td className="r num">{m.sentCount}</td><td className="r num">{m.sentValue ? usd(m.sentValue) : '—'}</td><td className="r num">{m.wonCount}</td><td className="r num">{m.wonValue ? usd(m.wonValue) : '—'}</td><td className="r num">{m.lostCount}</td></tr>
                 ))}</tbody>
               </table>
             </div>
@@ -135,7 +135,7 @@ export function ReportsPage() {
                     <thead><tr><th scope="col">Proje yöneticisi</th><th scope="col" className="r">Gönderilen</th><th scope="col" className="r">Tutar</th><th scope="col" className="r">Kabul</th><th scope="col" className="r">Kabul tutarı</th><th scope="col" className="r">Kayıp</th></tr></thead>
                     <tbody>
                       {r.pms.length === 0 && <tr><td colSpan={6} className="muted">Bu dönemde etkinlik yok.</td></tr>}
-                      {r.pms.map((p) => <tr key={p.id}><td><Link to={`/?pm=${p.id}`}>{p.name}</Link></td><td className="r num">{p.sentCount}</td><td className="r num">{p.sentValue ? tl(p.sentValue) : '—'}</td><td className="r num">{p.wonCount}</td><td className="r num">{p.wonValue ? tl(p.wonValue) : '—'}</td><td className="r num">{p.lostCount}</td></tr>)}
+                      {r.pms.map((p) => <tr key={p.id}><td><Link to={`/?pm=${p.id}`}>{p.name}</Link></td><td className="r num">{p.sentCount}</td><td className="r num">{p.sentValue ? usd(p.sentValue) : '—'}</td><td className="r num">{p.wonCount}</td><td className="r num">{p.wonValue ? usd(p.wonValue) : '—'}</td><td className="r num">{p.lostCount}</td></tr>)}
                     </tbody>
                   </table>
                 </div>
@@ -161,8 +161,8 @@ export function ReportsPage() {
                         <td className="small">{p.pms}</td>
                         <td><span className="pill" style={{ background: s.bg, color: s.fg }}>{p.status}</span>{p.reason && <div className="muted small">{p.reason}</div>}</td>
                         <td className="r num">{p.sentRevs}/{p.revs}</td>
-                        <td className="r num">{p.firstOffer ? tl(p.firstOffer) : '—'}</td>
-                        <td className="r num"><b>{p.lastOffer ? tl(p.lastOffer) : '—'}</b></td>
+                        <td className="r num">{p.firstOffer ? usd(p.firstOffer) : '—'}</td>
+                        <td className="r num"><b>{p.lastOffer ? usd(p.lastOffer) : '—'}</b></td>
                         <td className={'r num ' + (p.changePercent === null ? 'muted' : p.changePercent < 0 ? 'down' : p.changePercent > 0 ? 'up' : 'muted')}>{p.changePercent === null ? '—' : pct(p.changePercent)}</td>
                       </tr>
                     );

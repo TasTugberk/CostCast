@@ -2,12 +2,15 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { dateTr, num, parseTr, pct } from '../format';
+
+const SYMBOL = { USD: '$', TRY: '₺' } as const;
 import { RaiseEditor, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
 import { DateInput, MonthInput } from '../DateInput';
 
 interface Title { id: number; name: string; predefined: boolean; sortOrder: number }
 interface Unit { id: number; name: string }
-interface Table { id: number; effectiveFrom: string; savedAt: string; savedBy: string | null; entries: { titleId: number; monthlyCost: number }[] }
+/** currency: USD; TRY for tables saved before the switch to USD (each Rev converts them at its own rate). */
+interface Table { id: number; effectiveFrom: string; savedAt: string; savedBy: string | null; entries: { titleId: number; monthlyCost: number }[]; currency: 'USD' | 'TRY' }
 interface Rates { salaryRaises: number[]; priceIncreasePercent: number; kurumPayiPercent: number; tolerancePercent: number; usdRate: number; usdRateDate: string }
 interface Catalog { titles: Title[]; units: Unit[]; tables: Table[]; rates: Rates }
 
@@ -33,6 +36,12 @@ export function TitleCostsPage() {
   const shown = tables.find((t) => t.id === viewId) ?? latest;
   const prev = shown ? tables[tables.indexOf(shown) - 1] : undefined;
   const costOf = (t: Table | undefined, titleId: number) => t?.entries.find((e) => e.titleId === titleId)?.monthlyCost;
+  // A new table is always USD. When the latest table is TL it is offered converted at the default rate, whole dollars.
+  const rate = cat?.rates.usdRate ?? 0;
+  const latestInUsd = (titleId: number) => {
+    const c = costOf(latest, titleId);
+    return c === undefined ? undefined : latest?.currency === 'TRY' ? (rate > 0 ? Math.round(c / rate) : 0) : c;
+  };
 
   const rows = useMemo(() => {
     if (!cat || !shown) return [];
@@ -47,14 +56,16 @@ export function TitleCostsPage() {
     if (!cat || !latest) return;
     const d = latest.effectiveFrom.slice(0, 10).split('-').map(Number);
     const next = new Date(Date.UTC(d[0], d[1] - 1 + 6, 1)); // suggest six months after the latest table
-    setDraft(Object.fromEntries(cat.titles.map((t) => [t.id, num(costOf(latest, t.id) ?? 0)])));
+    setDraft(Object.fromEntries(cat.titles.map((t) => [t.id, num(latestInUsd(t.id) ?? 0)])));
     setDraftDate(next.toISOString().slice(0, 7));
     setViewId(latest.id);
     setMsg('');
     setError('');
   }
 
-  const changed = draft && latest ? cat!.titles.filter((t) => parseTr(draft[t.id] ?? '') !== costOf(latest, t.id)) : [];
+  const changed = draft && latest ? cat!.titles.filter((t) => parseTr(draft[t.id] ?? '') !== latestInUsd(t.id)) : [];
+  // Saving the converted amounts as they are is also a change: the first USD table.
+  const firstUsd = !!draft && latest?.currency === 'TRY';
 
   async function save() {
     if (!draft || !cat) return;
@@ -82,6 +93,7 @@ export function TitleCostsPage() {
       <div className="stack" style={{ gap: 6, maxWidth: 760 }}>
         <h1 className="h page-title">Unvanlar ve Maliyetler</h1>
         <p className="muted">Her unvanın aylık maliyeti tablolar hâlinde tutulur; her tablo bir tarihten itibaren geçerlidir. Yeni tablo, o ay için varsayılan maaş artışının yerine geçer. Gönderilmiş Rev'ler dondurulduğu için değişmez.</p>
+        <p className="muted small">Tutarlar USD girilir. USD'ye geçmeden önce TL girilmiş tablolar <b className="ink">TL</b> olarak işaretlidir; Rev'lerde her Rev'in kendi kuruyla USD'ye çevrilir.</p>
       </div>
       {error && <div role="alert" className="alert-error">{error}</div>}
       {msg && <div role="status" className="alert-ok">{msg}</div>}
@@ -93,7 +105,7 @@ export function TitleCostsPage() {
             <span role="group" aria-label="Gösterilen tablo" className="segs">
               {tables.map((t) => (
                 <button key={t.id} type="button" className={'seg' + (t.id === shown?.id ? ' on' : '')} aria-pressed={t.id === shown?.id} onClick={() => setViewId(t.id)}>
-                  {dateTr(t.effectiveFrom, true)}{t.id === latest?.id ? ' · son kayıt' : ''}
+                  {dateTr(t.effectiveFrom, true)}{t.currency === 'TRY' ? ' · TL' : ''}{t.id === latest?.id ? ' · son kayıt' : ''}
                 </button>
               ))}
             </span>
@@ -106,18 +118,20 @@ export function TitleCostsPage() {
           <>
             <span className="grow stack" style={{ gap: 2 }}>
               <b>Yeni tablo hazırlanıyor</b>
-              <span className="muted small">Son kayıttan ({dateTr(latest!.effectiveFrom)}) kopyalandı. Değiştirdiğiniz tutarlar sarı görünür.</span>
+              <span className="muted small">{firstUsd
+                ? <>Son kayıt ({dateTr(latest!.effectiveFrom)}) TL; tutarlar varsayılan kurla (1 USD = {rate.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺) USD'ye çevrilerek önerildi. Yeni tablo USD kaydedilir; kontrol edip düzeltin.</>
+                : <>Son kayıttan ({dateTr(latest!.effectiveFrom)}) kopyalandı. Tutarlar USD. Değiştirdiğiniz tutarlar sarı görünür.</>}</span>
             </span>
             <label className="field">
               Geçerlilik başlangıcı
               <MonthInput value={draftDate} onChange={setDraftDate} />
             </label>
-            <button className="btn-pri small-btn" type="button" disabled={changed.length === 0} onClick={() => setConfirm(true)}>Kaydet</button>
+            <button className="btn-pri small-btn" type="button" disabled={changed.length === 0 && !firstUsd} onClick={() => setConfirm(true)}>Kaydet</button>
             <button className="btn-sec" type="button" onClick={() => { setDraft(null); setConfirm(false); }}>Vazgeç</button>
             {confirm && (
               <div role="alertdialog" aria-labelledby="sv-h" className="confirm">
                 <b id="sv-h">{dateTr(draftDate + '-01')} tablosu kaydedilsin mi?</b>
-                <span>{changed.length} unvanın tutarı değişti. Kaydedilen tablo sonradan değiştirilemez; gerekirse daha ileri tarihli yeni bir tablo girilir. Gönderilmiş Rev'ler değişmez.</span>
+                <span>{firstUsd ? 'İlk USD tablosu. ' : ''}{changed.length} unvanın tutarı {firstUsd ? 'çevrilen tutardan farklı' : 'değişti'}. Kaydedilen tablo sonradan değiştirilemez; gerekirse daha ileri tarihli yeni bir tablo girilir. Gönderilmiş Rev'ler değişmez.</span>
                 <span className="row"><button className="btn-pri small-btn" type="button" onClick={save}>Kaydet</button><button className="btn-sec" type="button" onClick={() => setConfirm(false)}>Vazgeç</button></span>
               </div>
             )}
@@ -129,8 +143,10 @@ export function TitleCostsPage() {
         <section className="card" aria-label="Unvanlar" style={{ flex: '999 1 620px', minWidth: 0, overflow: 'hidden' }}>
           <div className="list-head"><span>Unvan</span><span>Aylık maliyet (kişi başı)</span></div>
           {rows.map(({ t, v, lvl, pal, w, ratio }) => {
-            const base = draft ? costOf(latest, t.id) : costOf(prev, t.id);
+            // Compare with the table before (or, while editing, the latest table in USD); tables in different currencies are not compared.
+            const base = draft ? latestInUsd(t.id) : prev && prev.currency === shown?.currency ? costOf(prev, t.id) : undefined;
             const isChanged = !!draft && v !== base;
+            const symbol = SYMBOL[draft ? 'USD' : shown?.currency ?? 'USD'];
             return (
               <div key={t.id} className="lvl">
                 <span className="h lvl-badge" aria-hidden="true" style={{ background: pal[0], color: pal[1] }}>{lvl}</span>
@@ -144,19 +160,19 @@ export function TitleCostsPage() {
                     <input className="num" inputMode="numeric" readOnly={!draft} value={draft ? draft[t.id] ?? '' : num(v)}
                       onChange={(e) => setDraft({ ...draft!, [t.id]: e.target.value })}
                       onBlur={(e) => { const n = parseTr(e.target.value); if (!isNaN(n)) setDraft({ ...draft!, [t.id]: num(n) }); }} />
-                    <span>₺</span>
+                    <span>{symbol}</span>
                   </label>
                   <span className="muted small num">{t.name === 'Araştırmacı' ? 'Başlangıç seviyesi' : 'Araştırmacının ' + ratio.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' katı'}</span>
                   {base !== undefined && base !== v && v > 0 && (
                     <span className="small num" style={{ color: isChanged ? 'var(--gold-ink)' : 'var(--muted)' }}>
-                      {(draft ? 'Son kayıt: ' : dateTr(prev!.effectiveFrom, true) + ': ') + num(base) + ' ₺ · ' + (v > base ? '+' : '') + pct(Math.round(((v - base) / base) * 1000) / 10)}
+                      {(draft ? (firstUsd ? 'Çevrilen: ' : 'Son kayıt: ') : dateTr(prev!.effectiveFrom, true) + ': ') + num(base) + ' ' + symbol + ' · ' + (v > base ? '+' : '') + pct(Math.round(((v - base) / base) * 1000) / 10)}
                     </span>
                   )}
                 </div>
               </div>
             );
           })}
-          {canEdit && !draft && <AddTitle onAdded={async (m) => { await load(); setMsg(m); }} onError={setError} />}
+          {canEdit && !draft && <AddTitle currency={latest?.currency ?? 'USD'} onAdded={async (m) => { await load(); setMsg(m); }} onError={setError} />}
           <p className="list-foot muted small">Unvanlar aylık maliyete göre sıralanır. Yeni unvan tüm projelerde seçilebilir hale gelir; tutarı son kayıtlı tabloya eklenir.</p>
         </section>
 
@@ -179,7 +195,8 @@ export function TitleCostsPage() {
   );
 }
 
-function AddTitle({ onAdded, onError }: { onAdded: (msg: string) => void; onError: (e: string) => void }) {
+/** The new title's cost goes into the latest table, in that table's currency (TL only while no USD table exists). */
+function AddTitle({ currency, onAdded, onError }: { currency: 'USD' | 'TRY'; onAdded: (msg: string) => void; onError: (e: string) => void }) {
   const [name, setName] = useState('');
   const [cost, setCost] = useState('');
   async function submit(e: FormEvent) {
@@ -193,7 +210,7 @@ function AddTitle({ onAdded, onError }: { onAdded: (msg: string) => void; onErro
   return (
     <form className="add-row" onSubmit={submit} aria-label="Yeni unvan ekle">
       <label className="field grow">Yeni unvan adı<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Proje Asistanı" /></label>
-      <label className="field" style={{ width: 200 }}>Aylık maliyet<input className="num" inputMode="numeric" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" style={{ textAlign: 'right' }} /></label>
+      <label className="field" style={{ width: 200 }}>Aylık maliyet ({currency === 'TRY' ? 'TL, son tablo TL' : 'USD'})<input className="num" inputMode="numeric" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" style={{ textAlign: 'right' }} /></label>
       <button className="btn-pri small-btn" type="submit" disabled={!name.trim() || !(parseTr(cost) > 0)}>Unvan ekle</button>
     </form>
   );

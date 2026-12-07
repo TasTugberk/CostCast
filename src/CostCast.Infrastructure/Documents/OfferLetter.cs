@@ -11,21 +11,22 @@ namespace CostCast.Infrastructure.Documents;
 public sealed record OfferLine(string Name, decimal? PersonMonths, decimal Amount);
 public sealed record OfferPayment(string Condition, decimal Percent, decimal Amount);
 
-/// <summary>Everything the offer letter says. The screen preview and the Word file are both made from this.</summary>
+/// <summary>Everything the offer letter says. The screen preview and the Word file are both made from this. Amounts are USD.</summary>
 public sealed record OfferLetterContent(
     string Number, DateOnly Date, string Subject, string Addressee, string Intro,
-    List<OfferLine> Lines, bool ShowPersonMonths, decimal Total, string TotalWords, string? UsdSentence, bool ShowVat,
+    List<OfferLine> Lines, bool ShowPersonMonths, decimal Total, string TotalWords, bool ShowVat,
     string AssumptionSentence, List<OfferPayment>? Payments, int ValidityDays, string Signer, string Attachment, bool ShowWords = true);
 
 public static class OfferLetterComposer
 {
     private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
 
-    public static string Tl(decimal v) => Math.Round(v, MidpointRounding.AwayFromZero).ToString("#,0", Tr);
+    /// <summary>Whole dollars: "857.671".</summary>
+    public static string Amount(decimal v) => Math.Round(v, MidpointRounding.AwayFromZero).ToString("#,0", Tr);
 
     /// <summary>Builds the letter's content from a Rev's numbers and settings.</summary>
     public static OfferLetterContent Compose(int projectId, string projectName, string client, int revNumber, RevKind kind, DateOnly? receivedOn,
-        DateOnly today, DateOnly projectStart, int durationMonths, decimal usdRate, DateOnly usdRateDate,
+        DateOnly today, DateOnly projectStart, int durationMonths,
         IReadOnlyList<(string Unit, decimal Cost, decimal PersonMonths)> units, decimal otherCost,
         decimal kurumPayiPercent, decimal tolerancePercent, decimal offer,
         IReadOnlyList<(string Condition, decimal Percent)> paymentPlan, OfferLetterSettings s)
@@ -67,9 +68,6 @@ public static class OfferLetterComposer
         };
         var startText = projectStart.ToString("MMMM yyyy", Tr);
         var assumption = $"Fiyatlar, projenin {startText}'{TurkishSuffix.Locative(projectStart.Year)} başlaması ve {durationMonths} ay sürmesi varsayımıyla, bu süre boyunca öngörülen maaş ve fiyat artışlarını içermektedir. Başlangıç gecikirse fiyatlar güncellenir.";
-        var usd = s.ShowUsd && usdRate > 0
-            ? $"Bilgi amaçlı karşılığı {Tl(total / usdRate)} USD'dir ({usdRateDate.ToString("d MMMM yyyy", Tr)} tarihli kur: 1 USD = {usdRate.ToString("#,0.00##", Tr)} TL)."
-            : null;
         var payments = s.ShowPaymentPlan
             ? paymentPlan.Select(p => new OfferPayment(p.Condition, p.Percent, Math.Round(total * p.Percent / 100m, MidpointRounding.AwayFromZero))).ToList()
             : null;
@@ -82,7 +80,7 @@ public static class OfferLetterComposer
 
         return new OfferLetterContent(
             $"TKF-{today.Year}-{projectId:000}-R{revNumber}", today, $"{projectName} projesi fiyat teklifi (Rev.{revNumber})", $"{client} yetkililerine,",
-            intro, s.ShowTable ? lines : [], s.ShowPersonMonths, total, TurkishWords.Lira(total), usd, s.ShowVatNote, assumption, payments,
+            intro, s.ShowTable ? lines : [], s.ShowPersonMonths, total, TurkishWords.Dollars(total), s.ShowVatNote, assumption, payments,
             s.ValidityDays, string.IsNullOrWhiteSpace(s.Signer) ? "[İmzalayacak kişi]" : s.Signer, attachment, s.ShowAmountInWords);
     }
 }
@@ -109,17 +107,16 @@ public static class OfferLetterDocx
 
             if (c.Lines.Count > 0)
             {
-                var rows = new List<string[]> { c.ShowPersonMonths ? ["İş kalemi", "Adam-ay", "Tutar (₺)"] : ["İş kalemi", "Tutar (₺)"] };
+                var rows = new List<string[]> { c.ShowPersonMonths ? ["İş kalemi", "Adam-ay", "Tutar (USD)"] : ["İş kalemi", "Tutar (USD)"] };
                 foreach (var l in c.Lines)
-                    rows.Add(c.ShowPersonMonths ? [l.Name, l.PersonMonths is { } pm ? pm.ToString("0.#", CultureInfo.GetCultureInfo("tr-TR")) : "—", OfferLetterComposer.Tl(l.Amount)] : [l.Name, OfferLetterComposer.Tl(l.Amount)]);
+                    rows.Add(c.ShowPersonMonths ? [l.Name, l.PersonMonths is { } pm ? pm.ToString("0.#", CultureInfo.GetCultureInfo("tr-TR")) : "—", OfferLetterComposer.Amount(l.Amount)] : [l.Name, OfferLetterComposer.Amount(l.Amount)]);
                 var pmSum = c.Lines.Sum(l => l.PersonMonths ?? 0);
-                rows.Add(c.ShowPersonMonths ? ["Toplam", pmSum.ToString("0.#", CultureInfo.GetCultureInfo("tr-TR")), OfferLetterComposer.Tl(c.Total)] : ["Toplam", OfferLetterComposer.Tl(c.Total)]);
+                rows.Add(c.ShowPersonMonths ? ["Toplam", pmSum.ToString("0.#", CultureInfo.GetCultureInfo("tr-TR")), OfferLetterComposer.Amount(c.Total)] : ["Toplam", OfferLetterComposer.Amount(c.Total)]);
                 body.Append(Table(rows, header: true, borders: true, rightAlign: c.ShowPersonMonths ? [false, true, true] : [false, true], boldLast: true));
                 body.Append(P(""));
             }
 
-            var total = $"Toplam teklif bedeli: {OfferLetterComposer.Tl(c.Total)} ₺" + (c.ShowWords ? $" ({c.TotalWords})" : "") + ".";
-            if (c.UsdSentence is not null) total += " " + c.UsdSentence;
+            var total = $"Toplam teklif bedeli: {OfferLetterComposer.Amount(c.Total)} USD" + (c.ShowWords ? $" ({c.TotalWords})" : "") + ".";
             if (c.ShowVat) total += " Fiyatlara KDV dahil değildir.";
             body.Append(P(total, bold: false));
             body.Append(P(c.AssumptionSentence));
@@ -127,7 +124,7 @@ public static class OfferLetterDocx
             if (c.Payments is { Count: > 0 })
             {
                 body.Append(P("Ödeme planı", bold: true));
-                body.Append(Table(c.Payments.Select(p => new[] { p.Condition, "%" + p.Percent.ToString("0.##", CultureInfo.GetCultureInfo("tr-TR")), OfferLetterComposer.Tl(p.Amount) + " ₺" }).ToList(),
+                body.Append(Table(c.Payments.Select(p => new[] { p.Condition, "%" + p.Percent.ToString("0.##", CultureInfo.GetCultureInfo("tr-TR")), OfferLetterComposer.Amount(p.Amount) + " USD" }).ToList(),
                     header: false, borders: true, rightAlign: [false, true, true]));
                 body.Append(P(""));
             }

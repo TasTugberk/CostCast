@@ -165,7 +165,7 @@ public sealed partial class RevService
         var description = ctx.Describe(changes, rev.Number);
         ApplyLines(rev, lines);
         Touch(rev);
-        Audit(actor, "rev.scenario", rev, $"Rev.{rev.Number}: {description} · {Tr.Tl(before)} → {Tr.Tl(cost.Offer)}");
+        Audit(actor, "rev.scenario", rev, $"Rev.{rev.Number}: {description} · {Tr.Usd(before)} → {Tr.Usd(cost.Offer)}");
         await Save(ct);
     }
 
@@ -199,7 +199,7 @@ public sealed partial class RevService
         var tables = await Tables(ct);
         var pinned = tables.FirstOrDefault(t => t.Id == rev.Assumptions.TitleCostTableId) ?? tables.Last();
         var usable = tables.Where(t => t.EffectiveFrom <= pinned.EffectiveFrom)
-            .Select(t => new DomainTable(RevCalculator.ToMonth(t.EffectiveFrom), t.Costs)).ToList();
+            .Select(t => t.ForRev(rev.Assumptions.UsdRate)).ToList();
         var units = await db.Units.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name, ct);
         var titles = await db.Titles.AsNoTracking().ToDictionaryAsync(t => t.Id, t => t.Name, ct);
         var categories = await db.OtherCostCategories.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name, ct);
@@ -263,7 +263,7 @@ public sealed partial class RevService
                 var name = o.Label(categories).ToLower(tr);
                 parts.Add(p == 0 ? $"{name} yok"
                     : p % 1000 == 0 ? $"{name} {(p / 1000).ToString("#,0", tr)} bin"
-                    : $"{name} {Tr.Tl(p)}");
+                    : $"{name} {Tr.Usd(p)}");
             }
             if (parts.Count == 0) return $"Rev.{revNumber} ile aynı";
             var text = string.Join(" · ", parts);

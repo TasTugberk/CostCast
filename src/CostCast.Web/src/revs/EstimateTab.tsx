@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { num, parseTr, raisesText, shortTl, tl, usd } from '../format';
+import { num, parseTr, raisesText, shortUsd, usd, tlOf } from '../format';
 import { groupByPeriod, PeriodChart, PeriodToggle, SeriesKeys, type PeriodMode } from './PeriodChart';
 import { categoryColor, categoryName, costSeries, type Category } from './categories';
 import { revWith } from '../projects/types';
@@ -90,7 +90,7 @@ export function EstimateTab() {
                   <h2 className="h side-title" style={{ fontSize: 19 }}>{unitName(unitId)}</h2>
                   <span className="muted small" style={{ display: 'inline' }}>{u ? `${u.people} kişi · ${u.personMonths.toLocaleString('tr-TR')} adam-ay` : ''}</span>
                 </span>
-                <b className="h num" style={{ fontSize: 19 }}>{u ? tl(u.cost) : '—'}</b>
+                <b className="h num" style={{ fontSize: 19 }}>{u ? usd(u.cost) : '—'}</b>
               </div>
               <div style={{ overflowX: 'auto' }}>
                 <table className="tbl est">
@@ -127,7 +127,7 @@ export function EstimateTab() {
                           <td><select aria-label="Başlangıç ayı" value={l.startMonth} disabled={!edit} onChange={(e) => change(i, { startMonth: Number(e.target.value) })}>{Array.from({ length: dur }, (_, k) => <option key={k} value={k}>{monthLabel(k)}</option>)}</select></td>
                           <td><input className="input num" style={{ width: 64 }} type="number" min={1} max={dur} aria-label="Süre (ay)" value={l.months} disabled={!edit} onChange={(e) => change(i, { months: Math.max(1, Number(e.target.value) || 1) })} /></td>
                           <td><select aria-label="Çalışma oranı" value={l.workRatioPercent} disabled={!edit} onChange={(e) => change(i, { workRatioPercent: Number(e.target.value) })}>{[10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 100].map((v) => <option key={v} value={v}>%{v}</option>)}</select></td>
-                          <td className="r num"><b>{r ? tl(r.cost) : '—'}</b></td>
+                          <td className="r num"><b>{r ? usd(r.cost) : '—'}</b></td>
                           {edit && <td><button className="icon-btn" type="button" aria-label="Satırı sil" onClick={() => setPersonnel(personnel.filter((_, j) => j !== i))}><Trash /></button></td>}
                         </tr>
                       );
@@ -156,14 +156,14 @@ export function EstimateTab() {
         <section className="card" aria-label="Diğer giderler">
           <div className="sec-head">
             <span className="stack" style={{ gap: 2 }}><h2 className="h side-title" style={{ fontSize: 19 }}>Diğer giderler</h2><span className="muted small">Fiyat tarihindeki ({new Date(rev.assumptions.priceDate).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })}) fiyatı ve alım ayını girin; alım ayına kadarki fiyat artışı eklenir.</span></span>
-            <b className="h num" style={{ fontSize: 19 }}>{tl(preview.other)}</b>
+            <b className="h num" style={{ fontSize: 19 }}>{usd(preview.other)}</b>
           </div>
           <div className="sec-body other-grid">
             {others.map((o, i) => {
               const p = prevOther(o);
               const diffs = !prev ? [] : !p ? ['Bu Rev\'de eklendi'] : [
                 p.categoryId !== o.categoryId && categoryName(cats, p.categoryId), p.name.trim() !== o.name.trim() && (p.name.trim() ? '"' + p.name.trim() + '"' : 'açıklama yoktu'),
-                p.price !== o.price && num(p.price) + ' ₺', p.purchaseMonth !== o.purchaseMonth && monthLabel(p.purchaseMonth) + ' alım'].filter(Boolean) as string[];
+                p.price !== o.price && num(p.price) + ' $', p.purchaseMonth !== o.purchaseMonth && monthLabel(p.purchaseMonth) + ' alım'].filter(Boolean) as string[];
               const label = categoryName(cats, o.categoryId) + (o.name.trim() ? ' · ' + o.name.trim() : '');
               return (
                 <div key={i} className="other-card" style={diffs.length ? { borderColor: '#FCD34D', background: '#FFFBEB' } : undefined}>
@@ -181,10 +181,10 @@ export function EstimateTab() {
                   </span>
                   <label className="field">Açıklama (isteğe bağlı)<input className="input" value={o.name} disabled={!edit} maxLength={200} placeholder="ör. Ankara saha ziyaretleri" onChange={(e) => changeOther(i, { name: e.target.value })} /></label>
                   <span className="row" style={{ gap: 8 }}>
-                    <label className="field grow">Fiyat<input className="input num" inputMode="numeric" style={{ textAlign: 'right' }} disabled={!edit} value={num(o.price)} onChange={(e) => changeOther(i, { price: parseTr(e.target.value) || 0 })} /></label>
+                    <label className="field grow">Fiyat (USD)<input className="input num" inputMode="numeric" style={{ textAlign: 'right' }} disabled={!edit} value={num(o.price)} onChange={(e) => changeOther(i, { price: parseTr(e.target.value) || 0 })} /></label>
                     <label className="field" style={{ width: 110 }}>Alım ayı<select value={o.purchaseMonth} disabled={!edit} onChange={(e) => changeOther(i, { purchaseMonth: Number(e.target.value) })}>{Array.from({ length: dur }, (_, k) => <option key={k} value={k}>{monthLabel(k)}</option>)}</select></label>
                   </span>
-                  <span className="num small">Teklife giren: <b>{preview.others[i] ? tl(preview.others[i].cost) : '—'}</b></span>
+                  <span className="num small">Teklife giren: <b>{preview.others[i] ? usd(preview.others[i].cost) : '—'}</b></span>
                   {diffs.length > 0 && <span className="small" style={{ color: 'var(--gold-ink)', fontWeight: 600 }}>{p ? revWith(prev!.number, 'loc') + ': ' + diffs.join(' · ') : diffs[0]}</span>}
                 </div>
               );
@@ -200,9 +200,9 @@ export function EstimateTab() {
           </div>
           <div className="sec-body stack" style={{ gap: 12 }}>
             <SeriesKeys series={series} rows={periodRows} />
-            <PeriodChart rows={periodRows} series={series} short={shortTl} full={tl} />
+            <PeriodChart rows={periodRows} series={series} short={shortUsd} full={usd} />
             <details><summary className="strong-link">Aylık değerleri tablo olarak göster</summary>
-              <div className="month-table">{preview.months.map((m, k) => <span key={k} className="kv num"><span className="muted">{monthLabel(k)}</span><b>{tl(m.personnel + m.other)}</b></span>)}</div>
+              <div className="month-table">{preview.months.map((m, k) => <span key={k} className="kv num"><span className="muted">{monthLabel(k)}</span><b>{usd(m.personnel + m.other)}</b></span>)}</div>
             </details>
           </div>
         </section>
@@ -211,14 +211,14 @@ export function EstimateTab() {
       <aside className="side sticky">
         <section className="card pad stack" style={{ borderColor: 'var(--gold)', boxShadow: 'inset 0 4px 0 var(--gold)' }}>
           <span className="lbl">Teklif tutarı</span>
-          <span className="h num" style={{ fontSize: 34, fontWeight: 700, color: 'var(--gold-ink)' }}>{tl(preview.offer)}</span>
-          <span className="muted num">{usd(preview.offer, rev.assumptions.usdRate)} · {preview.people} kişi · {preview.personMonths.toLocaleString('tr-TR')} adam-ay</span>
+          <span className="h num" style={{ fontSize: 34, fontWeight: 700, color: 'var(--gold-ink)' }}>{usd(preview.offer)}</span>
+          <span className="muted num">{tlOf(preview.offer, rev.assumptions.usdRate)} · {preview.people} kişi · {preview.personMonths.toLocaleString('tr-TR')} adam-ay</span>
           <div className="breakdown">
-            <div className="kv"><span>Personel giderleri</span><span className="num">{tl(preview.personnel)}</span></div>
-            <div className="kv"><span>Diğer giderler</span><span className="num">{tl(preview.other)}</span></div>
-            <div className="kv" style={{ fontWeight: 700 }}><span>Maliyet</span><span className="num">{tl(preview.cost)}</span></div>
-            <div className="kv"><span>+ Kurum payı (%{rev.assumptions.kurumPayiPercent.toLocaleString('tr-TR')})</span><span className="num">{tl(preview.kurumPayi)}</span></div>
-            <div className="kv"><span>+ Tolerans (%{rev.assumptions.tolerancePercent.toLocaleString('tr-TR')})</span><span className="num">{tl(preview.tolerance)}</span></div>
+            <div className="kv"><span>Personel giderleri</span><span className="num">{usd(preview.personnel)}</span></div>
+            <div className="kv"><span>Diğer giderler</span><span className="num">{usd(preview.other)}</span></div>
+            <div className="kv" style={{ fontWeight: 700 }}><span>Maliyet</span><span className="num">{usd(preview.cost)}</span></div>
+            <div className="kv"><span>+ Kurum payı (%{rev.assumptions.kurumPayiPercent.toLocaleString('tr-TR')})</span><span className="num">{usd(preview.kurumPayi)}</span></div>
+            <div className="kv"><span>+ Tolerans (%{rev.assumptions.tolerancePercent.toLocaleString('tr-TR')})</span><span className="num">{usd(preview.tolerance)}</span></div>
           </div>
           {edit && (
             <span className="row">
@@ -238,7 +238,7 @@ export function EstimateTab() {
           {(dist === 'unit' ? preview.units.map((u, i) => ({ name: u.unit, cost: u.cost, sub: `${u.people} kişi · ${u.personMonths.toLocaleString('tr-TR')} adam-ay`, color: UNIT_COLORS[i % UNIT_COLORS.length] }))
             : titlesUsed.map(([id, x]) => ({ name: titleName(id), cost: x.cost, sub: `${x.pm.toLocaleString('tr-TR')} adam-ay`, color: '#3B82F6' }))).map((x) => (
             <div key={x.name} className="stack" style={{ gap: 4 }}>
-              <span className="kv small"><b>{x.name}</b><span className="num">%{preview.personnel ? Math.round((x.cost / preview.personnel) * 100) : 0} · <b>{tl(x.cost)}</b></span></span>
+              <span className="kv small"><b>{x.name}</b><span className="num">%{preview.personnel ? Math.round((x.cost / preview.personnel) * 100) : 0} · <b>{usd(x.cost)}</b></span></span>
               <div className="meter"><div style={{ width: (preview.personnel ? (x.cost / preview.personnel) * 100 : 0) + '%', background: x.color }} /></div>
               <span className="muted small">{x.sub}</span>
             </div>
@@ -252,7 +252,7 @@ export function EstimateTab() {
               const n = others.filter((o) => o.categoryId === c.id).length;
               return (
                 <div key={c.id} className="stack" style={{ gap: 4 }}>
-                  <span className="kv small"><b>{c.name}</b><span className="num">%{Math.round((v / preview.other) * 100)} · <b>{tl(v)}</b></span></span>
+                  <span className="kv small"><b>{c.name}</b><span className="num">%{Math.round((v / preview.other) * 100)} · <b>{usd(v)}</b></span></span>
                   <div className="meter"><div style={{ width: (v / preview.other) * 100 + '%', background: categoryColor(cats, c.id) }} /></div>
                   <span className="muted small">{n} kalem</span>
                 </div>

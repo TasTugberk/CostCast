@@ -23,7 +23,7 @@ public sealed class RevCalculator(CostCastDbContext db)
         {
             var pinned = tables.FirstOrDefault(t => t.Id == rev.Assumptions.TitleCostTableId) ?? tables.Last();
             var usable = tables.Where(t => t.EffectiveFrom <= pinned.EffectiveFrom)
-                .Select(t => new DomainTable(ToMonth(t.EffectiveFrom), t.Entries.ToDictionary(e => e.TitleId, e => e.MonthlyCost)))
+                .Select(t => new DomainTable(ToMonth(t.EffectiveFrom), InUsd(t.Entries.ToDictionary(e => e.TitleId, e => e.MonthlyCost), t.Currency, rev.Assumptions.UsdRate)))
                 .ToList();
             result[rev.Id] = CostEngine.Calculate(ToAssumptions(rev.Assumptions, usable),
                 rev.PersonnelLines.OrderBy(l => l.SortOrder).Select(l => Row(l, units, usable)),
@@ -33,6 +33,13 @@ public sealed class RevCalculator(CostCastDbContext db)
     }
 
     public static YearMonth ToMonth(DateOnly d) => new(d.Year, d.Month);
+
+    /// <summary>
+    /// Monthly costs in USD. Tables saved before the switch to USD are in TL: they are divided by the Rev's own rate,
+    /// so a Rev's TL equivalent (USD × rate) is exactly what it was in TL.
+    /// </summary>
+    public static IReadOnlyDictionary<int, decimal> InUsd(IReadOnlyDictionary<int, decimal> costs, string currency, decimal usdRate) =>
+        currency == Currencies.Try ? costs.ToDictionary(c => c.Key, c => usdRate > 0 ? c.Value / usdRate : 0m) : costs;
 
     /// <summary>
     /// A stored line as an engine row. A title with no cost in the Rev's tables (should not happen: saving refuses it)

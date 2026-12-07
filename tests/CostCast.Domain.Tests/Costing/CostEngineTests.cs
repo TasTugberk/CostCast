@@ -158,9 +158,10 @@ public class CostEngineTests
     }
 
     [Fact]
-    public void Usd_equivalent_uses_the_entered_rate()
+    public void Amounts_are_in_usd_and_the_tl_equivalent_uses_the_entered_rate()
     {
-        Assert.Equal("≈ 857.671 USD", Tr.Usd(36_879_866m, 43m));
+        Assert.Equal("857.671 $", Tr.Usd(857_671.3m));
+        Assert.Equal("≈ 36.879.853 ₺", Tr.TlOf(857_671m, 43m));
         Assert.Equal("%7", Tr.Percent(7m));
         Assert.Equal("%12,5", Tr.Percent(12.5m));
     }

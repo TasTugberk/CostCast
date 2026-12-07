@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
-import { dateTr, num, parseTr, tl } from '../format';
+import { dateTr, num, parseTr, usd } from '../format';
 import { useRev } from './RevLayout';
 import type { OfferLetterSettings } from './types';
 
 interface Preview {
   number: string; date: string; subject: string; addressee: string; intro: string;
   lines: { name: string; personMonths: number | null; amount: number }[]; showPersonMonths: boolean;
-  total: number; totalWords: string; usdSentence: string | null; showVat: boolean; assumptionSentence: string;
+  total: number; totalWords: string; showVat: boolean; assumptionSentence: string;
   payments: { condition: string; percent: number; amount: number }[] | null; validityDays: number; signer: string; attachment: string;
 }
 
@@ -16,8 +16,7 @@ const OPTS: [keyof OfferLetterSettings, string, string][] = [
   ['showPersonMonths', 'Adam-ay bilgisi', 'Her kalemin iş gücü'],
   ['showSharesSeparately', 'Kurum payı ve toleransı ayrı satırda göster', 'Kapalıyken bu paylar kalemlere dağıtılır'],
   ['showPaymentPlan', 'Ödeme planı', 'Aşağıda elle girilir; önceki Rev\'den kopyalanır'],
-  ['showAmountInWords', 'Tutarı yazıyla da yaz', 'Örn. otuz altı milyon … Türk lirası'],
-  ['showUsd', 'USD karşılığını da yaz', 'Kur ve kur tarihiyle; bağlayıcı tutar TL'],
+  ['showAmountInWords', 'Tutarı yazıyla da yaz', 'Örn. sekiz yüz elli yedi bin … ABD doları'],
   ['showVatNote', '"KDV dahil değildir" ibaresi', '']
 ];
 
@@ -51,8 +50,8 @@ export function OfferTab() {
   }, 'Word\'de düzenlediğiniz belge yüklendi. Tutarın değişmediğini kontrol edin.');
 
   const status = !current ? { t: 'Teklif belgesi henüz oluşturulmadı', d: 'Ayarları ve ödeme planını kontrol edip oluşturun. Rev özetindeki "Teklif belgesi güncel" adımı buradan tamamlanır.', c: 'gold' }
-    : isCurrent ? { t: 'Belge güncel · ' + tl(current.offerAmount!), d: `${current.fileName} · ${new Date(current.uploadedAt).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Maliyet ya da varsayımlar değişirse belge eski sayılır.`, c: 'ok' }
-    : { t: 'Belge eski tutarla: ' + tl(current.offerAmount ?? 0), d: 'Güncel teklif tutarı ' + tl(rev.cost.offer) + '. Belgeyi yeniden oluşturun.', c: 'warn' };
+    : isCurrent ? { t: 'Belge güncel · ' + usd(current.offerAmount!), d: `${current.fileName} · ${new Date(current.uploadedAt).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Maliyet ya da varsayımlar değişirse belge eski sayılır.`, c: 'ok' }
+    : { t: 'Belge eski tutarla: ' + usd(current.offerAmount ?? 0), d: 'Güncel teklif tutarı ' + usd(rev.cost.offer) + '. Belgeyi yeniden oluşturun.', c: 'warn' };
 
   return (
     <>
@@ -98,7 +97,7 @@ export function OfferTab() {
                   <label className="field">{i + 1}. ödeme · koşul<input className="input" value={p.condition} disabled={!edit} onChange={(e) => setPay(pay.map((x, j) => (j === i ? { ...x, condition: e.target.value } : x)))} placeholder="Örn. Sözleşme imzalandığında" /></label>
                   <span className="row" style={{ alignItems: 'center' }}>
                     <label className="row" style={{ alignItems: 'center', gap: 4 }}><span className="lbl">Oran %</span><input className="input num" style={{ width: 72, textAlign: 'right' }} inputMode="numeric" value={p.percent} disabled={!edit} onChange={(e) => setPay(pay.map((x, j) => (j === i ? { ...x, percent: e.target.value } : x)))} /></label>
-                    <span className="num muted small grow" style={{ textAlign: 'right' }}>{tl(rev.cost.offer * (parseTr(p.percent) || 0) / 100)}</span>
+                    <span className="num muted small grow" style={{ textAlign: 'right' }}>{usd(rev.cost.offer * (parseTr(p.percent) || 0) / 100)}</span>
                     {edit && <button className="btn-sec" type="button" onClick={() => setPay(pay.filter((_, j) => j !== i))} aria-label={`${i + 1}. ödemeyi sil`}>Sil</button>}
                   </span>
                 </div>
@@ -120,7 +119,7 @@ export function OfferTab() {
           {letters.length > 1 && (
             <section className="card pad stack">
               <h2 className="h side-title">Önceki belgeler</h2>
-              {letters.filter((d) => d.replaced).map((d) => <a key={d.id} className="file" href={`${base}/documents/${d.id}`}>{d.fileName} · {d.offerAmount ? tl(d.offerAmount) : '—'}</a>)}
+              {letters.filter((d) => d.replaced).map((d) => <a key={d.id} className="file" href={`${base}/documents/${d.id}`}>{d.fileName} · {d.offerAmount ? usd(d.offerAmount) : '—'}</a>)}
             </section>
           )}
         </aside>
@@ -136,17 +135,17 @@ export function OfferTab() {
                 <p>{pv.intro}</p>
                 {pv.lines.length > 0 && (
                   <table className="doc-table">
-                    <thead><tr><th>İş kalemi</th>{pv.showPersonMonths && <th className="r">Adam-ay</th>}<th className="r">Tutar (₺)</th></tr></thead>
+                    <thead><tr><th>İş kalemi</th>{pv.showPersonMonths && <th className="r">Adam-ay</th>}<th className="r">Tutar (USD)</th></tr></thead>
                     <tbody>
                       {pv.lines.map((l) => <tr key={l.name}><td>{l.name}</td>{pv.showPersonMonths && <td className="r num">{l.personMonths !== null ? l.personMonths.toLocaleString('tr-TR') : '—'}</td>}<td className="r num">{num(l.amount)}</td></tr>)}
                       <tr><td><b>Toplam</b></td>{pv.showPersonMonths && <td className="r num"><b>{pv.lines.reduce((a, l) => a + (l.personMonths ?? 0), 0).toLocaleString('tr-TR')}</b></td>}<td className="r num"><b>{num(pv.total)}</b></td></tr>
                     </tbody>
                   </table>
                 )}
-                <p><b>Toplam teklif bedeli:</b> <b className="num">{tl(pv.total)}</b>{s.showAmountInWords && <> ({pv.totalWords})</>}.{pv.usdSentence && <> {pv.usdSentence}</>}{pv.showVat && ' Fiyatlara KDV dahil değildir.'}</p>
+                <p><b>Toplam teklif bedeli:</b> <b className="num">{num(pv.total)} USD</b>{s.showAmountInWords && <> ({pv.totalWords})</>}.{pv.showVat && ' Fiyatlara KDV dahil değildir.'}</p>
                 <p>{pv.assumptionSentence}</p>
                 {pv.payments && pv.payments.length > 0 && (<><p><b>Ödeme planı</b></p>
-                  <table className="doc-table"><tbody>{pv.payments.map((p) => <tr key={p.condition}><td>{p.condition}</td><td className="r num">%{p.percent.toLocaleString('tr-TR')}</td><td className="r num">{tl(p.amount)}</td></tr>)}</tbody></table></>)}
+                  <table className="doc-table"><tbody>{pv.payments.map((p) => <tr key={p.condition}><td>{p.condition}</td><td className="r num">%{p.percent.toLocaleString('tr-TR')}</td><td className="r num">{num(p.amount)} USD</td></tr>)}</tbody></table></>)}
                 <p>Bu teklif, düzenlendiği tarihten itibaren <b>{pv.validityDays} gün</b> geçerlidir.</p>
                 <p>Saygılarımızla,</p>
                 <p style={{ textAlign: 'right', marginTop: 28 }}><b>{pv.signer}</b><br /><span className="muted small">İmza</span></p>

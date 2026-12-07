@@ -14,7 +14,7 @@ public sealed record CompareSideDto(
     DateOnly TitleCostTableDate, List<decimal> SalaryRaises, decimal PriceIncreasePercent,
     decimal KurumPayiPercent, decimal TolerancePercent, DateOnly ProjectStart, int DurationMonths, DateOnly PriceDate);
 
-/// <param name="Impact">Effect on the offer in whole TL (kurum payı and tolerans included). All impacts add up to the difference.</param>
+/// <param name="Impact">Effect on the offer in whole USD (kurum payı and tolerans included). All impacts add up to the difference.</param>
 public sealed record CompareItemDto(CompareItemKind Kind, LineChange Change, string Name, string Sub, string Before, string After, decimal Impact);
 
 /// <summary>Why a Rev between the two was opened (contract, price-only with reason, specification).</summary>
@@ -147,7 +147,7 @@ public sealed partial class RevService
     {
         var pinned = tables.FirstOrDefault(t => t.Id == rev.Assumptions.TitleCostTableId) ?? tables.Last();
         var usable = tables.Where(t => t.EffectiveFrom <= pinned.EffectiveFrom)
-            .Select(t => new DomainTable(RevCalculator.ToMonth(t.EffectiveFrom), t.Costs)).ToList();
+            .Select(t => t.ForRev(rev.Assumptions.UsdRate)).ToList();
         return (new CompareInput(RevCalculator.ToAssumptions(rev.Assumptions, usable),
             rows.Select(l => RevCalculator.Row(l, units, usable)).ToList(),
             others.Select(o => new OtherCost(o.Name, o.Price, o.PurchaseMonth, o.CategoryId)).ToList()), pinned);
@@ -187,7 +187,7 @@ public sealed partial class RevService
         var ob = i.AfterIndex is { } y ? othersB[y] : null;
         var renamed = oa is not null && ob is not null && oa.Label(categories) != ob.Label(categories);
         string Text(OtherCostLine? o, OtherCostResult? r) =>
-            o is null || r is null ? "—" : (renamed ? o.Label(categories) + " · " : "") + $"{Tr.Tl(o.Price)} · {r.PurchaseMonth.ShortLabel}";
+            o is null || r is null ? "—" : (renamed ? o.Label(categories) + " · " : "") + $"{Tr.Usd(o.Price)} · {r.PurchaseMonth.ShortLabel}";
         return new CompareItemDto(i.Kind, i.Change, (ob ?? oa!).Label(categories),
             i.Change switch { LineChange.Added => "Yeni gider", LineChange.Removed => "Silinen gider", _ => "Gider değişti" },
             Text(oa, i.BeforeIndex is { } bi ? c.Before.Others[bi] : null), Text(ob, i.AfterIndex is { } ai ? c.After.Others[ai] : null), i.Impact);

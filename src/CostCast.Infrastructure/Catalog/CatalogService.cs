@@ -8,7 +8,8 @@ namespace CostCast.Infrastructure.Catalog;
 public sealed class CatalogException(string message) : Exception(message);
 
 public sealed record TitleCostEntryRow(int TitleId, decimal MonthlyCost);
-public sealed record TitleCostTableRow(int Id, DateOnly EffectiveFrom, DateTimeOffset SavedAt, string? SavedBy, List<TitleCostEntryRow> Entries);
+/// <param name="Currency">USD; TRY for tables saved before the switch to USD (each Rev converts them at its own rate).</param>
+public sealed record TitleCostTableRow(int Id, DateOnly EffectiveFrom, DateTimeOffset SavedAt, string? SavedBy, List<TitleCostEntryRow> Entries, string Currency);
 public sealed record TitleRow(int Id, string Name, bool Predefined, int SortOrder);
 public sealed record UnitRow(int Id, string Name);
 /// <param name="Lines">Other cost lines (all Revs) that use the category; a used category cannot be deleted.</param>
@@ -31,7 +32,7 @@ public sealed class CatalogService(CostCastDbContext db, TimeProvider clock)
     public async Task<List<TitleCostTableRow>> TablesAsync(CancellationToken ct = default) =>
         await db.TitleCostTables.OrderBy(t => t.EffectiveFrom)
             .Select(t => new TitleCostTableRow(t.Id, t.EffectiveFrom, t.SavedAt, t.SavedBy != null ? t.SavedBy.DisplayName : null,
-                t.Entries.OrderBy(e => e.TitleId).Select(e => new TitleCostEntryRow(e.TitleId, e.MonthlyCost)).ToList()))
+                t.Entries.OrderBy(e => e.TitleId).Select(e => new TitleCostEntryRow(e.TitleId, e.MonthlyCost)).ToList(), t.Currency))
             .ToListAsync(ct);
 
     /// <summary>Saves new amounts valid from <paramref name="effectiveFrom"/> (first day of a month, later than the latest table).</summary>
@@ -50,11 +51,11 @@ public sealed class CatalogService(CostCastDbContext db, TimeProvider clock)
 
         var table = new TitleCostTable
         {
-            EffectiveFrom = effectiveFrom, SavedAt = clock.GetUtcNow(), SavedById = actorId,
+            EffectiveFrom = effectiveFrom, SavedAt = clock.GetUtcNow(), SavedById = actorId, Currency = Currencies.Usd,
             Entries = titleIds.Select(id => new TitleCostEntry { TitleId = id, MonthlyCost = Math.Round(given[id], 2) }).ToList()
         };
         db.TitleCostTables.Add(table);
-        Audit(actorId, "title-costs.add", $"{effectiveFrom:yyyy-MM-dd} · {titleIds.Count} unvan");
+        Audit(actorId, "title-costs.add", $"{effectiveFrom:yyyy-MM-dd} · {titleIds.Count} unvan · USD");
         await db.SaveChangesAsync(ct);
         return (await TablesAsync(ct)).Single(t => t.Id == table.Id);
     }

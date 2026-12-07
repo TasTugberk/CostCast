@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { dateTr, parseTr, shortTl, tl, usd } from '../format';
+import { dateTr, parseTr, shortUsd, usd, tlOf } from '../format';
 import { groupByPeriod, PeriodChart, PeriodToggle, SeriesKeys, type PeriodMode, type Series } from './PeriodChart';
 import { costSeries, type Category } from './categories';
 import { RaiseEditor, raiseError, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
@@ -13,7 +13,7 @@ interface Sensitivity { salaryRaisePlus1: number; priceIncreasePlus5: number; la
 const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 /** "2027-04" → "Nisan 2027" */
 export const monthLong = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
-const signedTl = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '±') + tl(Math.abs(v));
+const signedTl = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '±') + usd(Math.abs(v));
 
 /** Varsayımlar ve dönemler (design/Forecast.dc.html): the assumptions this Rev is calculated with, frozen when sent. */
 export function AssumptionsTab() {
@@ -114,9 +114,9 @@ export function AssumptionsTab() {
             {field('usd', '1 USD =', '₺', { width: 110 })}
             {field('usdDate', 'Kur tarihi', '', { type: 'date', width: 170 })}
           </div>
-          <span className="muted small">Uygulama kapalı ağda çalıştığı için kur otomatik alınmaz; kurum kurunu siz girersiniz. Yalnızca USD karşılığını gösterir, TL hesabı değişmez.</span>
+          <span className="muted small">Uygulama kapalı ağda çalıştığı için kur otomatik alınmaz; kurum kurunu siz girersiniz. Tutarlar USD'dir; kur, TL karşılığını gösterir.{a.titleCostTableCurrency === 'TRY' && <> Bu Rev'in unvan maliyetleri TL girilmiş bir tablodan geldiği için personel giderleri de bu kurla USD'ye çevrilir: kur değişirse personel gideri de değişir.</>}</span>
         </div>
-        <p className="muted small" style={{ margin: 0 }}>Unvan maliyetleri: <b className="ink">{dateTr(a.titleCostTableDate)}</b> tablosu (<Link to="/unvanlar">Unvanlar ve Maliyetler</Link>).</p>
+        <p className="muted small" style={{ margin: 0 }}>Unvan maliyetleri: <b className="ink">{dateTr(a.titleCostTableDate)}</b> tablosu{a.titleCostTableCurrency === 'TRY' ? ' (TL)' : ' (USD)'} (<Link to="/unvanlar">Unvanlar ve Maliyetler</Link>).</p>
         {edit && (
           <span className="row">
             <button className="btn-pri small-btn" type="button" disabled={!dirty || raisesBad} onClick={save}>{dirty ? 'Varsayımları kaydet' : 'Kaydedildi'}</button>
@@ -127,7 +127,7 @@ export function AssumptionsTab() {
 
       <div className="stack" style={{ flex: '999 1 640px', minWidth: 0, gap: 16 }}>
         <section className="card pad row" style={{ justifyContent: 'space-between', alignItems: 'center', borderColor: 'var(--gold)', boxShadow: 'inset 0 4px 0 var(--gold)' }}>
-          <span className="stack" style={{ gap: 2 }}><span className="lbl">Teklif tutarı</span><span className="h num" style={{ fontSize: 34, fontWeight: 700, color: 'var(--gold-ink)' }}>{tl(rev.cost.offer)}</span><span className="muted num">{usd(rev.cost.offer, a.usdRate)} · 1 USD = {fmt(a.usdRate, 4)} ₺</span></span>
+          <span className="stack" style={{ gap: 2 }}><span className="lbl">Teklif tutarı</span><span className="h num" style={{ fontSize: 34, fontWeight: 700, color: 'var(--gold-ink)' }}>{usd(rev.cost.offer)}</span><span className="muted num">{tlOf(rev.cost.offer, a.usdRate)} · 1 USD = {fmt(a.usdRate, 4)} ₺</span></span>
           <span className="muted small" style={{ maxWidth: 420 }}>Maliyet hesabıyla aynı tutardır; burada dönemlere dağılımını görürsünüz.</span>
         </section>
         <section className="card" aria-label="Dönemlere göre">
@@ -137,15 +137,15 @@ export function AssumptionsTab() {
           </div>
           <div className="sec-body stack" style={{ gap: 12 }}>
             <SeriesKeys series={series} rows={rows} />
-            <PeriodChart rows={rows} series={series} short={shortTl} full={tl} />
+            <PeriodChart rows={rows} series={series} short={shortUsd} full={usd} />
           </div>
         </section>
         <section className="card" aria-label="Dönem dökümü" style={{ overflowX: 'auto' }}>
           <table className="tbl">
             <thead><tr><th>{mode === 'year' ? 'Yıl' : 'Dönem'}</th>{series.map((s) => <th key={s.label} className="r">{s.label}</th>)}<th className="r">Toplam</th></tr></thead>
             <tbody>
-              {rows.map((r) => <tr key={r.label}><td><b>{r.label}</b>{r.part && <span className="muted small"> · {r.part}</span>}</td>{r.values.map((v, i) => <td key={i} className="r num">{tl(v)}</td>)}<td className="r num"><b>{tl(r.total)}</b></td></tr>)}
-              <tr style={{ background: 'var(--ink)', color: '#fff' }}><td><b>Teklif tutarı</b></td>{totals.map((v, i) => <td key={i} className="r num">{tl(v)}</td>)}<td className="r num"><b>{tl(rev.cost.offer)}</b></td></tr>
+              {rows.map((r) => <tr key={r.label}><td><b>{r.label}</b>{r.part && <span className="muted small"> · {r.part}</span>}</td>{r.values.map((v, i) => <td key={i} className="r num">{usd(v)}</td>)}<td className="r num"><b>{usd(r.total)}</b></td></tr>)}
+              <tr style={{ background: 'var(--ink)', color: '#fff' }}><td><b>Teklif tutarı</b></td>{totals.map((v, i) => <td key={i} className="r num">{usd(v)}</td>)}<td className="r num"><b>{usd(rev.cost.offer)}</b></td></tr>
             </tbody>
           </table>
         </section>
