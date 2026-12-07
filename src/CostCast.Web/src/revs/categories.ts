@@ -25,9 +25,18 @@ export const otherLabel = (categories: Category[], o: Pick<OtherLine, 'categoryI
  * every project month in that order. Other costs are placed in their purchase month.
  */
 export function costSeries(categories: Category[], cost: Cost, others: OtherLine[]) {
+  // Until the categories are loaded, all other costs are one series (never several series with the same name).
+  if (categories.length === 0) {
+    return {
+      series: [{ label: 'Personel', color: PERSONNEL_COLOR }, { label: 'Diğer giderler', color: COLORS[0] }] as Series[],
+      months: cost.months.map((m) => ({ month: m.month, values: [m.personnel, m.other] })),
+      used: [] as Category[],
+      totals: [cost.personnel, cost.other]
+    };
+  }
   const used = categories.filter((c) => cost.categories.some((x) => x.categoryId === c.id && x.cost));
-  // A category unknown to this page (e.g. just added) still shows, after the known ones.
-  for (const x of cost.categories) if (x.cost && !used.some((c) => c.id === x.categoryId)) used.push({ id: x.categoryId, name: 'Diğer', active: true, lines: 0 });
+  // A category unknown to this page (e.g. added after it was opened) still shows, after the known ones.
+  for (const x of cost.categories) if (x.cost && !used.some((c) => c.id === x.categoryId)) used.push({ id: x.categoryId, name: 'Yeni kategori ' + x.categoryId, active: true, lines: 0 });
   const series: Series[] = [{ label: 'Personel', color: PERSONNEL_COLOR }, ...used.map((c) => ({ label: c.name, color: categoryColor(categories, c.id) }))];
   const months = cost.months.map((m) => {
     const values = [m.personnel, ...used.map(() => 0)];
@@ -39,5 +48,6 @@ export function costSeries(categories: Category[], cost: Cost, others: OtherLine
     });
     return { month: m.month, values };
   });
-  return { series, months, used };
+  const totals = [cost.personnel, ...used.map((c) => cost.categories.find((x) => x.categoryId === c.id)?.cost ?? 0)];
+  return { series, months, used, totals };
 }

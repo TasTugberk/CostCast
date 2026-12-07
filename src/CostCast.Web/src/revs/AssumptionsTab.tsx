@@ -56,7 +56,7 @@ export function AssumptionsTab() {
   const cs = costSeries(cats, rev.cost, rev.others);
   const series: Series[] = [...cs.series, { label: 'Kurum payı + tolerans', color: '#475569' }];
   const rows = groupByPeriod(cs.months.map((m) => ({ month: m.month, values: [...m.values, m.values.reduce((a, b) => a + b, 0) * share] })), mode);
-  const totals = [rev.cost.personnel, ...cs.used.map((c) => rev.cost.categories.find((x) => x.categoryId === c.id)?.cost ?? 0), rev.cost.kurumPayi + rev.cost.tolerance];
+  const totals = [...cs.totals, rev.cost.kurumPayi + rev.cost.tolerance];
 
   const field = (k: Exclude<keyof typeof f, 'raises'>, label: string, hint: string, opts: { pct?: boolean; type?: string; width?: number } = {}) => (
     <label className="field">
@@ -142,7 +142,7 @@ export function AssumptionsTab() {
         </section>
         <section className="card" aria-label="Dönem dökümü" style={{ overflowX: 'auto' }}>
           <table className="tbl">
-            <thead><tr><th>{mode === 'year' ? 'Yıl' : 'Dönem'}</th>{series.map((s) => <th key={s.label} className="r">{s.label}</th>)}<th className="r">Toplam</th></tr></thead>
+            <thead><tr><th>{mode === 'year' ? 'Yıl' : 'Dönem'}</th>{series.map((s, i) => <th key={i} className="r">{s.label}</th>)}<th className="r">Toplam</th></tr></thead>
             <tbody>
               {rows.map((r) => <tr key={r.label}><td><b>{r.label}</b>{r.part && <span className="muted small"> · {r.part}</span>}</td>{r.values.map((v, i) => <td key={i} className="r num">{usd(v)}</td>)}<td className="r num"><b>{usd(r.total)}</b></td></tr>)}
               <tr style={{ background: 'var(--ink)', color: '#fff' }}><td><b>Teklif tutarı</b></td>{totals.map((v, i) => <td key={i} className="r num">{usd(v)}</td>)}<td className="r num"><b>{usd(rev.cost.offer)}</b></td></tr>

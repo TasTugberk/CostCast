@@ -50,7 +50,7 @@ export function PeriodToggle({ mode, onChange }: { mode: PeriodMode; onChange: (
 export function SeriesKeys({ series, rows }: { series: Series[]; rows: PeriodRow[] }) {
   return (
     <span className="row small muted" style={{ gap: '4px 14px' }}>
-      {series.map((s, i) => (rows.some((r) => r.values[i]) ? <span key={s.label}><i className="key" style={{ background: s.color }} />{s.label}</span> : null))}
+      {series.map((s, i) => (rows.some((r) => r.values[i]) ? <span key={i}><i className="key" style={{ background: s.color }} />{s.label}</span> : null))}
     </span>
   );
 }
@@ -64,7 +64,7 @@ export function PeriodChart({ rows, series, short, full }: { rows: PeriodRow[]; 
         <div key={r.label} className="half" title={series.map((s, i) => (r.values[i] ? `${s.label}: ${full(r.values[i])}` : '')).filter(Boolean).join('\n')}>
           <b className="num small">{short(r.total)}</b>
           <div className="stack-bar" style={{ height: (r.total / max) * 200 }}>
-            {series.map((s, i) => ({ s, i })).reverse().map(({ s, i }) => (r.values[i] > 0 ? <span key={s.label} style={{ flex: r.values[i], background: s.color }} /> : null))}
+            {series.map((s, i) => ({ s, i })).reverse().map(({ s, i }) => (r.values[i] > 0 ? <span key={i} style={{ flex: r.values[i], background: s.color }} /> : null))}
           </div>
           <span className="small" style={{ textAlign: 'center' }}>{r.label}{r.part && <span className="muted" style={{ display: 'block' }}>{r.part}</span>}</span>
         </div>
