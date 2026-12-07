@@ -30,7 +30,8 @@ export function raiseError(inputs: RaiseInputs): string | null {
  * raise. Shows a summary line, and a yellow "Maaş artışı yok" when no month has a raise.
  */
 export function RaiseEditor({ value, onChange, disabled, columns = 4, defaults }: {
-  value: RaiseInputs; onChange: (v: RaiseInputs) => void; disabled?: boolean; columns?: 3 | 4;
+  /** 6 = two rows of six months on a wide page (4, then 3 columns on narrower screens). */
+  value: RaiseInputs; onChange: (v: RaiseInputs) => void; disabled?: boolean; columns?: 3 | 4 | 6;
   /** Offers "Varsayılan oranlar" to fill the defaults in. */
   defaults?: number[] | null;
 }) {
@@ -42,7 +43,7 @@ export function RaiseEditor({ value, onChange, disabled, columns = 4, defaults }
 
   return (
     <div className="stack" style={{ gap: 10 }}>
-      <div className={'raise-grid' + (columns === 3 ? ' cols3' : '')} role="group" aria-label="Aylara göre maaş artışı">
+      <div className={'raise-grid' + (columns === 3 ? ' cols3' : columns === 6 ? ' cols6' : '')} role="group" aria-label="Aylara göre maaş artışı">
         {MONTH_NAMES.map((m, i) => {
           const p = parsed[i];
           const state = p === null ? ' bad' : p ? ' on' : '';
@@ -61,8 +62,8 @@ export function RaiseEditor({ value, onChange, disabled, columns = 4, defaults }
       {valid && (count === 0
         ? <div className="raise-sum none"><span><b>Maaş artışı yok</b>: hiçbir aya oran yazılmadı.</span></div>
         : <div className="raise-sum">
-            <span>{columns === 4 && <>Yılda <b>{count} güncelleme</b>: </>}{raisesText(valid)}</span>
-            <span>{columns === 4 ? 'Bir yılda toplam' : 'Yılda'} <b>≈ {pct(Math.round(yearlyRaise(valid) * 10) / 10)}</b></span>
+            <span>{columns !== 3 && <>Yılda <b>{count} güncelleme</b>: </>}{raisesText(valid)}</span>
+            <span>{columns !== 3 ? 'Bir yılda toplam' : 'Yılda'} <b>≈ {pct(Math.round(yearlyRaise(valid) * 10) / 10)}</b></span>
           </div>)}
       {!disabled && (
         <div className="quick">

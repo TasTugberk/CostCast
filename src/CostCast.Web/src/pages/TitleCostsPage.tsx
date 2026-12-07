@@ -171,7 +171,8 @@ export function TitleCostsPage() {
       </section>
 
       <div className="cols">
-        <section className="card" aria-label="Unvanlar" style={{ flex: '999 1 620px', minWidth: 0, overflow: 'hidden' }}>
+        <div className="stack" style={{ flex: '999 1 620px', minWidth: 0, gap: 16 }}>
+        <section className="card" aria-label="Unvanlar" style={{ minWidth: 0, overflow: 'hidden' }}>
           <div className="list-head"><span>Unvan</span><span>Aylık maliyet (kişi başı){!canEdit && <span aria-hidden="true">*</span>}</span></div>
           {rows.map(({ t, v, lvl, pal, w, ratio, missing: empty }) => {
             // Compare with the table before (or, while editing, the latest table in USD); tables in different currencies are not compared.
@@ -216,13 +217,15 @@ export function TitleCostsPage() {
             {!canEdit && <p className="muted" style={{ margin: 0, fontSize: 12, textAlign: 'right' }}>* Tutarları takım liderleri ve yöneticiler değiştirir.</p>}
           </div>
         </section>
+        <Raises rates={cat.rates} canEdit={canEdit} onSaved={async (m) => { await load(); setMsg(m); }} onError={setError} />
+        </div>
 
         <aside className="side">
           <Units units={cat.units} canEdit={canEdit} onAdded={async (m) => { await load(); setMsg(m); }} onError={setError} />
           <Rates rates={cat.rates} canEdit={canEdit} onSaved={async (m) => { await load(); setMsg(m); }} onError={setError} />
           <section className="card pad stack">
             <h2 className="h side-title">Bu değişiklik neyi etkiler?</h2>
-            <p className="muted">Yeni bir tablo kaydedildiğinde taslak Rev'lerde uyarı çıkar; teklif ekibi yeni tutarları kullanıp kullanmamaya karar verir. Taslak Rev'lere etkisi, Rev ekranları eklendiğinde burada listelenecek.</p>
+            <p className="muted">Yeni bir tablo kaydedildiğinde taslak Rev'lerde uyarı çıkar; teklif ekibi yeni tutarları kullanıp kullanmamaya karar verir.</p>
             <p className="muted small">Gönderilmiş Rev'ler ve kabul edilen projeler etkilenmez; o tutarlar dondurulmuştur.</p>
           </section>
           <section className="card pad stack">
@@ -259,15 +262,47 @@ function AddTitle({ rate, onAdded, onError }: { rate: number; onAdded: (msg: str
   );
 }
 
+/** Saves the default rates; each card sends its own fields and the saved values of the other card. */
+async function saveRates(rates: Rates, patch: Partial<Omit<Rates, 'usdRateDate'>> & { usdRateDate?: string }) {
+  const r = { ...rates, ...patch };
+  await api('/api/catalog/rates', { method: 'PUT', body: JSON.stringify({ salaryRaises: r.salaryRaises, priceIncreasePercent: r.priceIncreasePercent, kurumPayiPercent: r.kurumPayiPercent, tolerancePercent: r.tolerancePercent, usdRate: r.usdRate, usdRateDate: r.usdRateDate.slice(0, 10) }) });
+}
+
+/** Varsayılan maaş güncellemeleri: under the titles, since they raise every title's monthly cost. */
+function Raises({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: boolean; onSaved: (m: string) => void; onError: (e: string) => void }) {
+  const [raises, setRaises] = useState(() => toRaiseInputs(rates.salaryRaises));
+  const raisesNow = raisesFromInputs(raises);
+  const dirty = raisesNow?.join() !== rates.salaryRaises.join();
+  async function save() {
+    try {
+      await saveRates(rates, { salaryRaises: raisesNow! });
+      onSaved('Varsayılan maaş güncellemeleri kaydedildi. Yeni açılan Rev\'ler bu oranlarla başlar.');
+    } catch (err) { onError(err instanceof ApiError ? err.message : 'Kaydedilemedi.'); }
+  }
+  return (
+    <section className="card pad stack" aria-labelledby="ra-h">
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <h2 id="ra-h" className="h side-title">Varsayılan maaş güncellemeleri</h2>
+        {canEdit && (
+          <span className="row" style={{ gap: 8 }}>
+            {dirty && <button className="btn-sec" type="button" onClick={() => setRaises(toRaiseInputs(rates.salaryRaises))}>Vazgeç</button>}
+            <button className="btn-pri small-btn" type="button" disabled={!dirty || !raisesNow} onClick={save}>Kaydet</button>
+          </span>
+        )}
+      </div>
+      <p className="muted small" style={{ margin: 0 }}>Artış olan aya oran yazın; o ay tüm unvanların aylık maliyetine uygulanır. Yeni açılan Rev'ler bu oranlarla başlar; bir Rev'in kendi oranları "Varsayımlar ve dönemler" sekmesinden değiştirilir.</p>
+      <RaiseEditor value={raises} disabled={!canEdit} columns={6} onChange={setRaises} />
+    </section>
+  );
+}
+
 function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: boolean; onSaved: (m: string) => void; onError: (e: string) => void }) {
   const fmt = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 4 });
   const [f, setF] = useState({ infl: fmt(rates.priceIncreasePercent), kp: fmt(rates.kurumPayiPercent), tol: fmt(rates.tolerancePercent), usd: rates.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }), date: rates.usdRateDate.slice(0, 10) });
-  const [raises, setRaises] = useState(() => toRaiseInputs(rates.salaryRaises));
-  const raisesNow = raisesFromInputs(raises);
-  const dirty = raisesNow?.join() !== rates.salaryRaises.join() || parseTr(f.infl) !== rates.priceIncreasePercent || parseTr(f.kp) !== rates.kurumPayiPercent || parseTr(f.tol) !== rates.tolerancePercent || parseTr(f.usd) !== rates.usdRate || f.date !== rates.usdRateDate.slice(0, 10);
+  const dirty = parseTr(f.infl) !== rates.priceIncreasePercent || parseTr(f.kp) !== rates.kurumPayiPercent || parseTr(f.tol) !== rates.tolerancePercent || parseTr(f.usd) !== rates.usdRate || f.date !== rates.usdRateDate.slice(0, 10);
   async function save() {
     try {
-      await api('/api/catalog/rates', { method: 'PUT', body: JSON.stringify({ salaryRaises: raisesNow, priceIncreasePercent: parseTr(f.infl), kurumPayiPercent: parseTr(f.kp), tolerancePercent: parseTr(f.tol), usdRate: parseTr(f.usd), usdRateDate: f.date }) });
+      await saveRates(rates, { priceIncreasePercent: parseTr(f.infl), kurumPayiPercent: parseTr(f.kp), tolerancePercent: parseTr(f.tol), usdRate: parseTr(f.usd), usdRateDate: f.date });
       onSaved('Varsayılan oranlar kaydedildi. Yeni açılan Rev\'ler bu değerlerle başlar.');
     } catch (err) { onError(err instanceof ApiError ? err.message : 'Kaydedilemedi.'); }
   }
@@ -281,17 +316,12 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
     <section className="card pad stack" aria-labelledby="rt-h">
       <h2 id="rt-h" className="h side-title">Varsayılan oranlar</h2>
       <p className="muted small">Yeni açılan Rev'ler bu oranlarla başlar. Bir Rev'in kendi oranları o Rev'in "Varsayımlar ve dönemler" sekmesinden değiştirilir; Rev gönderilince dondurulur.</p>
-      <div className="stack" style={{ gap: 8 }}>
-        <b>Maaş güncellemeleri</b>
-        <span className="muted small">Artış olan aya oran yazın; o ay tüm unvanlara uygulanır.</span>
-        <RaiseEditor value={raises} disabled={!canEdit} columns={3} onChange={setRaises} />
-      </div>
       {field('infl', 'Fiyat artışı (yıllık)', 'Diğer giderler, alım ayına kadar', '%')}
       {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir', '%')}
       {field('tol', 'Tolerans', 'Öngörülemeyen giderler için', '%')}
       {field('usd', 'Döviz kuru (1 USD)', 'Kapalı ağ: kuru siz girersiniz', '₺')}
       <label className="field">Kur tarihi<DateInput readOnly={!canEdit} value={f.date} onChange={(v) => setF({ ...f, date: v })} /></label>
-      {canEdit && <button className="btn-pri small-btn" type="button" disabled={!dirty || !raisesNow} onClick={save}>Oranları kaydet</button>}
+      {canEdit && <button className="btn-pri small-btn" type="button" disabled={!dirty} onClick={save}>Oranları kaydet</button>}
     </section>
   );
 }

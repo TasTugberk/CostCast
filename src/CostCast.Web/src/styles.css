@@ -124,6 +124,9 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--navy); cur
 /* Salary raises by month (RaiseEditor) */
 .raise-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .raise-grid.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.raise-grid.cols6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 900px) { .raise-grid.cols6 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .raise-grid.cols6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .raise-cell { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; cursor: text; transition: border-color .15s, background-color .15s; }
 .raise-cell > span:first-child { font-size: 13px; font-weight: 600; color: var(--muted); }
 .raise-cell .pct { display: flex; align-items: center; gap: 4px; }
