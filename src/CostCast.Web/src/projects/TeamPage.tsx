@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { usd } from '../format';
 import { avatarColor, initials, revLine, shortDate, STATE, type ProjectListItem } from './types';
+import { InfoTip } from '../components/InfoTip';
 
 interface TeamPm { id: number; name: string; projects: number; shared: number; us: number; them: number; won: number; lost: number; openTotal: number; openTl: number; next: { id: number; name: string; due: string } | null }
 interface Team { totals: { open: number; openTl: number; us: number; them: number; closed: number; wonCount: number; wonTotal: number }; pms: TeamPm[]; projects: ProjectListItem[] }
@@ -22,10 +23,13 @@ export function TeamPage() {
   const rows = t.projects.filter((p) => all || p.state === 'us' || p.state === 'them');
   return (
     <main className="page">
-      <div className="stack" style={{ gap: 6 }}>
-        <h1 className="h page-title">Ekip görünümü</h1>
-        <p className="muted" style={{ maxWidth: 760 }}>Proje yöneticilerinin teklifleri tek yerde: kimde ne kadar iş var, hangi yanıt tarihi yaklaşıyor. İki PM'in ortak yürüttüğü projeler her iki PM'de görünür, ekip toplamlarında bir kez sayılır.</p>
-      </div>
+      <h1 className="h page-title">Ekip görünümü
+        <InfoTip label="Ekip görünümü nasıl hesaplanır?" width={380}>
+          <p>Proje yöneticilerinin teklifleri tek yerde: kimde ne kadar iş var, hangi yanıt tarihi yaklaşıyor.</p>
+          <p>İki PM'in ortak yürüttüğü projeler her iki PM'de görünür, ekip toplamlarında bir kez sayılır.</p>
+          <p>Tutarlar USD; TL karşılıkları her Rev'in kendi kuruyla, bilgi amaçlıdır. Bu sayfa yalnızca takım liderlerine ve yöneticilere görünür.</p>
+        </InfoTip>
+      </h1>
       <section className="kpis" aria-label="Ekip özeti">
         <div className="card kpi"><span className="lbl">Açık teklifler</span><span className="h num kpi-v gold">{mn(t.totals.open)}</span><span className="muted small num">{tlN(t.totals.openTl)}</span></div>
         <div className="card kpi"><span className="lbl">Sıra bizde</span><span className="h num kpi-v">{t.totals.us}</span><span className="muted small">yanıt bekleyen teklif</span></div>
@@ -80,7 +84,6 @@ export function TeamPage() {
           </tbody>
         </table>
       </section>
-      <p className="muted small">Yalnızca takım liderlerine ve yöneticilere görünür. Tutarlar USD; TL karşılıkları her Rev'in kendi kuruyla, bilgi amaçlıdır.</p>
     </main>
   );
 }

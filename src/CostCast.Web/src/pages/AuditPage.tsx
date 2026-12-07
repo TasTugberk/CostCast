@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { BackLink } from '../BackLink';
 import { DateInput } from '../DateInput';
+import { InfoTip } from '../components/InfoTip';
 
 interface Item { id: number; at: string; user: string; action: string; actionLabel: string; category: string; projectId: number | null; projectName: string | null; revNumber: number | null; details: string }
 interface Option { id: number; name: string }
@@ -55,11 +56,12 @@ export function AuditPage() {
       <BackLink fallback={params.get('proje') ? { to: `/projeler/${params.get('proje')}`, label: 'Proje sayfasına dön' } : null} />
       <div className="head-row">
         <div className="stack" style={{ gap: 6 }}>
-          <h1 className="h page-title">Değişiklik kaydı</h1>
-          <p className="muted" style={{ maxWidth: 760 }}>
-            Kim, ne zaman, ne yaptı: Rev açma ve gönderme, kilit açma, dosyalar, pazarlık senaryoları{data?.seesAll ? ', kullanıcılar ve unvan maliyetleri' : ''}. Kayıtlar değiştirilemez ve silinemez.
-            {data && !data.seesAll && ' Yalnızca yönettiğiniz projelerin kayıtları görünür.'}
-          </p>
+          <h1 className="h page-title">Değişiklik kaydı
+            <InfoTip label="Değişiklik kaydında neler var?">
+              <p>Kim, ne zaman, ne yaptı: Rev açma ve gönderme, kilit açma, dosyalar, pazarlık senaryoları{data?.seesAll ? ', kullanıcılar ve unvan maliyetleri' : ''}. Kayıtlar değiştirilemez ve silinemez.</p>
+            </InfoTip>
+          </h1>
+          {data && !data.seesAll && <p className="muted small">Yalnızca yönettiğiniz projelerin kayıtları görünür.</p>}
         </div>
         <a className="btn-sec link-btn" href={'/api/audit/csv?' + qs} download>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: 8 }}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M7 10l5 5 5-5" /><path d="M12 15V3" /></svg>

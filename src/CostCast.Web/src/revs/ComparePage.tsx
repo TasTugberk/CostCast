@@ -5,6 +5,7 @@ import { usd } from '../format';
 import { revWith, shortDate, type RevKind, type RevStatus } from '../projects/types';
 import type { ChangeImpact } from './types';
 import { IMPACT_STATUS } from './impact';
+import { InfoTip } from '../components/InfoTip';
 
 type ItemKind = 'Personnel' | 'Other' | 'Schedule' | 'Rates' | 'Shares';
 type Change = 'Added' | 'Removed' | 'Changed' | 'Unchanged';
@@ -205,8 +206,12 @@ export function ComparePage() {
 
         <section className="card" aria-labelledby="cost-h" style={{ overflow: 'hidden' }}>
           <div className="sec-head" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
-            <h2 id="cost-h" className="h side-title" style={{ fontSize: 19 }}>Değişen kalemler</h2>
-            <span className="muted small" style={{ lineHeight: 1.5 }}>Sizin değiştirdiğiniz satırlar, ardından toplamın tutması için takvim, unvan maliyetleri ve oranlar. Kalemler {revWith(a.number, 'loc')}ki varsayımlarla fiyatlanır; "Teklife etkisi" kurum payı ve tolerans dahildir ve hepsi birlikte farkı verir.</span>
+            <h2 id="cost-h" className="h side-title" style={{ fontSize: 19 }}>Değişen kalemler
+              <InfoTip label="Değişen kalemler nasıl okunur?" width={380}>
+                <p>Önce sizin değiştirdiğiniz satırlar, ardından toplamın tutması için takvim, unvan maliyetleri ve oranlar.</p>
+                <p>Kalemler {revWith(a.number, 'loc')}ki varsayımlarla fiyatlanır; "Teklife etkisi" kurum payı ve tolerans dahildir ve hepsi birlikte farkı verir.</p>
+              </InfoTip>
+            </h2>
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table className="tbl">

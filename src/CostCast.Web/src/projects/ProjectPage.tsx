@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import { usd, tlOf } from '../format';
 import { PmChip } from './ProjectsPage';
 import { period, revLine, revWith, shortDate, STATE, type AzureProject, type PersonRef, type ProjectDetail, type RevSummary } from './types';
+import { InfoTip } from '../components/InfoTip';
 
 const OUTCOMES = [
   { v: 'Won', label: 'Kabul edildi', bg: '#DCFCE7', fg: '#166534', bd: '#16A34A' },
@@ -98,7 +99,7 @@ export function ProjectPage() {
 
       <div className="cols">
         <div className="stack" style={{ flex: '999 1 640px', minWidth: 0, gap: 12 }}>
-          <div className="head-row"><h2 className="h section-title">Rev geçmişi</h2><span className="muted small">Her Rev: müşteriden gelen ve bizim yanıtımız. Gönderilen Rev'ler kilitlidir.</span></div>
+          <div className="head-row"><h2 className="h section-title">Rev geçmişi<InfoTip label="Rev nedir?"><p>Her Rev: müşteriden gelen ve bizim yanıtımız. Gönderilen Rev'ler kilitlidir.</p></InfoTip></h2></div>
           {p.revs.map((r) => <RevCard key={r.id} r={r} projectId={p.id} current={r === latest && open} />)}
         </div>
         <aside className="side">

@@ -4,6 +4,7 @@ import { api } from '../api';
 import { DateInput } from '../DateInput';
 import { usd } from '../format';
 import { STATE, type ProjectState } from '../projects/types';
+import { InfoTip } from '../components/InfoTip';
 
 interface Kpis { sentCount: number; sentValue: number; newProjects: number; wonCount: number; wonValue: number; lostCount: number; lostValue: number; cancelledCount: number; winRate: number | null; avgChangePercent: number | null; avgRounds: number | null }
 interface Month { month: string; sentCount: number; sentValue: number; wonCount: number; wonValue: number; lostCount: number }
@@ -52,11 +53,13 @@ export function ReportsPage() {
     <main className="page wide">
       <div className="head-row">
         <div className="stack" style={{ gap: 6 }}>
-          <h1 className="h page-title">Raporlar</h1>
-          <p className="muted" style={{ maxWidth: 760 }}>
-            Dönem içinde gönderilen teklifler ve sonuçlanan projeler. Tutarlar USD teklif tutarıdır (kurum payı ve tolerans dahil); bir projenin değeri son gönderilen teklifidir.
-            {r && !r.seesAll && ' Yalnızca yönettiğiniz projeler.'}
-          </p>
+          <h1 className="h page-title">Raporlar
+            <InfoTip label="Raporlar nasıl hesaplanır?">
+              <p>Dönem içinde gönderilen teklifler ve sonuçlanan projeler.</p>
+              <p>Tutarlar USD teklif tutarıdır (kurum payı ve tolerans dahil); bir projenin değeri son gönderilen teklifidir.</p>
+            </InfoTip>
+          </h1>
+          {r && !r.seesAll && <p className="muted small">Yalnızca yönettiğiniz projeler.</p>}
         </div>
         <a className="btn-sec link-btn" href={'/api/reports/projects/csv?' + qs} download>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: 8 }}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M7 10l5 5 5-5" /><path d="M12 15V3" /></svg>

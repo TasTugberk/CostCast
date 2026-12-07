@@ -7,6 +7,7 @@ import { DateInput, MonthInput } from '../DateInput';
 import { useAuth } from '../auth/AuthContext';
 import { dateTr } from '../format';
 import { period, type AzureProject, type PersonRef } from './types';
+import { InfoTip } from '../components/InfoTip';
 
 interface Unit { id: number; name: string }
 
@@ -90,8 +91,12 @@ export function NewProjectPage() {
       <form className="cols" onSubmit={submit} noValidate>
         <section className="card pad stack" style={{ flex: '999 1 560px', gap: 22 }} aria-label="Proje bilgileri">
           {azureOn && <fieldset className="plain stack" style={{ gap: 10 }}>
-            <legend className="lbl">Azure DevOps projesi</legend>
-            <span className="muted small">Azure DevOps'ta üyesi olduğunuz projeler. Birini seçerseniz toplantı notları o projeye görev olarak yayımlanır. İsterseniz bağlamadan başlayıp sonra bağlayabilirsiniz.</span>
+            <legend className="lbl">Azure DevOps projesi
+              <InfoTip label="Azure DevOps bağlantısı ne işe yarar?">
+                <p>Azure DevOps'ta üyesi olduğunuz projeler. Birini seçerseniz toplantı notları o projeye görev olarak yayımlanır.</p>
+                <p>İsterseniz bağlamadan başlayıp sonra proje sayfasından bağlayabilirsiniz.</p>
+              </InfoTip>
+            </legend>
             {azureError && <span className="alert-warn small">{azureError} {azureError.includes('Hesabım') ? <Link to="/hesabim" state={backTo('/projeler/yeni', 'Yeni proje sayfasına dön')}>Hesabım'a git</Link> : 'Projeyi şimdi bağlamadan oluşturup sonra bağlayabilirsiniz.'}</span>}
             {azure.map((p) => (
               <label key={p.name} className={'opt' + (az === p.name ? ' on' : '')}>

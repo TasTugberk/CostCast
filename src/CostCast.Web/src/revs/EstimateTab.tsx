@@ -9,6 +9,7 @@ import { categoryColor, categoryName, costSeries, type Category } from './catego
 import { revWith } from '../projects/types';
 import { useRev } from './RevLayout';
 import type { Cost, OtherLine, PersonnelLine } from './types';
+import { InfoTip } from '../components/InfoTip';
 
 interface Catalog { titles: { id: number; name: string; sortOrder: number }[]; units: { id: number; name: string }[]; categories: Category[] }
 
@@ -77,9 +78,14 @@ export function EstimateTab() {
   return (
     <div className="cols">
       <div className="stack" style={{ flex: '999 1 680px', minWidth: 0, gap: 16 }}>
-        <div className="banner blue">
-          <span className="grow">Her satır, kişinin <b>çalıştığı aylar</b> için hesaplanır: kişi sayısı × çalışma oranı × unvanın o aydaki maliyeti. {rev.assumptions.salaryRaises.some((p) => p) ? <>Maaş güncellemeleri ({raisesText(rev.assumptions.salaryRaises)}) takvimdeki bu aylarda eklenir.</> : 'Bu Rev\'de maaş artışı yok.'} Unvan maliyetleri <Link to="/unvanlar">Unvanlar ve Maliyetler</Link> sayfasından gelir{prev ? <>; {revWith(prev.number, 'dat')} göre değişen satırlar <mark>sarı</mark> işaretlidir</> : ''}.</span>
-        </div>
+        <span className="row small muted" style={{ alignItems: 'center', gap: 2 }}>
+          {prev ? <>{revWith(prev.number, 'dat')} göre değişen satırlar <mark style={{ margin: '0 4px' }}>sarı</mark> işaretli.</> : 'Maliyet nasıl hesaplanır?'}
+          <InfoTip label="Maliyet nasıl hesaplanır?" width={380}>
+            <p>Her satır, kişinin <b>çalıştığı aylar</b> için hesaplanır: kişi sayısı × çalışma oranı × unvanın o aydaki maliyeti.</p>
+            <p>{rev.assumptions.salaryRaises.some((p) => p) ? <>Maaş güncellemeleri ({raisesText(rev.assumptions.salaryRaises)}) takvimdeki bu aylarda eklenir.</> : 'Bu Rev\'de maaş artışı yok.'}</p>
+            <p>Unvan maliyetleri <Link to="/unvanlar">Unvanlar ve Maliyetler</Link> sayfasından gelir.</p>
+          </InfoTip>
+        </span>
 
         {sections.map((unitId, ui) => {
           const idx = personnel.map((l, i) => ({ l, i })).filter((x) => x.l.unitId === unitId);

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth/AuthContext';
+import { InfoTip } from '../components/InfoTip';
 import { dateTr, num, parseTr, pct } from '../format';
 import { RaiseEditor, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
 import { DateNote, MonthInput } from '../DateInput';
@@ -115,11 +116,14 @@ export function TitleCostsPage() {
 
   return (
     <main className="page wide">
-      <div className="stack" style={{ gap: 6, maxWidth: 760 }}>
-        <h1 className="h page-title">Unvanlar ve Maliyetler</h1>
-        <p className="muted">Her unvanın aylık maliyeti tablolar hâlinde tutulur; her tablo bir tarihten itibaren geçerlidir. Yeni tablo, o ay için varsayılan maaş artışının yerine geçer. Gönderilmiş Rev'ler dondurulduğu için değişmez.</p>
-        <p className="muted small">Tutarlar USD girilir ve gösterilir; altındaki TL karşılığı varsayılan kurla (1 USD = {rate.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺) hesaplanır.</p>
-      </div>
+      <h1 className="h page-title">Unvanlar ve Maliyetler
+        <InfoTip label="Unvan maliyetleri nasıl kullanılır?" width={380}>
+          <p>Her unvanın aylık maliyeti tablolar hâlinde tutulur; her tablo bir tarihten itibaren geçerlidir. Yeni tablo, o ay için varsayılan maaş artışının yerine geçer.</p>
+          <p>Tutarlar USD girilir ve gösterilir; altındaki TL karşılığı varsayılan kurla (1 USD = {rate.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺) hesaplanır.</p>
+          <p>Yeni bir tablo kaydedildiğinde taslak Rev'lerde uyarı çıkar; teklif ekibi yeni tutarları kullanıp kullanmamaya karar verir. Gönderilmiş Rev'ler ve kabul edilen projeler etkilenmez; o tutarlar dondurulmuştur.</p>
+          <p>Unvanlar aylık maliyete göre sıralanır. Yeni unvan tüm projelerde seçilebilir hale gelir; tutarı son kayıtlı tabloya eklenir.</p>
+        </InfoTip>
+      </h1>
       {error && <div role="alert" className="alert-error">{error}</div>}
       {msg && <div role="status" className="alert-ok">{msg}</div>}
 
@@ -168,7 +172,13 @@ export function TitleCostsPage() {
       <div className="cols">
         <div className="stack" style={{ flex: '999 1 620px', minWidth: 0, gap: 16 }}>
         <section className="card" aria-label="Unvanlar" style={{ minWidth: 0, overflow: 'hidden' }}>
-          <div className="list-head"><span>Unvan</span><span>Aylık maliyet (kişi başı){!canEdit && <span aria-hidden="true">*</span>}</span></div>
+          <div className="list-head"><span>Unvan</span><span className="row" style={{ gap: 0, alignItems: 'center' }}>Aylık maliyet (kişi başı){!canEdit && <span aria-hidden="true">*</span>}
+            <InfoTip label="Aylık maliyete neler dahil?" width={300}>
+              <p><b>Aylık maliyete neler dahil?</b></p>
+              <ul><li>Brüt maaş</li><li>İşveren SGK ve işsizlik sigortası payı</li><li>Yemek, ulaşım gibi yan ödemeler</li></ul>
+              <p>Kısacası: bir kişinin kuruma bir aylık toplam maliyeti.</p>
+            </InfoTip>
+          </span></div>
           {rows.map(({ t, v, lvl, pal, w, ratio, missing: empty }) => {
             // Compare with the table before (or, while editing, the latest table in USD); tables in different currencies are not compared.
             const base = draft ? latestInUsd(t.id) : prev && prev.currency === shown?.currency ? inUsd(prev, t.id) : undefined;
@@ -207,27 +217,18 @@ export function TitleCostsPage() {
             );
           })}
           {canEdit && !draft && <AddTitle rate={rate} onAdded={async (m) => { await load(); setMsg(m); }} onError={setError} />}
-          <div className="list-foot stack" style={{ gap: 4 }}>
-            <p className="muted small" style={{ margin: 0 }}>Unvanlar aylık maliyete göre sıralanır. Yeni unvan tüm projelerde seçilebilir hale gelir; tutarı son kayıtlı tabloya eklenir.</p>
-            {!canEdit && <p className="muted" style={{ margin: 0, fontSize: 12, textAlign: 'right' }}>* Tutarları takım liderleri ve yöneticiler değiştirir.</p>}
-          </div>
+          {!canEdit && (
+            <div className="list-foot">
+              <p className="muted" style={{ margin: 0, fontSize: 12, textAlign: 'right' }}>* Tutarları takım liderleri ve yöneticiler değiştirir.</p>
+            </div>
+          )}
         </section>
         <Raises rates={cat.rates} canEdit={canEdit} onSaved={async (m) => { await load(); setMsg(m); }} onError={setError} />
         </div>
 
-        <aside className="side">
+        <aside className="side sticky">
           <Units units={cat.units} canEdit={canEdit} onAdded={async (m) => { await load(); setMsg(m); }} onError={setError} />
           <Rates rates={cat.rates} canEdit={canEdit} onSaved={async (m) => { await load(); setMsg(m); }} onError={setError} />
-          <section className="card pad stack">
-            <h2 className="h side-title">Bu değişiklik neyi etkiler?</h2>
-            <p className="muted small">Yeni bir tablo kaydedildiğinde taslak Rev'lerde uyarı çıkar; teklif ekibi yeni tutarları kullanıp kullanmamaya karar verir.</p>
-            <p className="muted small">Gönderilmiş Rev'ler ve kabul edilen projeler etkilenmez; o tutarlar dondurulmuştur.</p>
-          </section>
-          <section className="card pad stack">
-            <h2 className="h side-title">Aylık maliyete neler dahil?</h2>
-            <ul className="checks"><li>Brüt maaş</li><li>İşveren SGK ve işsizlik sigortası payı</li><li>Yemek, ulaşım gibi yan ödemeler</li></ul>
-            <p className="muted small">Kısacası: bir kişinin kuruma bir aylık toplam maliyeti.</p>
-          </section>
         </aside>
       </div>
     </main>
@@ -276,8 +277,13 @@ function Raises({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: b
   }
   return (
     <section className="card pad stack" aria-labelledby="ra-h">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <h2 id="ra-h" className="h side-title">Varsayılan maaş güncellemeleri</h2>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <h2 id="ra-h" className="h side-title">Varsayılan maaş güncellemeleri
+          <InfoTip label="Maaş güncellemeleri nasıl uygulanır?">
+            <p>Artış olan aya oran yazın; o ay tüm unvanların aylık maliyetine uygulanır. Boş bırakılan ayda artış olmaz.</p>
+            <p>Yeni açılan Rev'ler bu oranlarla başlar; bir Rev'in kendi oranları o Rev'in "Varsayımlar ve dönemler" sekmesinden değiştirilir.</p>
+          </InfoTip>
+        </h2>
         {canEdit && (
           <span className="row" style={{ gap: 8 }}>
             {dirty && <button className="btn-sec" type="button" onClick={() => setRaises(toRaiseInputs(rates.salaryRaises))}>Vazgeç</button>}
@@ -285,7 +291,6 @@ function Raises({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: b
           </span>
         )}
       </div>
-      <p className="muted small" style={{ margin: 0 }}>Artış olan aya oran yazın; o ay tüm unvanların aylık maliyetine uygulanır. Yeni açılan Rev'ler bu oranlarla başlar; bir Rev'in kendi oranları "Varsayımlar ve dönemler" sekmesinden değiştirilir.</p>
       <RaiseEditor value={raises} disabled={!canEdit} columns={6} onChange={setRaises} />
     </section>
   );
@@ -309,8 +314,11 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
   );
   return (
     <section className="card pad stack" aria-labelledby="rt-h">
-      <h2 id="rt-h" className="h side-title">Varsayılan oranlar</h2>
-      <p className="muted small">Yeni açılan Rev'ler bu oranlarla başlar. Bir Rev'in kendi oranları o Rev'in "Varsayımlar ve dönemler" sekmesinden değiştirilir; Rev gönderilince dondurulur.</p>
+      <h2 id="rt-h" className="h side-title">Varsayılan oranlar
+        <InfoTip label="Varsayılan oranlar nerede kullanılır?" width={300}>
+          <p>Yeni açılan Rev'ler bu oranlarla başlar. Bir Rev'in kendi oranları o Rev'in "Varsayımlar ve dönemler" sekmesinden değiştirilir; Rev gönderilince dondurulur.</p>
+        </InfoTip>
+      </h2>
       {field('infl', 'Fiyat artışı (yıllık)', 'Diğer giderler, alım ayına kadar', '%')}
       {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir', '%')}
       {field('tol', 'Tolerans', 'Öngörülemeyen giderler için', '%')}
@@ -336,7 +344,6 @@ function Units({ units, canEdit, onAdded, onError }: { units: Unit[]; canEdit: b
   return (
     <section className="card pad stack" aria-labelledby="un-h">
       <h2 id="un-h" className="h side-title">Birimler</h2>
-      <p className="muted small">Projelerde seçilebilen birimler.</p>
       <div className="chips">{units.map((u) => <span key={u.id} className="chip">{u.name}</span>)}</div>
       {canEdit && !open && <button className="btn-ghost" type="button" onClick={() => setOpen(true)}>+ Birim ekle</button>}
       {canEdit && open && (

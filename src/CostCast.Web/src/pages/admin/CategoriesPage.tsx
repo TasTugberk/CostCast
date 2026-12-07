@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../api';
 import { BackLink } from '../../BackLink';
 import { categoryColor, type Category } from '../../revs/categories';
+import { InfoTip } from '../../components/InfoTip';
 
 /** Yönetim › Gider kategorileri: only admins. The categories PMs choose for each other cost line (Seyahat, Demirbaş …). */
 export function CategoriesPage() {
@@ -40,10 +41,12 @@ export function CategoriesPage() {
   return (
     <main className="page">
       <BackLink />
-      <div className="stack" style={{ gap: 6 }}>
-        <h1 className="h page-title">Gider kategorileri</h1>
-        <p className="muted">Proje yöneticileri Maliyet hesabındaki her diğer gider kalemi için buradan bir kategori seçer. Maliyet grafikleri giderleri bu kategorilere göre ayrı gösterir; sıralama, listelerdeki ve grafiklerdeki sıradır.</p>
-      </div>
+      <h1 className="h page-title">Gider kategorileri
+        <InfoTip label="Gider kategorileri nasıl kullanılır?" width={380}>
+          <p>Proje yöneticileri Maliyet hesabındaki her diğer gider kalemi için buradan bir kategori seçer. Maliyet grafikleri giderleri bu kategorilere göre ayrı gösterir; sıralama, listelerdeki ve grafiklerdeki sıradır.</p>
+          <p>Kullanılan bir kategori silinemez; yeni kalemlerde çıkmaması için pasif yapın. Pasif kategoriyi kullanan kalemler ve gönderilmiş Rev'ler olduğu gibi kalır. Ad değişikliği tüm Rev'lerde görünür.</p>
+        </InfoTip>
+      </h1>
 
       {error && <div role="alert" className="alert-error">{error}</div>}
       {msg && <div role="status" className="alert-ok">{msg}</div>}
@@ -108,7 +111,6 @@ export function CategoriesPage() {
           </tbody>
         </table>
       </section>
-      <p className="muted small">Kullanılan bir kategori silinemez; yeni kalemlerde çıkmaması için pasif yapın. Pasif kategoriyi kullanan kalemler ve gönderilmiş Rev'ler olduğu gibi kalır. Ad değişikliği tüm Rev'lerde görünür.</p>
     </main>
   );
 }

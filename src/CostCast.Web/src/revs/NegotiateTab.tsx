@@ -5,6 +5,7 @@ import { parseTr, usd } from '../format';
 import { amountText } from '../AmountInput';
 import { revWith, shortDate } from '../projects/types';
 import { useRev } from './RevLayout';
+import { InfoTip } from '../components/InfoTip';
 
 export interface Changes { durationMonths: number | null; people: Record<string, number>; prices: Record<string, number> }
 interface Line { id: number; unitId: number; unit: string; title: string; people: number; startMonth: number; months: number; workRatioPercent: number }
@@ -159,8 +160,12 @@ export function NegotiateTab() {
 
       <section className="card pad stack" aria-labelledby="tg-h" style={{ gap: 18 }}>
         <div className="stack" style={{ gap: 4 }}>
-          <h2 id="tg-h" className="h side-title" style={{ fontSize: 21 }}>Müşterinin isteği</h2>
-          <span className="muted">Müşteri indirim isterse hedef tutarı girin. Kurum payı ve tolerans maliyetin üzerine eklenir ve pazarlıkta düşürülmez; teklifi düşürmek için aşağıda kapsamı, süreyi veya giderleri değiştirin.</span>
+          <h2 id="tg-h" className="h side-title" style={{ fontSize: 21 }}>Müşterinin isteği
+            <InfoTip label="Hedef tutar nasıl kullanılır?">
+              <p>Müşteri indirim isterse hedef tutarı girin.</p>
+              <p>Kurum payı ve tolerans maliyetin üzerine eklenir ve pazarlıkta düşürülmez; teklifi düşürmek için aşağıda kapsamı, süreyi veya giderleri değiştirin.</p>
+            </InfoTip>
+          </h2>
         </div>
         <div className="row" style={{ gap: 24, alignItems: 'flex-end' }}>
           <div className="stack" style={{ flex: '1 1 360px', gap: 8 }}>
@@ -188,7 +193,12 @@ export function NegotiateTab() {
 
       <section className="card pad stack" aria-labelledby="sc-h" style={{ gap: 20 }}>
         <div className="stack" style={{ gap: 4 }}>
-          <h2 id="sc-h" className="h side-title" style={{ fontSize: 21 }}>Ne değiştirirsek ne olur?</h2>
+          <h2 id="sc-h" className="h side-title" style={{ fontSize: 21 }}>Ne değiştirirsek ne olur?
+            <InfoTip label="Senaryolar nasıl hesaplanır?">
+              <p>Tüm tutarlara maaş güncellemeleri ve fiyat artışları, kurum payı ve tolerans dahildir.</p>
+              <p>Senaryolar her açılışta güncel unvan maliyetleri ve varsayımlarla yeniden hesaplanır.</p>
+            </InfoTip>
+          </h2>
           <span className="muted">Senaryolar Rev'i değiştirmez. Uygun olanı kaydedin; beğendiğinizi {neg.editable ? `taslak ${revWith(n, 'dat')} uygulayın` : `Rev.${n} gönderildiği için onunla Rev.${n + 1} açın`}.</span>
         </div>
 
@@ -333,7 +343,6 @@ export function NegotiateTab() {
         <span className="stack" style={{ gap: 0 }}><span className="small muted">Senaryo</span><b className="h num" style={{ color: 'var(--gold-ink)' }}>{usd(res.offer)}</b></span>
         <span className={'small num ' + (goal.kind === 'met' ? 'down' : goal.kind === 'short' ? 'up' : 'muted')} style={{ fontWeight: 700, textAlign: 'right' }}>{empty ? `Rev.${n} ile aynı` : sg(d)}<br />{goal.short !== '—' ? goal.short : ''}</span>
       </div>
-      <p className="muted small">Tüm tutarlara maaş güncellemeleri ve fiyat artışları, kurum payı ve tolerans dahildir. Senaryolar her açılışta güncel unvan maliyetleri ve varsayımlarla yeniden hesaplanır.</p>
     </div>
   );
 }

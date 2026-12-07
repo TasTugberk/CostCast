@@ -9,6 +9,7 @@ import { Section, useRev } from './RevLayout';
 import { ARTICLE_KIND, shownKind } from './ComparePage';
 import { fileSize, type ContractChange, type Doc, type DocumentKind } from './types';
 import { IMPACT_OPTIONS, IMPACT_STATUS, impactDecided } from './impact';
+import { InfoTip } from '../components/InfoTip';
 
 /** Rev özeti (design/Rev.dc.html). */
 export function RevSummaryTab() {
@@ -151,7 +152,7 @@ function Readiness() {
 
   return (
     <section className="card pad stack" aria-labelledby="ready-h" style={{ borderColor: ready ? 'var(--gold)' : undefined }}>
-      <div className="kv"><h2 id="ready-h" className="h side-title">Teklife hazırlık</h2><span className="muted num">{done}/{rev.checklist.length} adım</span></div>
+      <div className="kv"><h2 id="ready-h" className="h side-title">Teklife hazırlık<InfoTip label="Gönderildi olarak işaretlemek ne demek?" width={300}><p>Belgeleri müşteriye her zamanki yoldan siz gönderirsiniz; uygulama yalnızca kaydeder.</p><p>İşaretleyince Rev dondurulur: tutarlar, varsayımlar ve belgeler değişmez.</p></InfoTip></h2><span className="muted num">{done}/{rev.checklist.length} adım</span></div>
       <ul className="checklist">
         {rev.checklist.map((s) => (
           <li key={s.key}>
@@ -166,7 +167,7 @@ function Readiness() {
         ))}
       </ul>
       {rev.editable && !confirm && <button className="btn-gold" type="button" disabled={!ready} onClick={() => setConfirm(true)}>Gönderildi olarak işaretle</button>}
-      {rev.editable && !confirm && <span className="muted small">{ready ? 'İşaretleyince bu Rev dondurulur.' : `${rev.checklist.length - done} adım eksik. Eksik adımın adına tıklayarak tamamlayın.`} Belgeleri müşteriye her zamanki yoldan siz gönderirsiniz; uygulama yalnızca kaydeder.</span>}
+      {rev.editable && !confirm && <span className="muted small">{ready ? 'İşaretleyince bu Rev dondurulur.' : `${rev.checklist.length - done} adım eksik. Eksik adımın adına tıklayarak tamamlayın.`}</span>}
       {confirm && (
         <div role="alertdialog" aria-labelledby="cf-h" className="confirm">
           <b id="cf-h">Rev.{rev.number} gönderildi olarak işaretlensin mi?</b>
@@ -197,9 +198,15 @@ function Changes() {
   }
 
   return (
-    <Section id="maddeler" title={`Değişen maddeler (${list.length})`} aside={list.length > 0 && <span className="num small" style={{ fontWeight: 600, color: evaluated === list.length ? 'var(--down)' : 'var(--gold-ink)' }}>{evaluated}/{list.length} değerlendirildi{unknown ? ` · ${unknown} henüz bilinmiyor` : ''}</span>}>
+    <Section id="maddeler" title={`Değişen maddeler (${list.length})`}
+      info={rev.number > 0 && (
+        <InfoTip label="Değişen maddeler nasıl bulunur?" width={380}>
+          <p>Müşterinin dosyası yüklenince maddeler önceki Rev'deki sözleşmeyle otomatik karşılaştırılır; bulunamayanları elle ekleyin.</p>
+          <p>Her değişikliği değerlendirin: maliyeti ya da süreyi etkiliyor mu? "Henüz bilinmiyor" geçicidir; gönderilmeden önce başka bir seçeneğe çevrilmelidir.</p>
+        </InfoTip>
+      )}
+      aside={list.length > 0 && <span className="num small" style={{ fontWeight: 600, color: evaluated === list.length ? 'var(--down)' : 'var(--gold-ink)' }}>{evaluated}/{list.length} değerlendirildi{unknown ? ` · ${unknown} henüz bilinmiyor` : ''}</span>}>
       {rev.number === 0 && <p className="muted small" style={{ marginTop: 0 }}>İlk Rev: önceki sözleşme olmadığı için karşılaştırma yapılmaz.</p>}
-      {rev.number > 0 && <p className="muted small" style={{ marginTop: 0 }}>Müşterinin dosyası yüklenince maddeler önceki Rev'deki sözleşmeyle otomatik karşılaştırılır; bulunamayanları elle ekleyin. Her değişikliği değerlendirin: maliyeti ya da süreyi etkiliyor mu? "Henüz bilinmiyor" geçicidir; gönderilmeden önce başka bir seçeneğe çevrilmelidir.</p>}
       <ol className="arts">
         {list.map((c) => <Article key={c.id} c={c} open={!!open[c.id]} toggle={() => setOpen({ ...open, [c.id]: !open[c.id] })} />)}
       </ol>

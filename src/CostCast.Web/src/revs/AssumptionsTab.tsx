@@ -7,6 +7,7 @@ import { costSeries, type Category } from './categories';
 import { RaiseEditor, raiseError, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
 import { DateInput, DateNote, MonthInput } from '../DateInput';
 import { useRev } from './RevLayout';
+import { InfoTip } from '../components/InfoTip';
 import type { RevDetail } from './types';
 
 interface Sensitivity { salaryRaisePlus1: number; priceIncreasePlus5: number; laterStart: { month: string; difference: number }[] }
@@ -74,33 +75,40 @@ export function AssumptionsTab() {
   return (
     <div className="cols">
       <section className="card pad stack" aria-label="Varsayımlar" style={{ flex: '1 1 340px', gap: 18 }}>
-        <h2 className="h side-title" style={{ fontSize: 19 }}>Varsayımlar</h2>
-        <p className="muted small" style={{ margin: 0 }}>Teklif tutarındaki tüm artışlar bu değerlerden gelir. Bu Rev'e kaydedilir ve Rev gönderilince unvan maliyetleriyle birlikte dondurulur.</p>
+        <h2 className="h side-title" style={{ fontSize: 19 }}>Varsayımlar
+          <InfoTip label="Varsayımlar ne işe yarar?">
+            <p>Teklif tutarındaki tüm artışlar bu değerlerden gelir. Bu Rev'e kaydedilir ve Rev gönderilince unvan maliyetleriyle birlikte dondurulur.</p>
+            <p>Kurum payı ve tolerans pazarlıkta değiştirilmez; yalnızca kurum kararıyla değişir.</p>
+          </InfoTip>
+        </h2>
         <fieldset className="plain stack" style={{ gap: 8 }}>
-          <legend className="field" style={{ marginBottom: 6, padding: 0 }}>Maaş güncellemeleri</legend>
-          <span className="muted small">Artış olan aya oranı yazın; boş bırakılan ayda artış olmaz. Takvim ayıdır, projenin başlangıç ayından bağımsızdır. Oran o ay tüm unvanlara uygulanır.</span>
+          <legend className="field" style={{ marginBottom: 6, padding: 0 }}>Maaş güncellemeleri
+            <InfoTip label="Maaş güncellemeleri nasıl uygulanır?">
+              <p>Artış olan aya oranı yazın; boş bırakılan ayda artış olmaz. Oran o ay tüm unvanlara uygulanır.</p>
+              <p>Takvim ayıdır, projenin başlangıç ayından bağımsızdır: başlangıç değişse de artışlar aynı aylarda olur.</p>
+            </InfoTip>
+          </legend>
           <RaiseEditor value={f.raises} disabled={!edit} defaults={defaults} onChange={(r) => setF({ ...f, raises: r })} />
         </fieldset>
         {field('infl', 'Diğer giderlerde yıllık fiyat artışı', 'Makine, malzeme, seyahat ve hizmet alımları için, alım ayına göre.', { pct: true, width: 90 })}
         {field('priceDate', 'Fiyat tarihi', 'Diğer giderlerin fiyatlarının alındığı ay.', { type: 'month', width: 180 })}
         <div className="row">
-          {field('start', 'Proje başlangıcı', 'Maaş güncellemeleri takvim aylarına bağlıdır; başlangıç değişse de aynı aylarda olur.', { type: 'month', width: 180 })}
+          {field('start', 'Proje başlangıcı', '', { type: 'month', width: 180 })}
           {field('duration', 'Süre (ay)', '', { type: 'number', width: 90 })}
         </div>
         <div className="row">
           {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir.', { pct: true, width: 90 })}
           {field('tol', 'Tolerans', 'Öngörülemeyen giderler için.', { pct: true, width: 90 })}
         </div>
-        <p className="muted small" style={{ margin: 0 }}>Kurum payı ve tolerans pazarlıkta değiştirilmez; yalnızca kurum kararıyla değişir.</p>
         <div className="stack" style={{ gap: 8, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
-          <label htmlFor="as-usd"><b>Döviz kuru</b></label>
+          <span><label htmlFor="as-usd"><b>Döviz kuru</b></label><InfoTip label="Kur neyi etkiler?" width={300}><p>Tutarlar USD'dir; bu kur yalnızca TL karşılıklarını gösterir.</p></InfoTip></span>
           <span className="row" style={{ alignItems: 'center', gap: 8 }}>
             <span className="muted">1 USD =</span>
             <input id="as-usd" className="input num" inputMode="decimal" disabled={!edit} value={f.usd} onChange={(e) => setF({ ...f, usd: e.target.value })} style={{ width: 110 }} />
             <span className="muted">₺</span>
           </span>
           <DateNote label="Kur tarihi" value={f.usdDate} editable={edit} onChange={(v) => setF({ ...f, usdDate: v })} />
-          <span className="muted small">Tutarlar USD'dir; bu kur yalnızca TL karşılıklarını gösterir.{a.titleCostTableCurrency === 'TRY' && <> Bu Rev'in unvan maliyetleri TL girilmiş bir tablodan geldiği için personel giderleri de bu kurla USD'ye çevrilir: kur değişirse personel gideri de değişir.</>}</span>
+          {a.titleCostTableCurrency === 'TRY' && <span className="small" style={{ color: 'var(--gold-ink)' }}>Bu Rev'in unvan maliyetleri TL girilmiş bir tablodan geldiği için personel giderleri de bu kurla USD'ye çevrilir: kur değişirse personel gideri de değişir.</span>}
         </div>
         <p className="muted small" style={{ margin: 0 }}>Unvan maliyetleri: <b className="ink">{dateTr(a.titleCostTableDate)}</b> tablosu{a.titleCostTableCurrency === 'TRY' ? ' (TL)' : ' (USD)'} (<Link to="/unvanlar">Unvanlar ve Maliyetler</Link>).</p>
         {edit && (
@@ -116,7 +124,6 @@ export function AssumptionsTab() {
       <div className="stack" style={{ flex: '999 1 640px', minWidth: 0, gap: 16 }}>
         <section className="card pad row" style={{ justifyContent: 'space-between', alignItems: 'center', borderColor: 'var(--gold)', boxShadow: 'inset 0 4px 0 var(--gold)' }}>
           <span className="stack" style={{ gap: 2 }}><span className="lbl">Teklif tutarı</span><span className="h num" style={{ fontSize: 34, fontWeight: 700, color: 'var(--gold-ink)' }}>{usd(rev.cost.offer)}</span><span className="muted num">{tlOf(rev.cost.offer, a.usdRate)} · 1 USD = {fmt(a.usdRate, 4)} ₺</span></span>
-          <span className="muted small" style={{ maxWidth: 420 }}>Maliyet hesabıyla aynı tutardır; burada dönemlere dağılımını görürsünüz.</span>
         </section>
         <section className="card" aria-label="Dönemlere göre">
           <div className="sec-head" style={{ flexWrap: 'wrap', gap: 10 }}>
@@ -139,7 +146,12 @@ export function AssumptionsTab() {
         </section>
         {sens && (
           <section className="card pad stack" aria-label="Varsayımlar ne kadar etkili?" style={{ gap: 10 }}>
-            <h2 className="h side-title" style={{ fontSize: 19 }}>Varsayımlar ne kadar etkili?</h2>
+            <h2 className="h side-title" style={{ fontSize: 19 }}>Varsayımlar ne kadar etkili?
+              <InfoTip label="Bu hesap nasıl yapılır?">
+                <p>Kayıtlı varsayımlarla hesaplanır; aynı kadro ve süre. Maaş güncellemeleri yine aynı takvim aylarında.</p>
+                <p>Teklif tutarını değiştirmez.</p>
+              </InfoTip>
+            </h2>
             {a.salaryRaises.some((p) => p) && <span className="kv"><span className="muted">Her maaş artışı 1 puan fazla olursa</span><b className="num">{signedTl(sens.salaryRaisePlus1)}</b></span>}
             <span className="kv"><span className="muted">Fiyat artışı 5 puan fazla olursa</span><b className="num">{signedTl(sens.priceIncreasePlus5)}</b></span>
             <span className="kv" style={{ flexWrap: 'wrap', gap: '8px 12px', alignItems: 'center' }}>
@@ -150,7 +162,6 @@ export function AssumptionsTab() {
                 başlarsa</label>
               <b className="num">{signedTl(sens.laterStart[slip].difference)}</b>
             </span>
-            <span className="muted small">Kayıtlı varsayımlarla hesaplanır; aynı kadro ve süre. Maaş güncellemeleri yine aynı takvim aylarında. Teklif tutarını değiştirmez.</span>
           </section>
         )}
       </div>

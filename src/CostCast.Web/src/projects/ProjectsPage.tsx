@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { usd, tlOf } from '../format';
 import { avatarColor, initials, period, revLine, STATE, type PersonRef, type ProjectListItem } from './types';
+import { InfoTip } from '../components/InfoTip';
 
 /** Projelerim / Ekibin projeleri (design/Main.dc.html). */
 export function ProjectsPage() {
@@ -41,17 +42,24 @@ export function ProjectsPage() {
     <main className="page">
       <div className="head-row">
         <div className="stack" style={{ gap: 6 }}>
-          <h1 className="h page-title">{lead ? 'Ekibin projeleri' : 'Projelerim'}</h1>
+          <h1 className="h page-title">{lead ? 'Ekibin projeleri' : 'Projelerim'}
+            <InfoTip label="CostCast'te teklif nasıl hazırlanır?" width={360}>
+              <p><b>1. Sözleşmeyi yükleyin.</b> Müşterinin Word dosyasını yükleyin; değişen maddeler kendiliğinden listelenir.</p>
+              <p><b>2. Maliyeti güncelleyin.</b> Önceki Rev'in hesabı kopyalanır. Yalnızca değişen kalemleri düzeltin.</p>
+              <p><b>3. Teklif belgesini oluşturun.</b> Belgeleri müşteriye her zamanki yoldan gönderin, Rev'i gönderildi olarak işaretleyin; Rev dondurulur.</p>
+            </InfoTip>
+          </h1>
           <p className="muted">{lead ? 'Takım lideri olarak tüm proje yöneticilerinin projelerini görüyorsunuz.' : 'Yönettiğiniz ve ortak yürüttüğünüz projeler.'}</p>
         </div>
         <Link className="btn-pri link-btn" to="/projeler/yeni">+ Yeni proje</Link>
       </div>
 
-      <section aria-label="Nasıl çalışır" className="steps">
+      {/* First-run guide: shown while there is no project yet; afterwards it is behind the "i" next to the title. */}
+      {items !== null && items.length === 0 && <section aria-label="Nasıl çalışır" className="steps">
         <Step n={1} title="Sözleşmeyi yükleyin" text="Müşterinin Word dosyasını yükleyin; değişen maddeler kendiliğinden listelenir." />
         <Step n={2} title="Maliyeti güncelleyin" text="Önceki Rev'in hesabı kopyalanır. Yalnızca değişen kalemleri düzeltin." />
         <Step n={3} gold title="Teklif belgesini oluşturun" text="Belgeleri müşteriye her zamanki yoldan gönderin, Rev'i gönderildi olarak işaretleyin; Rev dondurulur." />
-      </section>
+      </section>}
 
       {error && <div role="alert" className="alert-error">{error}</div>}
 
