@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { num, parseTr, raisesText, shortUsd, usd, tlOf } from '../format';
+import { num, raisesText, shortUsd, usd, tlOf } from '../format';
+import { AmountInput } from '../AmountInput';
 import { groupByPeriod, PeriodChart, PeriodToggle, SeriesKeys, type PeriodMode } from './PeriodChart';
 import { categoryColor, categoryName, costSeries, type Category } from './categories';
 import { revWith } from '../projects/types';
@@ -183,7 +184,7 @@ export function EstimateTab() {
                   <div className="other-price">
                     <label className="field grow">Fiyat
                       <span className="money" style={{ maxWidth: 'none', background: edit ? '#fff' : 'var(--ground)' }}>
-                        <input className="num" inputMode="numeric" disabled={!edit} value={o.price ? num(o.price) : ''} placeholder="0" onChange={(e) => changeOther(i, { price: parseTr(e.target.value) || 0 })} />
+                        <AmountInput className="num" disabled={!edit} value={o.price} placeholder="0" onChange={(n) => changeOther(i, { price: n })} />
                         <span aria-hidden="true">$</span>
                       </span>
                       <span className="muted num" style={{ fontSize: 13, fontWeight: 400, minHeight: '1.4em' }}>{o.price > 0 ? tlOf(o.price, rev.assumptions.usdRate) : ''}</span>

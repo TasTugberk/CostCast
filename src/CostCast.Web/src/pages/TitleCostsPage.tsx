@@ -12,6 +12,9 @@ interface Table { id: number; effectiveFrom: string; savedAt: string; savedBy: s
 interface Rates { salaryRaises: number[]; priceIncreasePercent: number; kurumPayiPercent: number; tolerancePercent: number; usdRate: number; usdRateDate: string }
 interface Catalog { titles: Title[]; units: Unit[]; tables: Table[]; rates: Rates }
 
+/** An amount as the field shows it: thousands with dots, cents only when there are any (4.500 or 4.500,5). */
+const money = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+
 const PAL = [['#1E3A8A', '#FFFFFF', '#1E3A8A'], ['#1D4ED8', '#FFFFFF', '#1D4ED8'], ['#DBEAFE', '#1E3A8A', '#3B82F6'], ['#EFF6FF', '#1E3A8A', '#60A5FA'], ['#F1F5F9', '#334155', '#93C5FD']];
 
 /** Unvanlar ve Maliyetler (design/Roles.dc.html). Saved tables are read-only; new amounts become a new table. */
@@ -68,7 +71,7 @@ export function TitleCostsPage() {
     if (!cat || !latest) return;
     const d = latest.effectiveFrom.slice(0, 10).split('-').map(Number);
     const next = new Date(Date.UTC(d[0], d[1] - 1 + 6, 1)); // suggest six months after the latest table
-    setDraft(Object.fromEntries(cat.titles.map((t) => [t.id, num(latestInUsd(t.id) ?? 0)])));
+    setDraft(Object.fromEntries(cat.titles.map((t) => [t.id, money(latestInUsd(t.id) ?? 0)])));
     setDraftDate(next.toISOString().slice(0, 7));
     setViewId(latest.id);
     setMsg('');
@@ -176,9 +179,10 @@ export function TitleCostsPage() {
                 <div className="lvl-cost">
                   <label className="money" style={{ borderColor: empty ? '#dc2626' : isChanged ? 'var(--gold)' : undefined, background: empty ? '#FEF2F2' : isChanged ? '#FFFBEB' : draft ? '#fff' : 'var(--ground)' }}>
                     <span className="sr">{t.name} aylık maliyeti</span>
-                    <input className="num" inputMode="numeric" readOnly={!draft} placeholder="0" aria-invalid={empty || undefined} value={draft ? draft[t.id] ?? '' : num(v)}
-                      onChange={(e) => setDraft({ ...draft!, [t.id]: e.target.value })}
-                      onBlur={(e) => { const n = parseTr(e.target.value); if (!isNaN(n)) setDraft({ ...draft!, [t.id]: num(n) }); }} />
+                    {/* Only a draft is edited: in view mode the field is plain read-only text (no focus, no handlers). */}
+                    <input className="num" inputMode="decimal" readOnly={!draft} tabIndex={draft ? undefined : -1} placeholder="0" aria-invalid={empty || undefined} value={draft ? draft[t.id] ?? '' : num(v)}
+                      onChange={draft ? (e) => { const s = e.target.value; setDraft((d) => d && { ...d, [t.id]: s }); } : undefined}
+                      onBlur={draft ? (e) => { const n = parseTr(e.target.value); if (!isNaN(n)) setDraft((d) => d && { ...d, [t.id]: money(n) }); } : undefined} />
                     <span>$</span>
                   </label>
                   {empty

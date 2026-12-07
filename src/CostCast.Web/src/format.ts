@@ -18,6 +18,9 @@ export const shortUsd = (n: number) => (Math.abs(n) >= 1e6
 export function parseTr(input: string): number {
   const s = input.trim().replace(/\s|₺|\$|%/g, '');
   if (!s) return NaN;
+  // Amounts are in USD, so "4500.50" is often typed the English way. With no comma, a single dot followed by one or
+  // two digits is the decimal point; Turkish thousands groups always have three digits (4.500, 1.250.000).
+  if (!s.includes(',') && /^\d+\.\d{1,2}$/.test(s)) return Number(s);
   return Number(s.replace(/\./g, '').replace(',', '.'));
 }
 

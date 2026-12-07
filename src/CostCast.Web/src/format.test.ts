@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { raisesText, yearlyRaise } from './format';
+import { parseTr, raisesText, yearlyRaise } from './format';
 import { raiseError, raisesFromInputs, toRaiseInputs } from './RaiseEditor';
+
+describe('typed amounts', () => {
+  it('reads Turkish numbers', () => {
+    expect(parseTr('4.500')).toBe(4500);
+    expect(parseTr('1.250.000')).toBe(1250000);
+    expect(parseTr('4.500,5')).toBe(4500.5);
+    expect(parseTr('4500,50 $')).toBe(4500.5);
+    expect(parseTr('')).toBeNaN();
+  });
+
+  it('takes a dot with one or two digits after it as the decimal point', () => {
+    expect(parseTr('4500.50')).toBe(4500.5);
+    expect(parseTr('8.5')).toBe(8.5);
+    expect(parseTr('3.798')).toBe(3798);
+  });
+});
 
 const ocakTemmuz = (o: number, t: number) => [o, 0, 0, 0, 0, 0, t, 0, 0, 0, 0, 0];
 
