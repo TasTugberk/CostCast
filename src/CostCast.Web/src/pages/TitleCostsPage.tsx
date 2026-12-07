@@ -137,9 +137,7 @@ export function TitleCostsPage() {
             <span className="muted small grow">
               {shown && (shown.savedBy ? dateTr(shown.savedAt) + ' tarihinde ' + shown.savedBy + ' kaydetti.' : 'Kurulumla gelen tablo.')}
             </span>
-            {canEdit
-              ? <button className="btn-pri small-btn" type="button" onClick={startNew}>Yeni tutarlar gir</button>
-              : <span className="muted small">Tutarları takım liderleri ve yöneticiler değiştirir.</span>}
+            {canEdit && <button className="btn-pri small-btn" type="button" onClick={startNew}>Yeni tutarlar gir</button>}
             {shown?.currency === 'TRY' && (
               <span className="small" style={{ flexBasis: '100%', color: 'var(--gold-ink)' }}>
                 Bu tablo USD'ye geçmeden önce TL girildi. USD tutarlar varsayılan kurla gösteriliyor; Rev'lerde her Rev kendi kuruyla çevirir. İlk USD tablosu için "Yeni tutarlar gir"e basın.
@@ -174,7 +172,7 @@ export function TitleCostsPage() {
 
       <div className="cols">
         <section className="card" aria-label="Unvanlar" style={{ flex: '999 1 620px', minWidth: 0, overflow: 'hidden' }}>
-          <div className="list-head"><span>Unvan</span><span>Aylık maliyet (kişi başı)</span></div>
+          <div className="list-head"><span>Unvan</span><span>Aylık maliyet (kişi başı){!canEdit && <span aria-hidden="true">*</span>}</span></div>
           {rows.map(({ t, v, lvl, pal, w, ratio, missing: empty }) => {
             // Compare with the table before (or, while editing, the latest table in USD); tables in different currencies are not compared.
             const base = draft ? latestInUsd(t.id) : prev && prev.currency === shown?.currency ? inUsd(prev, t.id) : undefined;
@@ -213,7 +211,10 @@ export function TitleCostsPage() {
             );
           })}
           {canEdit && !draft && <AddTitle rate={rate} onAdded={async (m) => { await load(); setMsg(m); }} onError={setError} />}
-          <p className="list-foot muted small">Unvanlar aylık maliyete göre sıralanır. Yeni unvan tüm projelerde seçilebilir hale gelir; tutarı son kayıtlı tabloya eklenir.</p>
+          <div className="list-foot stack" style={{ gap: 4 }}>
+            <p className="muted small" style={{ margin: 0 }}>Unvanlar aylık maliyete göre sıralanır. Yeni unvan tüm projelerde seçilebilir hale gelir; tutarı son kayıtlı tabloya eklenir.</p>
+            {!canEdit && <p className="muted" style={{ margin: 0, fontSize: 12, textAlign: 'right' }}>* Tutarları takım liderleri ve yöneticiler değiştirir.</p>}
+          </div>
         </section>
 
         <aside className="side">
