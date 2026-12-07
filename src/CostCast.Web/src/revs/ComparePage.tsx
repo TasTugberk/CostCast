@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api';
 import { tl } from '../format';
 import { revWith, shortDate, type RevKind, type RevStatus } from '../projects/types';
-import type { CostImpact } from './types';
+import type { ChangeImpact } from './types';
+import { IMPACT_STATUS } from './impact';
 
 type ItemKind = 'Personnel' | 'Other' | 'Schedule' | 'Rates' | 'Shares';
 type Change = 'Added' | 'Removed' | 'Changed' | 'Unchanged';
@@ -12,7 +13,7 @@ type ArticleKind = 'Changed' | 'Added' | 'Removed' | 'AddedManually';
 interface Side { number: number; status: RevStatus; sentOn: string | null; offer: number; usdRate: number; kurumPayiPercent: number; tolerancePercent: number }
 interface Item { kind: ItemKind; change: Change; name: string; sub: string; before: string; after: string; impact: number }
 interface Round { number: number; kind: RevKind; reason: string | null; receivedOn: string | null }
-interface Article { revNumber: number; articleNo: string; title: string | null; kind: ArticleKind; before: string | null; after: string | null; clientComment: string | null; impact: CostImpact; costLink: string | null }
+interface Article { revNumber: number; articleNo: string; title: string | null; kind: ArticleKind; before: string | null; after: string | null; clientComment: string | null; impact: ChangeImpact; costLink: string | null }
 export interface RevCompare {
   projectId: number; projectName: string; revs: { number: number; status: RevStatus }[];
   a: Side; b: Side; difference: number; items: Item[]; rounds: Round[]; articles: Article[];
@@ -61,7 +62,7 @@ function ArticleRow({ x, before, after }: { x: Article; before: string; after: s
         <b className="num">Madde {x.articleNo}</b>{x.title && <span>{x.title}</span>}
         <span className="pill" style={{ background: ARTICLE_KIND[shownKind(x)].bg, color: ARTICLE_KIND[shownKind(x)].fg }}>{ARTICLE_KIND[shownKind(x)].label}</span>
         {x.kind === 'AddedManually' && <span className="muted small">elle girildi</span>}
-        {x.impact === 'Yes' && <span className="pill" style={{ background: '#FFEDD5', color: '#9A3412' }}>Maliyeti etkiliyor</span>}
+        {(x.impact === 'Cost' || x.impact === 'Time' || x.impact === 'CostAndTime') && <span className="pill" style={{ background: IMPACT_STATUS[x.impact][1], color: IMPACT_STATUS[x.impact][2] }}>{IMPACT_STATUS[x.impact][0]}</span>}
       </span>
       {x.before && <div className="diff-before"><span className="diff-tag" style={{ color: '#991B1B' }}>{before}</span>{x.before}</div>}
       {x.after && <div className="diff-after"><span className="diff-tag" style={{ color: '#166534' }}>{after}</span>{x.after}</div>}

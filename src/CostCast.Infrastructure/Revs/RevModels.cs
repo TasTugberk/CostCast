@@ -26,7 +26,7 @@ public sealed record CostDto(decimal Personnel, decimal Other, decimal Cost, dec
 /// <summary>A newer title-cost table exists than the one this Rev uses.</summary>
 public sealed record TitleCostUpdateDto(int NewTableId, DateOnly NewTableDate, bool? Decided, decimal OfferWithCurrent, decimal OfferWithNew);
 
-public sealed record ContractChangeDto(int Id, string ArticleNo, string? Title, ContractChangeKind Kind, string? Before, string? After, string? ClientComment, CostImpact Impact, string? CostLink);
+public sealed record ContractChangeDto(int Id, string ArticleNo, string? Title, ContractChangeKind Kind, string? Before, string? After, string? ClientComment, ChangeImpact Impact, string? CostLink);
 public sealed record NoteDto(int Id, string Author, DateTimeOffset CreatedAt, string Text, PublishState PublishState, int? AzureWorkItemId, string? AzureUrl, string? PublishError);
 public sealed record IssueDto(int Id, string Text, string? ArticleNo, int? RevNumber, bool Done);
 public sealed record DocumentDto(int Id, DocumentKind Kind, string FileName, long Size, DateTimeOffset UploadedAt, string UploadedBy, bool Replaced, decimal? OfferAmount, string? ComparisonNote);

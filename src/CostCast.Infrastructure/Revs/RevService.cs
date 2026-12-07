@@ -212,7 +212,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         {
             RevId = rev.Id, ArticleNo = no, Title = req.Title?.Trim(), Kind = ContractChangeKind.AddedManually,
             Before = string.IsNullOrWhiteSpace(req.Before) ? null : req.Before.Trim(), After = req.After.Trim(),
-            ClientComment = string.IsNullOrWhiteSpace(req.ClientComment) ? null : req.ClientComment.Trim(), Impact = CostImpact.NotEvaluated
+            ClientComment = string.IsNullOrWhiteSpace(req.ClientComment) ? null : req.ClientComment.Trim(), Impact = ChangeImpact.NotEvaluated
         };
         rev.ContractChanges.Add(c);
         Touch(rev);
@@ -220,7 +220,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         return c.Id;
     }
 
-    public async Task SetImpactAsync(Actor actor, int projectId, int number, int changeId, CostImpact impact, string? costLink, CancellationToken ct = default)
+    public async Task SetImpactAsync(Actor actor, int projectId, int number, int changeId, ChangeImpact impact, string? costLink, CancellationToken ct = default)
     {
         var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
         var c = rev.ContractChanges.FirstOrDefault(x => x.Id == changeId) ?? throw new RevException("Madde bulunamadı.", 404);
@@ -334,7 +334,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             {
                 RevId = rev.Id, ArticleNo = x.No.Length > 20 ? x.No[..20] : x.No, Title = x.Title is { Length: > 200 } t ? t[..200] : x.Title,
                 Kind = x.Kind switch { ArticleChangeKind.Added => ContractChangeKind.Added, ArticleChangeKind.Removed => ContractChangeKind.Removed, _ => ContractChangeKind.Changed },
-                Before = x.Before, After = x.After, Impact = kept?.Impact ?? CostImpact.NotEvaluated, CostLink = kept?.CostLink
+                Before = x.Before, After = x.After, Impact = kept?.Impact ?? ChangeImpact.NotEvaluated, CostLink = kept?.CostLink
             });
         }
         if (changes.Count == 0) return $"{withWhat[..1].ToUpper(Domain.Formatting.Tr.Culture)}{withWhat[1..]} karşılaştırıldı: madde farkı yok ({after.Count} madde).";
@@ -568,8 +568,8 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         if (rev.Kind == RevKind.Contract && rev.Number > 0)
         {
             var total = rev.ContractChanges.Count;
-            var done = rev.ContractChanges.Count(c => c.Impact is CostImpact.Yes or CostImpact.No);
-            var unknown = rev.ContractChanges.Count(c => c.Impact == CostImpact.Unknown);
+            var done = rev.ContractChanges.Count(c => c.Impact.IsDecided());
+            var unknown = rev.ContractChanges.Count(c => c.Impact == ChangeImpact.Unknown);
             steps.Add(new("articles", "Değişen maddeler değerlendirildi", done == total,
                 total == 0 ? "değişen madde yok" : $"{done}/{total} madde" + (unknown > 0 ? $" · {unknown} henüz bilinmiyor" : "")));
         }

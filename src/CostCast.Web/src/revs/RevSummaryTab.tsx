@@ -7,17 +7,8 @@ import { tl, usd } from '../format';
 import { numSuffix, revWith, shortDate } from '../projects/types';
 import { Section, useRev } from './RevLayout';
 import { ARTICLE_KIND, shownKind } from './ComparePage';
-import { fileSize, type ContractChange, type CostImpact, type Doc, type DocumentKind } from './types';
-
-const IMPACT: { v: CostImpact; label: string; bg: string; fg: string; bd: string }[] = [
-  { v: 'Yes', label: 'Evet', bg: '#FFEDD5', fg: '#9A3412', bd: '#EA580C' },
-  { v: 'No', label: 'Hayır', bg: '#DCFCE7', fg: '#166534', bd: '#16A34A' },
-  { v: 'Unknown', label: 'Henüz bilinmiyor', bg: '#E2E8F0', fg: '#0F172A', bd: '#334155' }
-];
-const STATUS: Record<CostImpact, [string, string, string]> = {
-  Yes: ['Maliyeti etkiliyor', '#FFF7ED', '#9A3412'], No: ['Etkilemiyor', '#F0FDF4', '#166534'],
-  Unknown: ['Henüz bilinmiyor', '#F1F5F9', '#334155'], NotEvaluated: ['Değerlendirilmedi', '#FFFBEB', '#854D0E']
-};
+import { fileSize, type ContractChange, type Doc, type DocumentKind } from './types';
+import { IMPACT_OPTIONS, IMPACT_STATUS, impactDecided } from './impact';
 
 /** Rev özeti (design/Rev.dc.html). */
 export function RevSummaryTab() {
@@ -197,7 +188,7 @@ function Changes() {
   const [form, setForm] = useState(false);
   const [f, setF] = useState({ articleNo: '', title: '', before: '', after: '', clientComment: '' });
   const list = rev.contractChanges;
-  const evaluated = list.filter((c) => c.impact === 'Yes' || c.impact === 'No').length;
+  const evaluated = list.filter((c) => impactDecided(c.impact)).length;
   const unknown = list.filter((c) => c.impact === 'Unknown').length;
 
   async function add(e: FormEvent) {
@@ -208,7 +199,7 @@ function Changes() {
   return (
     <Section id="maddeler" title={`Değişen maddeler (${list.length})`} aside={list.length > 0 && <span className="num small" style={{ fontWeight: 600, color: evaluated === list.length ? 'var(--down)' : 'var(--gold-ink)' }}>{evaluated}/{list.length} değerlendirildi{unknown ? ` · ${unknown} henüz bilinmiyor` : ''}</span>}>
       {rev.number === 0 && <p className="muted small" style={{ marginTop: 0 }}>İlk Rev: önceki sözleşme olmadığı için karşılaştırma yapılmaz.</p>}
-      {rev.number > 0 && <p className="muted small" style={{ marginTop: 0 }}>Müşterinin dosyası yüklenince maddeler önceki Rev'deki sözleşmeyle otomatik karşılaştırılır; bulunamayanları elle ekleyin. Her değişikliği değerlendirin: maliyeti etkiliyor mu? "Henüz bilinmiyor" geçicidir; gönderilmeden önce Evet ya da Hayır'a çevrilmelidir.</p>}
+      {rev.number > 0 && <p className="muted small" style={{ marginTop: 0 }}>Müşterinin dosyası yüklenince maddeler önceki Rev'deki sözleşmeyle otomatik karşılaştırılır; bulunamayanları elle ekleyin. Her değişikliği değerlendirin: maliyeti ya da süreyi etkiliyor mu? "Henüz bilinmiyor" geçicidir; gönderilmeden önce başka bir seçeneğe çevrilmelidir.</p>}
       <ol className="arts">
         {list.map((c) => <Article key={c.id} c={c} open={!!open[c.id]} toggle={() => setOpen({ ...open, [c.id]: !open[c.id] })} />)}
       </ol>
@@ -231,7 +222,7 @@ function Changes() {
 
 function Article({ c, open, toggle }: { c: ContractChange; open: boolean; toggle: () => void }) {
   const { rev, base, run } = useRev();
-  const st = STATUS[c.impact];
+  const st = IMPACT_STATUS[c.impact];
   return (
     <li className="art">
       <button className="art-hd" type="button" aria-expanded={open} onClick={toggle}>
@@ -247,9 +238,9 @@ function Article({ c, open, toggle }: { c: ContractChange; open: boolean; toggle
           {c.after && <div className="diff after"><span>REV.{rev.number}</span>{c.after}</div>}
           {c.clientComment && <div className="note"><b>Müşterinin yorumu:</b> {c.clientComment}</div>}
           <div className="row" style={{ alignItems: 'center' }}>
-            <span className="lbl">Maliyeti etkiliyor mu?</span>
-            <span role="group" aria-label={`Madde ${c.articleNo} maliyeti etkiliyor mu`} className="row" style={{ gap: 6 }}>
-              {IMPACT.map((o) => {
+            <span className="lbl">Maliyeti ya da süreyi etkiliyor mu?</span>
+            <span role="group" aria-label={`Madde ${c.articleNo} maliyeti ya da süreyi etkiliyor mu`} className="row" style={{ gap: 6 }}>
+              {IMPACT_OPTIONS.map((o) => {
                 const on = c.impact === o.v;
                 return <button key={o.v} type="button" className="seg" aria-pressed={on} disabled={!rev.editable}
                   style={on ? { background: o.bg, color: o.fg, borderColor: o.bd, borderWidth: 2 } : undefined}

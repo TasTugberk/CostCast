@@ -206,7 +206,7 @@ public class ContractChange
     public string? Before { get; set; }
     public string? After { get; set; }
     public string? ClientComment { get; set; }
-    public CostImpact Impact { get; set; }
+    public ChangeImpact Impact { get; set; }
     public string? CostLink { get; set; }
 }
 

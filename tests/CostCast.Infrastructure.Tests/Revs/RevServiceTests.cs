@@ -262,12 +262,12 @@ public class RevServiceTests
         Assert.Equal(["Ek-2", "9", "14"], rev1.ContractChanges.Select(c => c.ArticleNo).OrderBy(x => x == "Ek-2" ? "" : x.PadLeft(3)));
         var nine = rev1.ContractChanges.Single(c => c.ArticleNo == "9");
         Assert.Equal((ContractChangeKind.Changed, "Fabrika kabul testi.", "Fabrika ve saha kabul testi."), (nine.Kind, nine.Before, nine.After));
-        await _revs.SetImpactAsync(_kaya, _pid, 1, nine.Id, CostImpact.Yes, "Test ve Doğrulama · saha testi");
+        await _revs.SetImpactAsync(_kaya, _pid, 1, nine.Id, ChangeImpact.Cost, "Test ve Doğrulama · saha testi");
 
         // A corrected file: the assessment of the unchanged article 9 is kept, the hand-entered article stays.
         await _revs.UploadAsync(_kaya, _pid, 1, DocumentKind.ClientContract, "Sozlesme_musteri_v2b.docx", "application/octet-stream", theirs);
         rev1 = await _revs.GetAsync(_kaya, _pid, 1);
-        Assert.Equal(CostImpact.Yes, rev1.ContractChanges.Single(c => c.ArticleNo == "9").Impact);
+        Assert.Equal(ChangeImpact.Cost, rev1.ContractChanges.Single(c => c.ArticleNo == "9").Impact);
         Assert.Equal("Test ve Doğrulama · saha testi", rev1.ContractChanges.Single(c => c.ArticleNo == "9").CostLink);
         Assert.Contains(rev1.ContractChanges, c => c.Id == manual);
         Assert.Equal(3, rev1.ContractChanges.Count);
@@ -400,10 +400,18 @@ public class RevServiceTests
         var step = (await _revs.GetAsync(_kaya, _pid, 1)).Checklist.Single(s => s.Key == "articles");
         Assert.False(step.Done);
 
-        await _revs.SetImpactAsync(_kaya, _pid, 1, id, CostImpact.Unknown, null);
+        await _revs.SetImpactAsync(_kaya, _pid, 1, id, ChangeImpact.Unknown, null);
         Assert.Contains("1 henüz bilinmiyor", (await _revs.GetAsync(_kaya, _pid, 1)).Checklist.Single(s => s.Key == "articles").Detail);
-        await _revs.SetImpactAsync(_kaya, _pid, 1, id, CostImpact.No, null);
+        await _revs.SetImpactAsync(_kaya, _pid, 1, id, ChangeImpact.No, null);
         Assert.True((await _revs.GetAsync(_kaya, _pid, 1)).Checklist.Single(s => s.Key == "articles").Done);
+        // One question covers cost and time: every effect counts as evaluated.
+        foreach (var effect in new[] { ChangeImpact.Time, ChangeImpact.CostAndTime, ChangeImpact.Cost })
+        {
+            await _revs.SetImpactAsync(_kaya, _pid, 1, id, effect, null);
+            var rev = await _revs.GetAsync(_kaya, _pid, 1);
+            Assert.Equal(effect, rev.ContractChanges.Single().Impact);
+            Assert.True(rev.Checklist.Single(s => s.Key == "articles").Done);
+        }
         await _revs.DeleteContractChangeAsync(_kaya, _pid, 1, id);
     }
 

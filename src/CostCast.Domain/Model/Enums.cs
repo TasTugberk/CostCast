@@ -26,8 +26,17 @@ public enum RevKind
 /// <summary>Taslak / Gönderildi. A sent Rev is frozen.</summary>
 public enum RevStatus { Draft, Sent }
 
-/// <summary>Does a changed contract article affect cost? Unknown is temporary and blocks marking the Rev as sent.</summary>
-public enum CostImpact { NotEvaluated, Yes, No, Unknown }
+/// <summary>
+/// Does a changed contract article affect the cost, the schedule (süre) or both? One answer per article.
+/// Unknown is temporary and blocks marking the Rev as sent. Stored as text; "Yes" of older versions became Cost.
+/// </summary>
+public enum ChangeImpact { NotEvaluated, Cost, Time, CostAndTime, No, Unknown }
+
+public static class ChangeImpactExtensions
+{
+    /// <summary>Answered for good: an effect was chosen or "Etkilemiyor".</summary>
+    public static bool IsDecided(this ChangeImpact i) => i is ChangeImpact.Cost or ChangeImpact.Time or ChangeImpact.CostAndTime or ChangeImpact.No;
+}
 
 public enum ContractChangeKind { Changed, Added, Removed, AddedManually }
 

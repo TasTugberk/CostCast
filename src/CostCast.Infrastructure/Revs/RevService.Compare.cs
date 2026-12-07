@@ -20,7 +20,7 @@ public sealed record CompareItemDto(CompareItemKind Kind, LineChange Change, str
 /// <summary>Why a Rev between the two was opened (contract, price-only with reason, specification).</summary>
 public sealed record CompareRoundDto(int Number, RevKind Kind, string? Reason, DateOnly? ReceivedOn);
 
-public sealed record CompareArticleDto(int RevNumber, string ArticleNo, string? Title, ContractChangeKind Kind, string? Before, string? After, string? ClientComment, CostImpact Impact, string? CostLink);
+public sealed record CompareArticleDto(int RevNumber, string ArticleNo, string? Title, ContractChangeKind Kind, string? Before, string? After, string? ClientComment, ChangeImpact Impact, string? CostLink);
 
 /// <summary>Our reply in the later Rev compared with the client's file of the same Rev ("Bizim sözleşmemiz").</summary>
 public sealed record OurReplyDto(string Note, List<CompareArticleDto> Articles);
@@ -109,7 +109,7 @@ public sealed partial class RevService
             return new OurReplyDto(changes.Count == 0 ? $"Yanıtımız müşterinin Rev.{number} dosyasıyla aynı." : $"Bizim Rev.{number} yanıtımız, müşterinin Rev.{number} dosyasıyla karşılaştırıldı.",
                 changes.Select(x => new CompareArticleDto(number, x.No, x.Title,
                     x.Kind switch { Documents.ArticleChangeKind.Added => ContractChangeKind.Added, Documents.ArticleChangeKind.Removed => ContractChangeKind.Removed, _ => ContractChangeKind.Changed },
-                    x.Before, x.After, null, CostImpact.NotEvaluated, null)).ToList());
+                    x.Before, x.After, null, ChangeImpact.NotEvaluated, null)).ToList());
         }
         catch (Exception) { return new OurReplyDto("Dosyalardan biri okunamadı; karşılaştırılamadı.", []); }
     }
