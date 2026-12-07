@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { Logo } from './components/Logo';
 import { initials, roleLabel, useAuth } from './auth/AuthContext';
 import { LoginPage } from './pages/LoginPage';
-import { api } from './api';
 import { UsersPage } from './pages/admin/UsersPage';
 import { CategoriesPage } from './pages/admin/CategoriesPage';
 import { TitleCostsPage } from './pages/TitleCostsPage';
@@ -72,25 +70,18 @@ export function App() {
         <Route path="/degisiklik-kaydi" element={<AuditPage />} />
         {me.roles.includes('Admin') && <Route path="/yonetim/kullanicilar" element={<UsersPage />} />}
         {me.roles.includes('Admin') && <Route path="/yonetim/gider-kategorileri" element={<CategoriesPage />} />}
-        <Route path="*" element={<Placeholder title="Sayfa bulunamadı" />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </div>
   );
 }
 
-function Placeholder({ title, inner }: { title: string; inner?: boolean }) {
-  const [health, setHealth] = useState('kontrol ediliyor…');
-  useEffect(() => {
-    api<{ database: boolean }>('/api/health')
-      .then((h) => setHealth(h.database ? 'çalışıyor' : 'veritabanına ulaşılamıyor'))
-      .catch(() => setHealth('yanıt vermiyor'));
-  }, []);
-  if (inner) return <p className="card" style={{ margin: 0, padding: 20, color: 'var(--muted)' }}>{title}: bu sekme sıradaki adımda yapılıyor.</p>;
+function NotFound() {
   return (
     <main className="page">
-      <h1 className="h" style={{ margin: 0, fontSize: 32, fontWeight: 600 }}>{title}</h1>
+      <h1 className="h" style={{ margin: 0, fontSize: 32, fontWeight: 600 }}>Sayfa bulunamadı</h1>
       <p className="card" style={{ margin: 0, padding: 20, color: 'var(--muted)' }}>
-        Bu ekran henüz yapılıyor. Sunucu: <b style={{ color: 'var(--ink)' }}>{health}</b>
+        Bu adreste bir sayfa yok. <NavLink to="/">Projelere dön</NavLink>
       </p>
     </main>
   );

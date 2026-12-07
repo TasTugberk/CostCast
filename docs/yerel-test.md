@@ -116,10 +116,10 @@ Yine de denemek için:
 
 0. **Kendinize proje yöneticisi rolü verin:** ilk girişte yalnızca **Yönetici**siniz; proje açmak için proje yöneticisi gerekir. **Kullanıcılar** sayfasında kendi satırınızda **Proje yöneticisi** kutusunu işaretleyin. Bu yapılmadan **Yeni proje** sayfası sizi buraya yönlendirir.
 1. **Unvanlar ve Maliyetler:**
-   - unvan tutarlarına bakın;
-   - **Varsayılan oranlar**'da **maaş güncellemelerini** aylara göre değiştirin (örneğin Ocak %10, Temmuz %8; boş ay artışsızdır) ve **Oranları kaydet**;
+   - unvan tutarlarına bakın: USD, altında küçük puntoyla TL karşılığı;
+   - unvanların altındaki **Varsayılan maaş güncellemeleri**'nde oranları aylara göre değiştirin (örneğin Ocak %10, Temmuz %8; boş ay artışsızdır) ve **Kaydet**;
    - bir **birim** ekleyin;
-   - **Yeni tutarlar gir**: son tablo TL ise tutarlar varsayılan kurla USD'ye çevrilmiş gelir; kontrol edip ilk USD tablosu olarak kaydedin.
+   - bir tutara tıklayın (ya da **Yeni tutarlar gir**): yeni tablo son kayıttan hazırlanır; bir tutarı değiştirip kaydedin.
    - **Gider kategorileri** (yönetici menüsü): bir kategori ekleyin, adını ve sırasını değiştirin, birini pasif yapın. Kullanılan bir kategorinin silinemediğini görün.
 2. **Projeler › + Yeni proje:** ad, müşteri, başlangıç, süre, proje yöneticisi ve birim seçip oluşturun.
 3. **Rev.0 › Maliyet hesabı:** birkaç personel satırı ve diğer gider ekleyip kaydedin. Diğer giderlerde kategori seçin (açıklama isteğe bağlı); fiyatlar USD girilir. Grafiğin **Yıllık** açıldığını, **Altı aylık**'a geçtiğini ve kategorilerin ayrı renklerle göründüğünü kontrol edin. Teklif tutarı USD, altında TL karşılığı görünmeli.

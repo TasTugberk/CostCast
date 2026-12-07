@@ -114,7 +114,7 @@ export function AssumptionsTab() {
             {field('usd', '1 USD =', '₺', { width: 110 })}
             {field('usdDate', 'Kur tarihi', '', { type: 'date', width: 170 })}
           </div>
-          <span className="muted small">Uygulama kapalı ağda çalıştığı için kur otomatik alınmaz; kurum kurunu siz girersiniz. Tutarlar USD'dir; kur, TL karşılığını gösterir.{a.titleCostTableCurrency === 'TRY' && <> Bu Rev'in unvan maliyetleri TL girilmiş bir tablodan geldiği için personel giderleri de bu kurla USD'ye çevrilir: kur değişirse personel gideri de değişir.</>}</span>
+          <span className="muted small">Tutarlar USD'dir; bu kur yalnızca TL karşılıklarını gösterir.{a.titleCostTableCurrency === 'TRY' && <> Bu Rev'in unvan maliyetleri TL girilmiş bir tablodan geldiği için personel giderleri de bu kurla USD'ye çevrilir: kur değişirse personel gideri de değişir.</>}</span>
         </div>
         <p className="muted small" style={{ margin: 0 }}>Unvan maliyetleri: <b className="ink">{dateTr(a.titleCostTableDate)}</b> tablosu{a.titleCostTableCurrency === 'TRY' ? ' (TL)' : ' (USD)'} (<Link to="/unvanlar">Unvanlar ve Maliyetler</Link>).</p>
         {edit && (

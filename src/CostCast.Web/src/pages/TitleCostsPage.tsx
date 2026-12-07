@@ -138,11 +138,6 @@ export function TitleCostsPage() {
               {shown && (shown.savedBy ? dateTr(shown.savedAt) + ' tarihinde ' + shown.savedBy + ' kaydetti.' : 'Kurulumla gelen tablo.')}
             </span>
             {canEdit && <button className="btn-pri small-btn" type="button" onClick={startNew}>Yeni tutarlar gir</button>}
-            {shown?.currency === 'TRY' && (
-              <span className="small" style={{ flexBasis: '100%', color: 'var(--gold-ink)' }}>
-                Bu tablo USD'ye geçmeden önce TL girildi. USD tutarlar varsayılan kurla gösteriliyor; Rev'lerde her Rev kendi kuruyla çevirir. İlk USD tablosu için "Yeni tutarlar gir"e basın.
-              </span>
-            )}
           </>
         ) : (
           <>
@@ -319,7 +314,7 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
       {field('infl', 'Fiyat artışı (yıllık)', 'Diğer giderler, alım ayına kadar', '%')}
       {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir', '%')}
       {field('tol', 'Tolerans', 'Öngörülemeyen giderler için', '%')}
-      {field('usd', 'Döviz kuru (1 USD)', 'Kapalı ağ: kuru siz girersiniz', '₺')}
+      {field('usd', 'Döviz kuru (1 USD)', 'TL karşılıkları bu kurla gösterilir', '₺')}
       <label className="field">Kur tarihi<DateInput readOnly={!canEdit} value={f.date} onChange={(v) => setF({ ...f, date: v })} /></label>
       {canEdit && <button className="btn-pri small-btn" type="button" disabled={!dirty} onClick={save}>Oranları kaydet</button>}
     </section>

@@ -54,7 +54,6 @@ button.tnav { background: none; border: 0; cursor: pointer; font: 600 14px var(-
 .login-card h1 { margin: 0; font-size: 22px; font-weight: 600; }
 .login-error { padding: 12px 14px; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 10px; color: #7f1d1d; line-height: 1.45; }
 .login-note { margin: 0; padding-top: 14px; border-top: 1px solid #f1f5f9; font-size: 14px; color: var(--muted); line-height: 1.5; }
-.login-foot { font-size: 13px; color: #94a3b8; text-align: center; }
 .who { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--ground); }
 .who > span:last-child { display: flex; flex-direction: column; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #334155; }
