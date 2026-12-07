@@ -67,6 +67,15 @@ export function TitleCostsPage() {
     }));
   }, [cat, shown, draft]);
 
+  // A click on an amount (for someone who may edit) starts a new table and puts the caret in that field.
+  const [focusId, setFocusId] = useState<number | null>(null);
+  useEffect(() => {
+    if (!draft || focusId === null) return;
+    const el = document.querySelector<HTMLInputElement>(`input[data-title-id="${focusId}"]`);
+    el?.focus(); el?.select();
+    setFocusId(null);
+  }, [draft, focusId]);
+
   function startNew() {
     if (!cat || !latest) return;
     const d = latest.effectiveFrom.slice(0, 10).split('-').map(Number);
@@ -128,7 +137,9 @@ export function TitleCostsPage() {
             <span className="muted small grow">
               {shown && (shown.savedBy ? dateTr(shown.savedAt) + ' tarihinde ' + shown.savedBy + ' kaydetti.' : 'Kurulumla gelen tablo.')}
             </span>
-            {canEdit && <button className="btn-pri small-btn" type="button" onClick={startNew}>Yeni tutarlar gir</button>}
+            {canEdit
+              ? <button className="btn-pri small-btn" type="button" onClick={startNew}>Yeni tutarlar gir</button>
+              : <span className="muted small">Tutarları takım liderleri ve yöneticiler değiştirir.</span>}
             {shown?.currency === 'TRY' && (
               <span className="small" style={{ flexBasis: '100%', color: 'var(--gold-ink)' }}>
                 Bu tablo USD'ye geçmeden önce TL girildi. USD tutarlar varsayılan kurla gösteriliyor; Rev'lerde her Rev kendi kuruyla çevirir. İlk USD tablosu için "Yeni tutarlar gir"e basın.
@@ -177,10 +188,13 @@ export function TitleCostsPage() {
                   <div className="meter"><div style={{ width: w + '%', background: pal[2] }} /></div>
                 </div>
                 <div className="lvl-cost">
-                  <label className="money" style={{ borderColor: empty ? '#dc2626' : isChanged ? 'var(--gold)' : undefined, background: empty ? '#FEF2F2' : isChanged ? '#FFFBEB' : draft ? '#fff' : 'var(--ground)' }}>
+                  <label className="money" title={!draft && canEdit ? 'Değiştirmek için tıklayın: son kayıttan yeni bir tablo hazırlanır' : undefined}
+                    style={{ borderColor: empty ? '#dc2626' : isChanged ? 'var(--gold)' : !draft && !canEdit ? 'transparent' : undefined, background: empty ? '#FEF2F2' : isChanged ? '#FFFBEB' : draft ? '#fff' : 'var(--ground)', cursor: !draft && canEdit ? 'pointer' : undefined }}>
                     <span className="sr">{t.name} aylık maliyeti</span>
-                    {/* Only a draft is edited: in view mode the field is plain read-only text (no focus, no handlers). */}
+                    {/* Only a draft is edited. In view mode a click (by someone who may edit) starts a new table from the latest one. */}
                     <input className="num" inputMode="decimal" readOnly={!draft} tabIndex={draft ? undefined : -1} placeholder="0" aria-invalid={empty || undefined} value={draft ? draft[t.id] ?? '' : num(v)}
+                      data-title-id={t.id} style={!draft && canEdit ? { cursor: 'pointer' } : undefined}
+                      onClick={!draft && canEdit ? () => { startNew(); setFocusId(t.id); } : undefined}
                       onChange={draft ? (e) => { const s = e.target.value; setDraft((d) => d && { ...d, [t.id]: s }); } : undefined}
                       onBlur={draft ? (e) => { const n = parseTr(e.target.value); if (!isNaN(n)) setDraft((d) => d && { ...d, [t.id]: money(n) }); } : undefined} />
                     <span>$</span>
