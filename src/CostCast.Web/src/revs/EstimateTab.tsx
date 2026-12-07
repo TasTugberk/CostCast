@@ -165,26 +165,38 @@ export function EstimateTab() {
                 p.categoryId !== o.categoryId && categoryName(cats, p.categoryId), p.name.trim() !== o.name.trim() && (p.name.trim() ? '"' + p.name.trim() + '"' : 'açıklama yoktu'),
                 p.price !== o.price && num(p.price) + ' $', p.purchaseMonth !== o.purchaseMonth && monthLabel(p.purchaseMonth) + ' alım'].filter(Boolean) as string[];
               const label = categoryName(cats, o.categoryId) + (o.name.trim() ? ' · ' + o.name.trim() : '');
+              const inOffer = preview.others[i]?.cost;
+              const increase = inOffer !== undefined && o.price > 0 ? inOffer - o.price : 0;
               return (
-                <div key={i} className="other-card" style={diffs.length ? { borderColor: '#FCD34D', background: '#FFFBEB' } : undefined}>
-                  <span className="row" style={{ alignItems: 'flex-end', gap: 6 }}>
-                    <label className="field grow">Kategori
-                      <span className="row" style={{ alignItems: 'center', gap: 6 }}>
-                        <i className="key" aria-hidden="true" style={{ background: categoryColor(cats, o.categoryId), marginRight: 0 }} />
-                        <select className="grow" value={o.categoryId} disabled={!edit} onChange={(e) => changeOther(i, { categoryId: Number(e.target.value) })} style={{ fontWeight: 600 }}>
-                          {!cats.some((c) => c.id === o.categoryId) && <option value={o.categoryId}>…</option>}
-                          {catOptions(o.categoryId).map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? '' : ' (artık kullanılmıyor)'}</option>)}
-                        </select>
-                      </span>
-                    </label>
+                <div key={i} className={'other-card' + (diffs.length ? ' changed' : '')} style={{ ['--cat' as string]: categoryColor(cats, o.categoryId) }}>
+                  <div className="other-head">
+                    <select aria-label="Kategori" value={o.categoryId} disabled={!edit} onChange={(e) => changeOther(i, { categoryId: Number(e.target.value) })}>
+                      {!cats.some((c) => c.id === o.categoryId) && <option value={o.categoryId}>…</option>}
+                      {catOptions(o.categoryId).map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? '' : ' (artık kullanılmıyor)'}</option>)}
+                    </select>
                     {edit && <button className="icon-btn" type="button" aria-label={label + ' kalemini sil'} onClick={() => setOthers(others.filter((_, j) => j !== i))}><Trash /></button>}
-                  </span>
-                  <label className="field">Açıklama (isteğe bağlı)<input className="input" value={o.name} disabled={!edit} maxLength={200} placeholder="ör. Ankara saha ziyaretleri" onChange={(e) => changeOther(i, { name: e.target.value })} /></label>
-                  <span className="row" style={{ gap: 8 }}>
-                    <label className="field grow">Fiyat (USD)<input className="input num" inputMode="numeric" style={{ textAlign: 'right' }} disabled={!edit} value={num(o.price)} onChange={(e) => changeOther(i, { price: parseTr(e.target.value) || 0 })} /></label>
-                    <label className="field" style={{ width: 110 }}>Alım ayı<select value={o.purchaseMonth} disabled={!edit} onChange={(e) => changeOther(i, { purchaseMonth: Number(e.target.value) })}>{Array.from({ length: dur }, (_, k) => <option key={k} value={k}>{monthLabel(k)}</option>)}</select></label>
-                  </span>
-                  <span className="num small">Teklife giren: <b>{preview.others[i] ? usd(preview.others[i].cost) : '—'}</b></span>
+                  </div>
+                  <label className="field">
+                    <span>Açıklama <span className="muted" style={{ fontWeight: 400 }}>(isteğe bağlı)</span></span>
+                    <input className="input" value={o.name} disabled={!edit} maxLength={200} placeholder="ör. Ankara saha ziyaretleri" onChange={(e) => changeOther(i, { name: e.target.value })} />
+                  </label>
+                  <div className="other-price">
+                    <label className="field grow">Fiyat
+                      <span className="money" style={{ maxWidth: 'none', background: edit ? '#fff' : 'var(--ground)' }}>
+                        <input className="num" inputMode="numeric" disabled={!edit} value={o.price ? num(o.price) : ''} placeholder="0" onChange={(e) => changeOther(i, { price: parseTr(e.target.value) || 0 })} />
+                        <span aria-hidden="true">$</span>
+                      </span>
+                      <span className="muted num" style={{ fontSize: 13, fontWeight: 400, minHeight: '1.4em' }}>{o.price > 0 ? tlOf(o.price, rev.assumptions.usdRate) : ''}</span>
+                    </label>
+                    <label className="field" style={{ width: 116 }}>Alım ayı<select value={o.purchaseMonth} disabled={!edit} onChange={(e) => changeOther(i, { purchaseMonth: Number(e.target.value) })}>{Array.from({ length: dur }, (_, k) => <option key={k} value={k}>{monthLabel(k)}</option>)}</select></label>
+                  </div>
+                  <div className="other-foot">
+                    <span className="stack" style={{ gap: 0 }}>
+                      <span className="small" style={{ fontWeight: 600 }}>Teklife giren</span>
+                      <span className="muted num" style={{ fontSize: 13 }}>{increase >= 0.5 ? `+${usd(increase)} fiyat artışı (${monthLabel(o.purchaseMonth)} alım)` : o.price > 0 ? 'Fiyat artışı yok' : 'Fiyat girin'}</span>
+                    </span>
+                    <b className="num">{inOffer !== undefined ? usd(inOffer) : '—'}</b>
+                  </div>
                   {diffs.length > 0 && <span className="small" style={{ color: 'var(--gold-ink)', fontWeight: 600 }}>{p ? revWith(prev!.number, 'loc') + ': ' + diffs.join(' · ') : diffs[0]}</span>}
                 </div>
               );

@@ -75,8 +75,10 @@ public sealed class CatalogService(CostCastDbContext db, TimeProvider clock)
         var title = new Title { Name = name, SortOrder = (await db.Titles.MaxAsync(t => (int?)t.SortOrder, ct) ?? 0) + 1 };
         db.Titles.Add(title);
         await db.SaveChangesAsync(ct);
-        latest.Entries.Add(new TitleCostEntry { TitleId = title.Id, MonthlyCost = Math.Round(monthlyCost, 2) });
-        Audit(actorId, "title.add", $"{name} · {monthlyCost}");
+        // The cost is always entered in USD. A TL table (saved before the switch to USD) gets it at the default rate.
+        var stored = latest.Currency == Currencies.Try ? monthlyCost * (await db.Settings.SingleAsync(ct)).UsdRate : monthlyCost;
+        latest.Entries.Add(new TitleCostEntry { TitleId = title.Id, MonthlyCost = Math.Round(stored, 2) });
+        Audit(actorId, "title.add", $"{name} · {Domain.Formatting.Tr.Usd(monthlyCost)}");
         await db.SaveChangesAsync(ct);
         return new TitleRow(title.Id, title.Name, false, title.SortOrder);
     }

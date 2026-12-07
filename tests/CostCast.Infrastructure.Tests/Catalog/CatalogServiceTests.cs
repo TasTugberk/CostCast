@@ -67,10 +67,12 @@ public class CatalogServiceTests
     [Fact]
     public async Task New_title_gets_a_cost_in_the_latest_table_and_names_are_unique()
     {
-        var t = await _svc.AddTitleAsync(Actor, "Proje Asistanı", 72_000m);
+        // The cost is entered in USD; the seed table is TL, so it is stored at the default rate.
+        var t = await _svc.AddTitleAsync(Actor, "Proje Asistanı", 2_000m);
 
         Assert.False(t.Predefined);
-        Assert.Equal(72_000m, (await _svc.TablesAsync())[0].Entries.Single(e => e.TitleId == t.Id).MonthlyCost);
+        var rate = (await _svc.RatesAsync()).UsdRate;
+        Assert.Equal(Math.Round(2_000m * rate, 2), (await _svc.TablesAsync())[0].Entries.Single(e => e.TitleId == t.Id).MonthlyCost);
         var ex = await Assert.ThrowsAsync<CatalogException>(() => _svc.AddTitleAsync(Actor, "PROJE ASİSTANI", 1m));
         Assert.Equal("Bu adla bir unvan zaten var.", ex.Message);
     }
