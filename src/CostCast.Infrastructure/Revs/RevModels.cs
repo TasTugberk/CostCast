@@ -14,14 +14,16 @@ public sealed record AssumptionsDto(
     decimal UsdRate, DateOnly UsdRateDate, int TitleCostTableId, DateOnly TitleCostTableDate);
 
 public sealed record PersonnelLineDto(int? Id, int UnitId, int TitleId, int People, int StartMonth, int Months, decimal WorkRatioPercent, int? CopiedFromLineId);
-public sealed record OtherCostLineDto(int? Id, string Name, string? Hint, decimal Price, int PurchaseMonth, int? CopiedFromLineId);
+/// <param name="Name">Açıklama next to the category; may be empty.</param>
+public sealed record OtherCostLineDto(int? Id, string Name, string? Hint, decimal Price, int PurchaseMonth, int? CopiedFromLineId, int CategoryId);
 
 public sealed record RowCostDto(int LineId, decimal Cost, decimal PersonMonths, string? FirstMonth, string? LastMonth, bool RunsPastProjectEnd);
 public sealed record OtherCostResultDto(int LineId, decimal Cost, string PurchaseMonth);
 public sealed record UnitCostDto(string Unit, decimal Cost, decimal PersonMonths, int People);
 public sealed record MonthDto(string Month, decimal Personnel, decimal Other);
+public sealed record CategoryCostDto(int CategoryId, decimal Cost);
 public sealed record CostDto(decimal Personnel, decimal Other, decimal Cost, decimal KurumPayi, decimal Tolerance, decimal Offer, int People, decimal PersonMonths,
-    List<UnitCostDto> Units, List<RowCostDto> Rows, List<OtherCostResultDto> Others, List<MonthDto> Months);
+    List<UnitCostDto> Units, List<RowCostDto> Rows, List<OtherCostResultDto> Others, List<MonthDto> Months, List<CategoryCostDto> Categories);
 
 /// <summary>A newer title-cost table exists than the one this Rev uses.</summary>
 public sealed record TitleCostUpdateDto(int NewTableId, DateOnly NewTableDate, bool? Decided, decimal OfferWithCurrent, decimal OfferWithNew);

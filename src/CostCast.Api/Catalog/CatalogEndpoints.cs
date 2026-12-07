@@ -7,6 +7,9 @@ namespace CostCast.Api.Catalog;
 public sealed record AddTableRequest(DateOnly EffectiveFrom, List<TitleCostEntryRow> Entries);
 public sealed record AddTitleRequest(string Name, decimal MonthlyCost);
 public sealed record AddUnitRequest(string Name);
+public sealed record CategoryRequest(string Name, bool? Active);
+/// <param name="Direction">-1 up, +1 down.</param>
+public sealed record MoveRequest(int Direction);
 
 /// <summary>Unvanlar ve Maliyetler. Everyone signed in can read; team leaders and admins can change.</summary>
 public static class CatalogEndpoints
@@ -19,6 +22,7 @@ public static class CatalogEndpoints
         {
             titles = await svc.TitlesAsync(ct),
             units = await svc.UnitsAsync(ct),
+            categories = await svc.CategoriesAsync(ct),
             tables = await svc.TablesAsync(ct),
             rates = await svc.RatesAsync(ct)
         }));
@@ -38,6 +42,20 @@ public static class CatalogEndpoints
         g.MapPut("/rates", (DefaultRates req, ClaimsPrincipal me, CatalogService svc, CancellationToken ct) =>
             Run(async () => Results.Ok(await svc.SaveRatesAsync(me.UserId(), req, ct))))
             .RequireAuthorization(Policies.TeamLead);
+
+        // Diğer gider kategorileri: everyone reads them with the catalog; only admins change them.
+        g.MapPost("/categories", (CategoryRequest req, ClaimsPrincipal me, CatalogService svc, CancellationToken ct) =>
+            Run(async () => Results.Ok(await svc.AddCategoryAsync(me.UserId(), req.Name, ct))))
+            .RequireAuthorization(Policies.Admin);
+        g.MapPut("/categories/{id:int}", (int id, CategoryRequest req, ClaimsPrincipal me, CatalogService svc, CancellationToken ct) =>
+            Run(async () => Results.Ok(await svc.UpdateCategoryAsync(me.UserId(), id, req.Name, req.Active ?? true, ct))))
+            .RequireAuthorization(Policies.Admin);
+        g.MapPost("/categories/{id:int}/move", (int id, MoveRequest req, ClaimsPrincipal me, CatalogService svc, CancellationToken ct) =>
+            Run(async () => Results.Ok(await svc.MoveCategoryAsync(me.UserId(), id, req.Direction, ct))))
+            .RequireAuthorization(Policies.Admin);
+        g.MapDelete("/categories/{id:int}", (int id, ClaimsPrincipal me, CatalogService svc, CancellationToken ct) =>
+            Run(async () => { await svc.DeleteCategoryAsync(me.UserId(), id, ct); return Results.NoContent(); }))
+            .RequireAuthorization(Policies.Admin);
     }
 
     private static async Task<IResult> Run(Func<Task<IResult>> action)

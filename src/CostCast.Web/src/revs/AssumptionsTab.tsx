@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { dateTr, parseTr, shortTl, tl, usd } from '../format';
 import { groupByPeriod, PeriodChart, PeriodToggle, SeriesKeys, type PeriodMode, type Series } from './PeriodChart';
+import { costSeries, type Category } from './categories';
 import { RaiseEditor, raiseError, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
 import { DateInput, MonthInput } from '../DateInput';
 import { useRev } from './RevLayout';
@@ -34,7 +35,10 @@ export function AssumptionsTab() {
   useEffect(() => { api<Sensitivity>(`${base}/sensitivity`).then(setSens).catch(() => setSens(null)); }, [base, rev]);
   // For the "Varsayılan oranlar" button of the raise editor.
   const [defaults, setDefaults] = useState<number[] | null>(null);
-  useEffect(() => { if (edit) api<{ rates: { salaryRaises: number[] } }>('/api/catalog').then((c) => setDefaults(c.rates.salaryRaises)).catch(() => {}); }, [edit]);
+  const [cats, setCats] = useState<Category[]>([]);
+  useEffect(() => {
+    api<{ rates: { salaryRaises: number[] }; categories: Category[] }>('/api/catalog').then((c) => { setDefaults(c.rates.salaryRaises); setCats(c.categories); }).catch(() => {});
+  }, []);
   const raisesBad = raiseError(f.raises) !== null;
 
   const save = () => run(async () => setRev(await api<RevDetail>(`${base}/assumptions`, {
@@ -48,9 +52,11 @@ export function AssumptionsTab() {
   // Calendar years or half-years; kurum payı and tolerans are spread in proportion to cost.
   const [mode, setMode] = useState<PeriodMode>('year');
   const share = rev.cost.cost ? (rev.cost.kurumPayi + rev.cost.tolerance) / rev.cost.cost : 0;
-  const series: Series[] = [{ label: 'Personel', color: '#1E3A8A' }, { label: 'Diğer giderler', color: '#60A5FA' }, { label: 'Kurum payı + tolerans', color: '#64748B' }];
-  const rows = groupByPeriod(rev.cost.months.map((m) => ({ month: m.month, values: [m.personnel, m.other, (m.personnel + m.other) * share] })), mode);
-  const totals = [rev.cost.personnel, rev.cost.other, rev.cost.kurumPayi + rev.cost.tolerance];
+  // Personel, each other cost category separately, then kurum payı + tolerans.
+  const cs = costSeries(cats, rev.cost, rev.others);
+  const series: Series[] = [...cs.series, { label: 'Kurum payı + tolerans', color: '#475569' }];
+  const rows = groupByPeriod(cs.months.map((m) => ({ month: m.month, values: [...m.values, m.values.reduce((a, b) => a + b, 0) * share] })), mode);
+  const totals = [rev.cost.personnel, ...cs.used.map((c) => rev.cost.categories.find((x) => x.categoryId === c.id)?.cost ?? 0), rev.cost.kurumPayi + rev.cost.tolerance];
 
   const field = (k: Exclude<keyof typeof f, 'raises'>, label: string, hint: string, opts: { pct?: boolean; type?: string; width?: number } = {}) => (
     <label className="field">

@@ -8,6 +8,7 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
     public DbSet<User> Users => Set<User>();
     public DbSet<Unit> Units => Set<Unit>();
     public DbSet<Title> Titles => Set<Title>();
+    public DbSet<OtherCostCategory> OtherCostCategories => Set<OtherCostCategory>();
     public DbSet<TitleCostTable> TitleCostTables => Set<TitleCostTable>();
     public DbSet<AppSettings> Settings => Set<AppSettings>();
     public DbSet<Project> Projects => Set<Project>();
@@ -48,6 +49,7 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
 
         b.Entity<Unit>(e => { e.Property(x => x.Name).HasMaxLength(120); e.HasIndex(x => x.Name).IsUnique(); });
         b.Entity<Title>(e => { e.Property(x => x.Name).HasMaxLength(120); e.HasIndex(x => x.Name).IsUnique(); });
+        b.Entity<OtherCostCategory>(e => { e.ToTable("OtherCostCategories"); e.Property(x => x.Name).HasMaxLength(120); e.HasIndex(x => x.Name).IsUnique(); });
 
         b.Entity<TitleCostTable>(e =>
         {
@@ -129,6 +131,7 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
         b.Entity<OtherCostLine>(e =>
         {
             e.ToTable("OtherCostLines");
+            e.HasOne<OtherCostCategory>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
             e.Property(x => x.Name).HasMaxLength(200);
             e.Property(x => x.Hint).HasMaxLength(400);
             e.Property(x => x.Price).HasPrecision(18, 2);

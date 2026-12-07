@@ -27,7 +27,7 @@ public sealed class RevCalculator(CostCastDbContext db)
                 .ToList();
             result[rev.Id] = CostEngine.Calculate(ToAssumptions(rev.Assumptions, usable),
                 rev.PersonnelLines.OrderBy(l => l.SortOrder).Select(l => Row(l, units, usable)),
-                rev.OtherCostLines.OrderBy(o => o.SortOrder).Select(o => new OtherCost(o.Name, o.Price, o.PurchaseMonth)));
+                rev.OtherCostLines.OrderBy(o => o.SortOrder).Select(o => new OtherCost(o.Name, o.Price, o.PurchaseMonth, o.CategoryId)));
         }
         return result;
     }

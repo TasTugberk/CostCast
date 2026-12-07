@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { num, parseTr, raisesText, shortTl, tl, usd } from '../format';
-import { groupByPeriod, PeriodChart, PeriodToggle, SeriesKeys, type PeriodMode, type Series } from './PeriodChart';
+import { groupByPeriod, PeriodChart, PeriodToggle, SeriesKeys, type PeriodMode } from './PeriodChart';
+import { categoryColor, categoryName, costSeries, type Category } from './categories';
 import { revWith } from '../projects/types';
 import { useRev } from './RevLayout';
 import type { Cost, OtherLine, PersonnelLine } from './types';
 
-interface Catalog { titles: { id: number; name: string; sortOrder: number }[]; units: { id: number; name: string }[] }
+interface Catalog { titles: { id: number; name: string; sortOrder: number }[]; units: { id: number; name: string }[]; categories: Category[] }
 
 const MN = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const UNIT_COLORS = ['#1E3A8A', '#3B82F6', '#0E7490', '#93C5FD', '#67E8F9', '#7C3AED'];
@@ -64,8 +65,12 @@ export function EstimateTab() {
     return [...m.entries()].sort((a, b) => b[1].cost - a[1].cost);
   }, [personnel, preview]); // eslint-disable-line
 
-  const series: Series[] = [{ label: 'Personel', color: '#1E3A8A' }, { label: 'Diğer giderler', color: '#60A5FA' }];
-  const periodRows = groupByPeriod(preview.months.map((m) => ({ month: m.month, values: [m.personnel, m.other] })), mode);
+  // Personel and each other cost category separately (in the admin's category order).
+  const cats = cat?.categories ?? [];
+  const { series, months: seriesMonths, used: usedCategories } = costSeries(cats, preview, others);
+  const periodRows = groupByPeriod(seriesMonths, mode);
+  const catOptions = (current: number) => cats.filter((c) => c.active || c.id === current);
+  const firstCategory = cats.find((c) => c.active)?.id ?? 0;
 
   return (
     <div className="cols">
@@ -156,13 +161,25 @@ export function EstimateTab() {
           <div className="sec-body other-grid">
             {others.map((o, i) => {
               const p = prevOther(o);
-              const diffs = !prev ? [] : !p ? ['Bu Rev\'de eklendi'] : [p.price !== o.price && num(p.price) + ' ₺', p.purchaseMonth !== o.purchaseMonth && monthLabel(p.purchaseMonth) + ' alım'].filter(Boolean) as string[];
+              const diffs = !prev ? [] : !p ? ['Bu Rev\'de eklendi'] : [
+                p.categoryId !== o.categoryId && categoryName(cats, p.categoryId), p.name.trim() !== o.name.trim() && (p.name.trim() ? '"' + p.name.trim() + '"' : 'açıklama yoktu'),
+                p.price !== o.price && num(p.price) + ' ₺', p.purchaseMonth !== o.purchaseMonth && monthLabel(p.purchaseMonth) + ' alım'].filter(Boolean) as string[];
+              const label = categoryName(cats, o.categoryId) + (o.name.trim() ? ' · ' + o.name.trim() : '');
               return (
                 <div key={i} className="other-card" style={diffs.length ? { borderColor: '#FCD34D', background: '#FFFBEB' } : undefined}>
-                  <span className="row" style={{ alignItems: 'center', gap: 6 }}>
-                    <label className="grow"><span className="sr">Kalem adı</span><input className="input" style={{ fontWeight: 600 }} value={o.name} disabled={!edit} placeholder="Kalem adı" onChange={(e) => changeOther(i, { name: e.target.value })} /></label>
-                    {edit && <button className="icon-btn" type="button" aria-label={(o.name || 'Kalem') + ' kalemini sil'} onClick={() => setOthers(others.filter((_, j) => j !== i))}><Trash /></button>}
+                  <span className="row" style={{ alignItems: 'flex-end', gap: 6 }}>
+                    <label className="field grow">Kategori
+                      <span className="row" style={{ alignItems: 'center', gap: 6 }}>
+                        <i className="key" aria-hidden="true" style={{ background: categoryColor(cats, o.categoryId), marginRight: 0 }} />
+                        <select className="grow" value={o.categoryId} disabled={!edit} onChange={(e) => changeOther(i, { categoryId: Number(e.target.value) })} style={{ fontWeight: 600 }}>
+                          {!cats.some((c) => c.id === o.categoryId) && <option value={o.categoryId}>…</option>}
+                          {catOptions(o.categoryId).map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? '' : ' (artık kullanılmıyor)'}</option>)}
+                        </select>
+                      </span>
+                    </label>
+                    {edit && <button className="icon-btn" type="button" aria-label={label + ' kalemini sil'} onClick={() => setOthers(others.filter((_, j) => j !== i))}><Trash /></button>}
                   </span>
+                  <label className="field">Açıklama (isteğe bağlı)<input className="input" value={o.name} disabled={!edit} maxLength={200} placeholder="ör. Ankara saha ziyaretleri" onChange={(e) => changeOther(i, { name: e.target.value })} /></label>
                   <span className="row" style={{ gap: 8 }}>
                     <label className="field grow">Fiyat<input className="input num" inputMode="numeric" style={{ textAlign: 'right' }} disabled={!edit} value={num(o.price)} onChange={(e) => changeOther(i, { price: parseTr(e.target.value) || 0 })} /></label>
                     <label className="field" style={{ width: 110 }}>Alım ayı<select value={o.purchaseMonth} disabled={!edit} onChange={(e) => changeOther(i, { purchaseMonth: Number(e.target.value) })}>{Array.from({ length: dur }, (_, k) => <option key={k} value={k}>{monthLabel(k)}</option>)}</select></label>
@@ -172,7 +189,7 @@ export function EstimateTab() {
                 </div>
               );
             })}
-            {edit && <button className="btn-ghost other-add" type="button" onClick={() => setOthers([...others, { id: null, name: '', hint: null, price: 0, purchaseMonth: 0, copiedFromLineId: null }])}>+ Gider kalemi ekle</button>}
+            {edit && <button className="btn-ghost other-add" type="button" disabled={!firstCategory} onClick={() => setOthers([...others, { id: null, categoryId: firstCategory, name: '', hint: null, price: 0, purchaseMonth: 0, copiedFromLineId: null }])}>+ Gider kalemi ekle</button>}
           </div>
         </section>
 
@@ -227,6 +244,22 @@ export function EstimateTab() {
             </div>
           ))}
         </section>
+        {preview.other > 0 && (
+          <section className="card pad stack" aria-labelledby="other-dist-h">
+            <h2 id="other-dist-h" className="h side-title">Diğer giderler nereye gidiyor?</h2>
+            {usedCategories.map((c) => {
+              const v = preview.categories.find((x) => x.categoryId === c.id)?.cost ?? 0;
+              const n = others.filter((o) => o.categoryId === c.id).length;
+              return (
+                <div key={c.id} className="stack" style={{ gap: 4 }}>
+                  <span className="kv small"><b>{c.name}</b><span className="num">%{Math.round((v / preview.other) * 100)} · <b>{tl(v)}</b></span></span>
+                  <div className="meter"><div style={{ width: (v / preview.other) * 100 + '%', background: categoryColor(cats, c.id) }} /></div>
+                  <span className="muted small">{n} kalem</span>
+                </div>
+              );
+            })}
+          </section>
+        )}
       </aside>
     </div>
   );

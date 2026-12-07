@@ -50,8 +50,9 @@ public class RevServiceTests
         new(null, 4, 2, 1, 12, 12, 100, null), new(null, 4, 1, 1, 12, 12, 50, null), new(null, 4, 2, 1, 20, 4, 100, null)
     ],
     [
-        new(null, "Makine ve teçhizat", null, 1_850_000, 3, null), new(null, "Sarf malzemesi", null, 640_000, 9, null),
-        new(null, "Seyahat", null, 220_000, 21, null), new(null, "Hizmet alımı", null, 900_000, 15, null)
+        // Categories: 2 Demirbaş, 6 Sarf malzemesi, 1 Seyahat, 5 Hizmet alımı (a description only where it adds something).
+        new(null, "Makine ve teçhizat", null, 1_850_000, 3, null, 2), new(null, "", null, 640_000, 9, null, 6),
+        new(null, "", null, 220_000, 21, null, 1), new(null, "", null, 900_000, 15, null, 5)
     ]);
 
     private async Task<RevDetail> Rev0() => await _revs.GetAsync(_kaya, _pid, 0);
@@ -111,7 +112,7 @@ public class RevServiceTests
         await _revs.AddContractChangeAsync(_kaya, _pid, 2, new NewContractChange("17.2", "Gecikme cezası", "binde iki", "binde bir", null));
         var r2 = await _revs.GetAsync(_kaya, _pid, 2);
         await _revs.SaveCostAsync(_kaya, _pid, 2, new SaveCostRequest(r2.Version, r2.Personnel,
-            [.. r2.Others, new OtherCostLineDto(null, "Yazılım lisansı", null, 300_000, 2, null)]));
+            [.. r2.Others, new OtherCostLineDto(null, "", null, 300_000, 2, null, 4)])); // Yazılım lisansı
 
         var c = await _revs.CompareAsync(_kaya, _pid, 0, 2);
 

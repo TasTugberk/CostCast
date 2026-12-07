@@ -85,7 +85,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         }).ToList(); // lines with a title that has no cost in the Rev's tables are left out by Calculate
         rev.OtherCostLines = (req.Others ?? []).Select((o, i) => new OtherCostLine
         {
-            Id = o.Id ?? -(i + 1), Name = o.Name ?? "", Price = Math.Max(0, o.Price), PurchaseMonth = Math.Clamp(o.PurchaseMonth, 0, dur - 1), SortOrder = i
+            Id = o.Id ?? -(i + 1), CategoryId = o.CategoryId, Name = o.Name ?? "", Price = Math.Max(0, o.Price), PurchaseMonth = Math.Clamp(o.PurchaseMonth, 0, dur - 1), SortOrder = i
         }).ToList();
         return ToDto(Calculate(rev, tables, pinned, units), rev);
     }
@@ -112,11 +112,15 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             if (l.Months < 1) throw new RevException("Süre en az 1 ay olmalı.");
             if (l.WorkRatioPercent is <= 0 or > 100) throw new RevException("Çalışma oranı %1 ile %100 arasında olmalı.");
         }
+        // A passive category is not offered any more, but a line that already has it may keep it.
+        var categories = await db.OtherCostCategories.AsNoTracking().ToDictionaryAsync(c => c.Id, ct);
         foreach (var o in req.Others ?? [])
         {
-            if (string.IsNullOrWhiteSpace(o.Name)) throw new RevException("Her gider kaleminin bir adı olmalı.");
-            MaxLength(o.Name.Trim(), 200, "Gider adı");
-            MaxLength(o.Hint, 400, "Gider açıklaması");
+            if (!categories.TryGetValue(o.CategoryId, out var category)) throw new RevException("Her gider kalemi için bir kategori seçin.");
+            if (!category.Active && !rev.OtherCostLines.Any(x => x.Id == o.Id && x.CategoryId == o.CategoryId))
+                throw new RevException($"\"{category.Name}\" kategorisi artık kullanılmıyor; başka bir kategori seçin.");
+            MaxLength((o.Name ?? "").Trim(), 200, "Gider açıklaması");
+            MaxLength(o.Hint, 400, "Gider notu");
             if (o.Price < 0) throw new RevException("Fiyat negatif olamaz.");
             if (o.PurchaseMonth < 0 || o.PurchaseMonth >= dur) throw new RevException("Alım ayı proje süresinin içinde olmalı.");
         }
@@ -146,8 +150,8 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             var o = others[i];
             var line = rev.OtherCostLines.FirstOrDefault(x => x.Id == o.Id);
             if (line is null) rev.OtherCostLines.Add(line = new OtherCostLine { RevId = rev.Id, Name = "", CopiedFromLineId = o.CopiedFromLineId });
-            (line.Name, line.Hint, line.Price, line.PurchaseMonth, line.SortOrder) =
-                (o.Name.Trim(), string.IsNullOrWhiteSpace(o.Hint) ? null : o.Hint.Trim(), o.Price, o.PurchaseMonth, i);
+            (line.CategoryId, line.Name, line.Hint, line.Price, line.PurchaseMonth, line.SortOrder) =
+                (o.CategoryId, (o.Name ?? "").Trim(), string.IsNullOrWhiteSpace(o.Hint) ? null : o.Hint.Trim(), o.Price, o.PurchaseMonth, i);
         }
         Touch(rev);
         await Save(ct);
@@ -483,7 +487,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             }).ToList(),
             OtherCostLines = baseRev.OtherCostLines.OrderBy(o => o.SortOrder).Select(o => new OtherCostLine
             {
-                Name = o.Name, Hint = o.Hint, Price = o.Price, PurchaseMonth = o.PurchaseMonth, SortOrder = o.SortOrder, CopiedFromLineId = o.Id
+                CategoryId = o.CategoryId, Name = o.Name, Hint = o.Hint, Price = o.Price, PurchaseMonth = o.PurchaseMonth, SortOrder = o.SortOrder, CopiedFromLineId = o.Id
             }).ToList(),
             PaymentPlan = baseRev.PaymentPlan.OrderBy(p => p.SortOrder).Select(p => new PaymentPlanItem { Condition = p.Condition, Percent = p.Percent, SortOrder = p.SortOrder }).ToList(),
             OfferLetter = baseRev.OfferLetter.Clone(req.Kind == RevKind.PriceOnly ? "price" : "contract")
@@ -616,7 +620,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             .Select(t => new DomainTable(RevCalculator.ToMonth(t.EffectiveFrom), t.Costs)).ToList();
         return CostEngine.Calculate(RevCalculator.ToAssumptions(rev.Assumptions, usable),
             rev.PersonnelLines.OrderBy(l => l.SortOrder).Select(l => RevCalculator.Row(l, units, usable)),
-            rev.OtherCostLines.OrderBy(o => o.SortOrder).Select(o => new OtherCost(o.Name, o.Price, o.PurchaseMonth)));
+            rev.OtherCostLines.OrderBy(o => o.SortOrder).Select(o => new OtherCost(o.Name, o.Price, o.PurchaseMonth, o.CategoryId)));
     }
 
     private static CostDto ToDto(CostResult c, Rev rev)
@@ -627,11 +631,12 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             c.Units.Select(u => new UnitCostDto(u.Unit, u.Cost, u.PersonMonths, u.People)).ToList(),
             c.Rows.Select((r, i) => new RowCostDto(lines[i].Id, r.Cost, r.PersonMonths, r.FirstMonth?.ToString(), r.LastMonth?.ToString(), r.RunsPastProjectEnd)).ToList(),
             c.Others.Select((o, i) => new OtherCostResultDto(others[i].Id, o.Cost, o.PurchaseMonth.ToString())).ToList(),
-            c.Months.Select(m => new MonthDto(m.Month.ToString(), m.Personnel, m.Other)).ToList());
+            c.Months.Select(m => new MonthDto(m.Month.ToString(), m.Personnel, m.Other)).ToList(),
+            c.Categories.Select(x => new CategoryCostDto(x.CategoryId, x.Cost)).ToList());
     }
 
     private static PersonnelLineDto ToDto(PersonnelLine l) => new(l.Id, l.UnitId, l.TitleId, l.People, l.StartMonth, l.Months, l.WorkRatioPercent, l.CopiedFromLineId);
-    private static OtherCostLineDto ToDto(OtherCostLine o) => new(o.Id, o.Name, o.Hint, o.Price, o.PurchaseMonth, o.CopiedFromLineId);
+    private static OtherCostLineDto ToDto(OtherCostLine o) => new(o.Id, o.Name, o.Hint, o.Price, o.PurchaseMonth, o.CopiedFromLineId, o.CategoryId);
 
     private async Task<Project> Project(Actor actor, int projectId, CancellationToken ct, bool track = false)
     {

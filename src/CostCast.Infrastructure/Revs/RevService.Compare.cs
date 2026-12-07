@@ -55,6 +55,7 @@ public sealed partial class RevService
         var tables = await Tables(ct);
         var units = await db.Units.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name, ct);
         var titles = await db.Titles.AsNoTracking().ToDictionaryAsync(t => t.Id, t => t.Name, ct);
+        var categories = await db.OtherCostCategories.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Name, ct);
 
         var rowsA = revA.PersonnelLines.OrderBy(l => l.SortOrder).ToList();
         var rowsB = revB.PersonnelLines.OrderBy(l => l.SortOrder).ToList();
@@ -71,7 +72,7 @@ public sealed partial class RevService
         var items = c.Items.Select(i => i.Kind switch
         {
             CompareItemKind.Personnel => PersonnelItem(i, c, rowsA, rowsB, units, titles),
-            CompareItemKind.Other => OtherItem(i, c, othersA, othersB),
+            CompareItemKind.Other => OtherItem(i, c, othersA, othersB, categories),
             CompareItemKind.Schedule => new CompareItemDto(i.Kind, i.Change, "Proje başlangıcı ve süre", "Varsayımlar'daki takvim",
                 Schedule(revA.Assumptions), Schedule(revB.Assumptions), i.Impact),
             CompareItemKind.Rates => new CompareItemDto(i.Kind, i.Change, "Unvan maliyetleri ve artış oranları", "Çoğunlukla kurumun güncellediği değerler",
@@ -149,7 +150,7 @@ public sealed partial class RevService
             .Select(t => new DomainTable(RevCalculator.ToMonth(t.EffectiveFrom), t.Costs)).ToList();
         return (new CompareInput(RevCalculator.ToAssumptions(rev.Assumptions, usable),
             rows.Select(l => RevCalculator.Row(l, units, usable)).ToList(),
-            others.Select(o => new OtherCost(o.Name, o.Price, o.PurchaseMonth)).ToList()), pinned);
+            others.Select(o => new OtherCost(o.Name, o.Price, o.PurchaseMonth, o.CategoryId)).ToList()), pinned);
     }
 
     private static CompareSideDto Side(Rev r, CostResult cost, TitleCostTableRef pinned)
@@ -180,14 +181,14 @@ public sealed partial class RevService
             Text(la, i.BeforeIndex is { } bi ? c.Before.Rows[bi] : null), Text(lb, i.AfterIndex is { } ai ? c.After.Rows[ai] : null), i.Impact);
     }
 
-    private static CompareItemDto OtherItem(CompareItem i, RevComparison c, List<OtherCostLine> othersA, List<OtherCostLine> othersB)
+    private static CompareItemDto OtherItem(CompareItem i, RevComparison c, List<OtherCostLine> othersA, List<OtherCostLine> othersB, Dictionary<int, string> categories)
     {
         var oa = i.BeforeIndex is { } x ? othersA[x] : null;
         var ob = i.AfterIndex is { } y ? othersB[y] : null;
-        var renamed = oa is not null && ob is not null && oa.Name != ob.Name;
+        var renamed = oa is not null && ob is not null && oa.Label(categories) != ob.Label(categories);
         string Text(OtherCostLine? o, OtherCostResult? r) =>
-            o is null || r is null ? "—" : (renamed ? o.Name + " · " : "") + $"{Tr.Tl(o.Price)} · {r.PurchaseMonth.ShortLabel}";
-        return new CompareItemDto(i.Kind, i.Change, (ob ?? oa!).Name,
+            o is null || r is null ? "—" : (renamed ? o.Label(categories) + " · " : "") + $"{Tr.Tl(o.Price)} · {r.PurchaseMonth.ShortLabel}";
+        return new CompareItemDto(i.Kind, i.Change, (ob ?? oa!).Label(categories),
             i.Change switch { LineChange.Added => "Yeni gider", LineChange.Removed => "Silinen gider", _ => "Gider değişti" },
             Text(oa, i.BeforeIndex is { } bi ? c.Before.Others[bi] : null), Text(ob, i.AfterIndex is { } ai ? c.After.Others[ai] : null), i.Impact);
     }

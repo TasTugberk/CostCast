@@ -184,11 +184,30 @@ public class PersonnelLine
     public int? CopiedFromLineId { get; set; }
 }
 
+/// <summary>Diğer gider kategorisi (Seyahat, Demirbaş, Donanım …): managed by admins, chosen on each other cost line.</summary>
+public class OtherCostCategory
+{
+    public int Id { get; set; }
+    public required string Name { get; set; }
+    /// <summary>A passive category is not offered for new lines; lines that use it keep it.</summary>
+    public bool Active { get; set; } = true;
+    public int SortOrder { get; set; }
+}
+
 public class OtherCostLine
 {
     public int Id { get; set; }
     public int RevId { get; set; }
+    public int CategoryId { get; set; }
+    /// <summary>Açıklama: free text next to the category (e.g. "Ankara saha ziyaretleri"); may be empty.</summary>
     public required string Name { get; set; }
+
+    /// <summary>"Seyahat · Ankara saha ziyaretleri", or just the category when there is no description.</summary>
+    public string Label(IReadOnlyDictionary<int, string> categories)
+    {
+        var category = categories.GetValueOrDefault(CategoryId, "Diğer");
+        return string.IsNullOrWhiteSpace(Name) ? category : $"{category} · {Name}";
+    }
     public string? Hint { get; set; }
     public decimal Price { get; set; }
     public int PurchaseMonth { get; set; }

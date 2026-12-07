@@ -5,6 +5,7 @@ import { initials, roleLabel, useAuth } from './auth/AuthContext';
 import { LoginPage } from './pages/LoginPage';
 import { api } from './api';
 import { UsersPage } from './pages/admin/UsersPage';
+import { CategoriesPage } from './pages/admin/CategoriesPage';
 import { TitleCostsPage } from './pages/TitleCostsPage';
 import { AccountPage } from './pages/AccountPage';
 import { AuditPage } from './pages/AuditPage';
@@ -43,6 +44,7 @@ export function App() {
           <NavLink to="/unvanlar" className={nav}>Unvanlar ve Maliyetler</NavLink>
           {lead && <NavLink to="/degisiklik-kaydi" className={nav}>Değişiklik kaydı</NavLink>}
           {me.roles.includes('Admin') && <NavLink to="/yonetim/kullanicilar" className={nav}>Kullanıcılar</NavLink>}
+          {me.roles.includes('Admin') && <NavLink to="/yonetim/gider-kategorileri" className={nav}>Gider kategorileri</NavLink>}
         </nav>
         <NavLink to="/hesabim" className="me" title="Hesabım">
           <span className="avatar sm" aria-hidden="true">{initials(me.displayName)}</span>
@@ -69,6 +71,7 @@ export function App() {
         <Route path="/raporlar" element={<ReportsPage />} />
         <Route path="/degisiklik-kaydi" element={<AuditPage />} />
         {me.roles.includes('Admin') && <Route path="/yonetim/kullanicilar" element={<UsersPage />} />}
+        {me.roles.includes('Admin') && <Route path="/yonetim/gider-kategorileri" element={<CategoriesPage />} />}
         <Route path="*" element={<Placeholder title="Sayfa bulunamadı" />} />
       </Routes>
     </div>
