@@ -30,6 +30,7 @@ export function EstimateTab() {
   const [mode, setMode] = useState<PeriodMode>('year');
   const dirty = JSON.stringify(personnel) !== JSON.stringify(rev.personnel) || JSON.stringify(others) !== JSON.stringify(rev.others);
   useLeaveGuard(dirty);
+  const offerDiff = Math.round(preview.offer) - Math.round(rev.cost.offer);
   const timer = useRef<number>();
 
   useEffect(() => { api<Catalog>('/api/catalog').then(setCat).catch(() => {}); }, []);
@@ -228,11 +229,25 @@ export function EstimateTab() {
             </details>
           </div>
         </section>
+
+        {/* Under whatever is being edited: sticks to the bottom of the window while there are unsaved changes. */}
+        {edit && dirty && (
+          <div className="save-float" role="region" aria-label="Kaydedilmemiş değişiklikler">
+            <span className="stack" style={{ gap: 2, minWidth: 0 }}>
+              <b>Kaydedilmemiş değişiklikler</b>
+              <span className="small muted num">Teklif {usd(rev.cost.offer)} → <b className="ink">{usd(preview.offer)}</b>{offerDiff !== 0 && <span className={offerDiff > 0 ? 'up' : 'down'} style={{ fontWeight: 600 }}> ({offerDiff > 0 ? '+' : '−'}{usd(Math.abs(offerDiff))})</span>}</span>
+            </span>
+            <span className="row" style={{ gap: 8, marginLeft: 'auto' }}>
+              <button className="btn-sec" type="button" onClick={() => { setPersonnel(rev.personnel); setOthers(rev.others); }}>Vazgeç</button>
+              <button className="btn-pri small-btn" type="button" onClick={save}>Değişiklikleri kaydet</button>
+            </span>
+          </div>
+        )}
       </div>
 
       <aside className="side sticky">
         <section className="card pad stack" style={{ borderColor: 'var(--gold)', boxShadow: 'inset 0 4px 0 var(--gold)' }}>
-          <span className="lbl">Teklif tutarı</span>
+          <span className="lbl">Teklif tutarı{dirty && <span className="muted" style={{ fontWeight: 400 }}> · kaydedilmemiş</span>}</span>
           <span className="h num" style={{ fontSize: 34, fontWeight: 700, color: 'var(--gold-ink)' }}>{usd(preview.offer)}</span>
           <span className="muted num">{tlOf(preview.offer, rev.assumptions.usdRate)} · {preview.people} kişi · {preview.personMonths.toLocaleString('tr-TR')} adam-ay</span>
           <div className="breakdown">
@@ -242,13 +257,6 @@ export function EstimateTab() {
             <div className="kv"><span>+ Kurum payı (%{rev.assumptions.kurumPayiPercent.toLocaleString('tr-TR')})</span><span className="num">{usd(preview.kurumPayi)}</span></div>
             <div className="kv"><span>+ Tolerans (%{rev.assumptions.tolerancePercent.toLocaleString('tr-TR')})</span><span className="num">{usd(preview.tolerance)}</span></div>
           </div>
-          {edit && (
-            <span className="row">
-              <button className="btn-pri small-btn grow" type="button" disabled={!dirty} onClick={save}>{dirty ? 'Değişiklikleri kaydet' : 'Kaydedildi'}</button>
-              {dirty && <button className="btn-sec" type="button" onClick={() => { setPersonnel(rev.personnel); setOthers(rev.others); }}>Vazgeç</button>}
-            </span>
-          )}
-          {dirty && <span className="small" style={{ color: 'var(--gold-ink)' }}>Kaydedilmemiş değişiklikler var.</span>}
           <span className="muted small">Bu Rev'in varsayımları: {rev.assumptions.salaryRaises.some((p) => p) ? raisesText(rev.assumptions.salaryRaises) + ' maaş güncellemesi' : 'maaş artışı yok'}, diğer giderlerde yıllık %{rev.assumptions.priceIncreasePercent.toLocaleString('tr-TR')} fiyat artışı.</span>
           <Link className="btn-sec link-btn" to="../varsayimlar" relative="path">Artış oranlarını değiştir</Link>
         </section>

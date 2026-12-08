@@ -311,6 +311,8 @@ mark { background: #fef3c7; padding: 0 4px; border-radius: 4px; }
 .other-add { min-height: 120px; align-self: stretch; }
 .month-table { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px 16px; padding-top: 8px; }
 .side.sticky { position: sticky; top: 16px; align-self: flex-start; }
+/* Maliyet hesabı: save bar under the editor, held at the bottom of the window while there are unsaved changes. */
+.save-float { position: sticky; bottom: 16px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; background: #fff; border: 1px solid var(--gold); border-radius: 12px; box-shadow: 0 10px 28px rgba(15, 23, 42, .18); }
 .seg.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .key { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .halves { display: flex; align-items: flex-end; gap: 24px; min-height: 250px; padding: 0 8px; border-bottom: 1px solid #cbd5e1; }
