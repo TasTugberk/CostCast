@@ -33,6 +33,10 @@ public static class ProjectEndpoints
                 return Results.Ok(new { id = await svc.CreateAsync(Actor(me), req, ct) });
             }));
 
+        // Only a project nothing was sent from (opened by mistake); the service checks.
+        g.MapDelete("/{id:int}", (int id, ClaimsPrincipal me, ProjectService svc, CancellationToken ct) =>
+            Run(async () => { await svc.DeleteAsync(Actor(me), id, ct); return Results.NoContent(); }));
+
         g.MapPut("/{id:int}/info", (int id, ProjectInfoRequest req, ClaimsPrincipal me, ProjectService svc, CancellationToken ct) =>
             Run(async () => { await svc.UpdateInfoAsync(Actor(me), id, req.Name, req.Client, ct); return Results.NoContent(); }));
 

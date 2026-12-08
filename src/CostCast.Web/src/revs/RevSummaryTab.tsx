@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useLeaveGuard } from '../useLeaveGuard';
-import { Link } from 'react-router-dom';
+import { SKIP_LEAVE_GUARD, useLeaveGuard } from '../useLeaveGuard';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAzureEnabled } from '../azure';
 import { DateInput } from '../DateInput';
@@ -189,6 +189,7 @@ function Readiness() {
       {rev.editable && !confirm && <button className="btn-gold" type="button" disabled={!ready} onClick={() => setConfirm(true)}>Gönderildi olarak işaretle</button>}
       {rev.editable && !confirm && <span className="muted small">{ready ? 'İşaretleyince bu Rev dondurulur.' : `${rev.checklist.length - done} adım eksik. Eksik adımın adına tıklayarak tamamlayın.`}</span>}
       {rev.editable && !confirm && ready && issuesNote}
+      {rev.editable && rev.isLatest && rev.number > 0 && !confirm && <DeleteRev />}
       {confirm && (
         <div role="alertdialog" aria-labelledby="cf-h" className="confirm">
           <b id="cf-h">Rev.{rev.number} gönderildi olarak işaretlensin mi?</b>
@@ -202,6 +203,30 @@ function Readiness() {
         </div>
       )}
     </section>
+  );
+}
+
+/** The latest draft Rev, opened by mistake or no longer needed: the project goes back to the Rev before it. */
+function DeleteRev() {
+  const { rev, base } = useRev();
+  const [ask, setAsk] = useState(false);
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+  const before = rev.number - 1;
+  if (!ask) return <>{error && <span role="alert" className="alert-error small">{error}</span>}<button className="text-btn del" type="button" style={{ alignSelf: 'flex-start' }} onClick={() => setAsk(true)}>Bu Rev'i sil</button></>;
+  return (
+    <div role="alertdialog" aria-labelledby="rd-h" className="confirm">
+      <b id="rd-h">Rev.{rev.number} silinsin mi?</b>
+      <span>Yanlışlıkla açıldıysa ya da müşteri isteğinden vazgeçtiyse silin. Maliyet hesabı, dosyaları ve notlarıyla birlikte silinir; geri getirilemez. Proje, gönderilmiş {revWith(before, 'dat')} döner; bu Rev'de açılan açık konular {revWith(before, 'dat')} taşınır.</span>
+      <span className="row">
+        <button className="btn-pri small-btn" type="button" onClick={async () => {
+          // Not through run(): it would reload this Rev, which is gone.
+          try { await api(base, { method: 'DELETE' }); navigate(`/projeler/${rev.projectId}`, { state: SKIP_LEAVE_GUARD }); }
+          catch (e) { setAsk(false); setError(e instanceof ApiError ? e.message : 'Silinemedi.'); }
+        }}>Rev'i sil</button>
+        <button className="btn-sec" type="button" onClick={() => setAsk(false)}>Vazgeç</button>
+      </span>
+    </div>
   );
 }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { backTo } from '../BackLink';
 import { useAzureEnabled } from '../azure';
@@ -129,11 +129,32 @@ export function ProjectPage() {
               <span className="muted small" style={{ marginTop: -6 }}>Proje açılırken: {period(p.plannedStart, p.durationMonths)}</span>
             )}
             <div className="stack" style={{ gap: 6 }}><span className="muted">Birimler</span><span className="chips">{p.units.map((u) => <span key={u.id} className="chip sm">{u.name}</span>)}</span></div>
+            {open && p.revs.every((r) => r.status === 'Draft') && <DeleteProject p={p} onError={setError} />}
             <Link to={`/degisiklik-kaydi?proje=${p.id}`} state={backTo(`/projeler/${p.id}`, 'Proje sayfasına dön')} className="strong-link" style={{ alignSelf: 'flex-start' }}>Bu projenin değişiklik kaydı</Link>
           </section>
         </aside>
       </div>
     </main>
+  );
+}
+
+/** A project opened by mistake: nothing was sent from it yet (the server also checks the change log). */
+function DeleteProject({ p, onError }: { p: ProjectDetail; onError: (e: string) => void }) {
+  const [ask, setAsk] = useState(false);
+  const navigate = useNavigate();
+  if (!ask) return <button className="text-btn del" type="button" style={{ alignSelf: 'flex-start' }} onClick={() => setAsk(true)}>Projeyi sil</button>;
+  return (
+    <div role="alertdialog" aria-labelledby="pd-h" className="confirm">
+      <b id="pd-h">{p.name} silinsin mi?</b>
+      <span>Yanlışlıkla açılan projeler içindir. Rev'leri, maliyet hesabı, dosyaları, notları ve açık konularıyla birlikte silinir; geri getirilemez. Değişiklik kaydında kalır. Proje yürümüyorsa silmek yerine "İptal edildi" olarak sonuçlandırın; böylece raporlarda görünür.</span>
+      <span className="row">
+        <button className="btn-pri small-btn" type="button" onClick={async () => {
+          try { await api(`/api/projects/${p.id}`, { method: 'DELETE' }); navigate('/'); }
+          catch (e) { setAsk(false); onError(e instanceof ApiError ? e.message : 'Silinemedi.'); }
+        }}>Projeyi sil</button>
+        <button className="btn-sec" type="button" onClick={() => setAsk(false)}>Vazgeç</button>
+      </span>
+    </div>
   );
 }
 

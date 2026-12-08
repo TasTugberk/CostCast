@@ -569,4 +569,38 @@ public class RevServiceTests
         // A title a Rev uses stays.
         await Assert.ThrowsAsync<CostCast.Infrastructure.Catalog.CatalogException>(() => catalog.DeleteTitleAsync(1, 3));
     }
+
+    [Fact]
+    public async Task A_project_nothing_was_sent_from_can_be_deleted()
+    {
+        await _revs.AddNoteAsync(_kaya, _pid, 0, "Yanlış proje", false);
+        await _revs.AddIssueAsync(_kaya, _pid, 0, "Bir konu", null);
+        await _projects.DeleteAsync(_kaya, _pid);
+        Assert.Empty(_db.Projects);
+        Assert.Empty(_db.Revs);
+        var log = _db.AuditEntries.Single(a => a.Action == "project.delete");
+        Assert.Equal("Akıllı Sensör Platformu · Örnek Müşteri A.Ş.", log.Details);
+    }
+
+    [Fact]
+    public async Task A_sent_project_stays_and_only_the_latest_draft_rev_goes()
+    {
+        await MakeReadyToSend();
+        await _revs.SendAsync(_kaya, _pid, 0, new DateOnly(2026, 12, 3));
+        var ex = await Assert.ThrowsAsync<ProjectException>(() => _projects.DeleteAsync(_kaya, _pid));
+        Assert.Contains("İptal edildi", ex.Message);
+        await Assert.ThrowsAsync<RevException>(() => _revs.DeleteLatestDraftAsync(_kaya, _pid, 0)); // sent, and Rev.0
+
+        await _revs.OpenNextAsync(_kaya, _pid, new NewRevRequest(RevKind.PriceOnly, "Yanlışlıkla açıldı", 0, true, null));
+        await _revs.AddIssueAsync(_kaya, _pid, 1, "Rev.1'de açılan konu", null);
+        await _revs.DeleteLatestDraftAsync(_kaya, _pid, 1);
+        var r0 = await Rev0();
+        Assert.Equal([0], r0.RevNumbers);
+        Assert.True(r0.IsLatest);
+        Assert.Equal(0, Assert.Single(r0.Issues).RevNumber); // the issue moved to Rev.0
+        Assert.Contains(_db.AuditEntries, a => a.Action == "rev.delete" && a.Details!.StartsWith("Rev.1"));
+        // A project with a sent Rev that was unlocked again still stays.
+        await _revs.UnlockAsync(_kaya, _pid, 0, "Yanlış belge");
+        await Assert.ThrowsAsync<ProjectException>(() => _projects.DeleteAsync(_kaya, _pid));
+    }
 }

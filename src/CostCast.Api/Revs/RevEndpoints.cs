@@ -41,6 +41,9 @@ public static class RevEndpoints
 
         g.MapGet("", (int pid, int n, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => Results.Ok(await s.GetAsync(Actor(me), pid, n, ct))));
+        // Only the latest Rev, while it is a draft (not Rev.0); the service checks.
+        g.MapDelete("", (int pid, int n, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => { await s.DeleteLatestDraftAsync(Actor(me), pid, n, ct); return Results.NoContent(); }));
         g.MapPost("/cost/preview", (int pid, int n, SaveCostRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => Results.Ok(await s.PreviewCostAsync(Actor(me), pid, n, req, ct))));
         g.MapPut("/cost", (int pid, int n, SaveCostRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>

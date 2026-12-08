@@ -519,6 +519,23 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         await Save(ct);
     }
 
+    /// <summary>
+    /// Deletes the latest Rev while it is a draft (opened by mistake, or the client withdrew the request); the project goes
+    /// back to the Rev before it, which was sent. Rev.0 is not deleted: the project itself is. Open issues raised in it
+    /// move to the Rev before it; the change log keeps a line.
+    /// </summary>
+    public async Task DeleteLatestDraftAsync(Actor actor, int projectId, int number, CancellationToken ct = default)
+    {
+        var (project, rev) = await LoadForEdit(actor, projectId, number, null, ct);
+        if (rev.Number == 0) throw new RevException("Rev.0 silinmez; proje yanlışlıkla açıldıysa proje sayfasından projeyi silin.");
+        if (project.Revs.Any(r => r.Number > rev.Number)) throw new RevException("Yalnızca en son Rev silinebilir.", 409);
+        var before = project.Revs.Where(r => r.Number < rev.Number).OrderByDescending(r => r.Number).First();
+        foreach (var i in await db.Issues.Where(i => i.RevId == rev.Id).ToListAsync(ct)) i.RevId = before.Id;
+        db.Revs.Remove(rev);
+        Audit(actor, "rev.delete", rev, $"Rev.{rev.Number} · " + (rev.Kind == RevKind.PriceOnly ? Short(rev.Reason ?? "") : rev.Kind.ToString()));
+        await Save(ct);
+    }
+
     /// <summary>Opens the next Rev, copied from a sent Rev. Only when the latest Rev has been sent.</summary>
     public async Task<int> OpenNextAsync(Actor actor, int projectId, NewRevRequest req, CancellationToken ct = default)
     {

@@ -206,6 +206,21 @@ public sealed class ProjectService(CostCastDbContext db, RevCalculator calc, Tim
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>
+    /// Deletes a project opened by mistake: open, and no Rev ever marked as sent (an offer the client received stays).
+    /// Everything of it goes (Revs, files, notes, issues); the change log keeps its entries and records the deletion.
+    /// </summary>
+    public async Task DeleteAsync(Actor actor, int id, CancellationToken ct = default)
+    {
+        var p = await Load(actor, id, ct, track: true);
+        if (p.Status != ProjectStatus.Open) throw new ProjectException("Sonuçlandırılmış proje silinemez; raporlarda yer alır.");
+        if (p.Revs.Any(r => r.Status == RevStatus.Sent || r.SentOn is not null) || await db.AuditEntries.AnyAsync(a => a.ProjectId == id && a.Action == "rev.send", ct))
+            throw new ProjectException("Müşteriye teklif gönderilmiş bir proje silinemez. Proje yürümüyorsa \"İptal edildi\" olarak sonuçlandırın.");
+        db.Projects.Remove(p);
+        db.AuditEntries.Add(new AuditEntry { At = clock.GetUtcNow(), UserId = actor.Id, Action = "project.delete", Entity = "Project", EntityId = p.Id, Details = $"{p.Name} · {p.Client}" });
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task ReopenAsync(Actor actor, int id, CancellationToken ct = default)
     {
         var p = await Load(actor, id, ct, track: true);

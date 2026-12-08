@@ -83,6 +83,8 @@ const SECTIONS: Section[] = [
       <p><b>Taslak</b> Rev'i istediğiniz kadar değiştirebilirsiniz. <b>Gönderildi</b> olarak işaretlediğinizde Rev dondurulur: tutarlar, varsayımlar ve belgeler artık değişmez. Müşteriye ne gönderdiğiniz böylece kayıt altında kalır. Not ve açık konu eklemeye devam edebilirsiniz.</p>
       <h3>Gönderdikten sonra hata fark ederseniz</h3>
       <p>Rev özetinde <b>Kilidi aç</b>'a basın ve nedenini yazın; düzeltip yeniden gönderildi olarak işaretleyin. Neden notlara ve değişiklik kaydına yazılır. Bu yalnızca son Rev için ve proje sonuçlanmadıysa yapılabilir; daha yeni bir Rev açtıysanız düzeltmeyi yeni Rev'de yapın.</p>
+      <h3>Yanlışlıkla açılan Rev'i silmek</h3>
+      <p>En son Rev taslaksa (ve Rev.0 değilse) Rev özetindeki <b>Bu Rev'i sil</b> ile silebilirsiniz; örneğin yanlışlıkla açtıysanız ya da müşteri isteğinden vazgeçtiyse. Proje, gönderilmiş bir önceki Rev'e döner; bu Rev'de açılan açık konular oraya taşınır. Silinen Rev geri getirilemez ama değişiklik kaydında kalır.</p>
       <h3>İki Rev'i karşılaştırmak</h3>
       <p>Rev başlığındaki <b>… ile karşılaştır</b> düğmesi iki Rev'i yan yana koyar: teklif farkının hangi kalemlerden geldiğini, değişen maliyet kalemlerini ve sözleşme farklarını görürsünüz. Müşterinin "fiyat neden değişti?" sorusunu yanıtlarken işinize yarar.</p>
     </>
@@ -200,6 +202,7 @@ const SECTIONS: Section[] = [
         <li>Sonucu seçin: <b>Kabul edildi</b>, <b>Kaybedildi</b> ya da <b>İptal edildi</b>.</li>
         <li>Kaybedildi ya da iptal edildiyse nedenini seçin ve kısa bir açıklama yazın (örn. "rakip teklif %18 daha düşüktü"). Bu nedenler Raporlar'da toplanır.</li>
       </ol>
+      <p>Proje yanlışlıkla açıldıysa ve müşteriye henüz hiçbir teklif gönderilmediyse proje sayfasındaki <b>Proje bilgileri</b> kutusunda <b>Projeyi sil</b>'e basın. Teklif gönderilmiş projeler silinmez; yürümeyen bir proje için <b>İptal edildi</b> sonucunu seçin, böylece raporlarda görünür.</p>
       <Tip>Kabul edilen teklif son gönderilen Rev'dir; önce Rev'i gönderildi olarak işaretleyin. Yanlış sonuç girdiyseniz proje sayfasında <b>Sonucu geri al</b>'a basın.</Tip>
     </>
   },
