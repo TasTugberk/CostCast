@@ -59,9 +59,9 @@ export function AuditPage() {
           <h1 className="h page-title">Değişiklik kaydı
             <InfoTip label="Değişiklik kaydında neler var?" help="yonetim">
               <p>Kim, ne zaman, ne yaptı: Rev açma ve gönderme, kilit açma, dosyalar, pazarlık senaryoları{data?.seesAll ? ', kullanıcılar ve unvan maliyetleri' : ''}. Kayıtlar değiştirilemez ve silinemez.</p>
+              {data && !data.seesAll && <p>Yalnızca yönettiğiniz projelerin kayıtları görünür.</p>}
             </InfoTip>
           </h1>
-          {data && !data.seesAll && <p className="muted small">Yalnızca yönettiğiniz projelerin kayıtları görünür.</p>}
         </div>
         <a className="btn-sec link-btn" href={'/api/audit/csv?' + qs} download>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: 8 }}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M7 10l5 5 5-5" /><path d="M12 15V3" /></svg>

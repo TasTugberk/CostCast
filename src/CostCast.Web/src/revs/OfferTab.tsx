@@ -8,6 +8,7 @@ import { useRev } from './RevLayout';
 import { Trash } from '../components/Trash';
 import type { OfferLetterSettings } from './types';
 import { Req } from '../components/Req';
+import { InfoTip } from '../components/InfoTip';
 
 interface Preview {
   number: string; date: string; subject: string; addressee: string; intro: string;
@@ -57,15 +58,20 @@ export function OfferTab() {
     if (!res.ok) { const b = await res.json().catch(() => ({})); throw new ApiError(res.status, b.detail ?? 'Dosya yüklenemedi.'); }
   }, 'Word\'de düzenlediğiniz belge yüklendi. Tutarın değişmediğini kontrol edin.');
 
-  const status = !current ? { t: 'Teklif belgesi henüz oluşturulmadı', d: 'Ayarları ve ödeme planını kontrol edip oluşturun. Rev özetindeki "Teklif belgesi güncel" adımı buradan tamamlanır.', c: 'gold' }
-    : isCurrent ? { t: 'Belge güncel · ' + usd(current.offerAmount!), d: `${current.fileName} · ${new Date(current.uploadedAt).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Maliyet ya da varsayımlar değişirse belge eski sayılır.`, c: 'ok' }
+  const status = !current ? { t: 'Teklif belgesi henüz oluşturulmadı', d: '', c: 'gold' }
+    : isCurrent ? { t: 'Belge güncel · ' + usd(current.offerAmount!), d: `${current.fileName} · ${new Date(current.uploadedAt).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`, c: 'ok' }
     : { t: 'Belge eski tutarla: ' + usd(current.offerAmount ?? 0), d: 'Güncel teklif tutarı ' + usd(rev.cost.offer) + '. Belgeyi yeniden oluşturun.', c: 'warn' };
 
   return (
     <>
       {edit && <DraftBanner at={draft.pendingAt} onDrop={draft.drop} onRestore={() => draft.restore((v) => { setS(v.s); setPay(v.pay); })} />}
       <section className={'card pad row status-' + status.c} aria-label="Belge durumu" style={{ alignItems: 'center' }}>
-        <span className="stack grow" style={{ gap: 2 }}><b style={{ fontSize: 17 }}>{status.t}</b><span className="muted small">{status.d}</span></span>
+        <span className="stack grow" style={{ gap: 2 }}><b style={{ fontSize: 17 }}>{status.t}
+          <InfoTip label="Teklif belgesi nasıl hazırlanır?" help="teklif-belgesi" width={340}>
+            <p>Ayarları ve ödeme planını kontrol edip belgeyi oluşturun; Rev özetindeki "Teklif belgesi güncel" adımı buradan tamamlanır.</p>
+            <p>Belgeyi oluşturduktan sonra maliyet ya da varsayımlar değişirse belge eski sayılır; yeniden oluşturun.</p>
+          </InfoTip>
+        </b>{status.d && <span className="muted small">{status.d}</span>}</span>
         {edit && <button className="btn-pri small-btn" type="button" disabled={!!blocked} onClick={generate}>{current ? 'Yeniden oluştur' : 'Teklif belgesini oluştur'}</button>}
         {current && <a className="btn-sec link-btn" download href={`${base}/documents/${current.id}`}>Word olarak indir (.docx)</a>}
         {edit && blocked && <span className="small" style={{ flexBasis: '100%', color: 'var(--up)', fontWeight: 600 }}>{blocked}</span>}
@@ -86,11 +92,15 @@ export function OfferTab() {
               </select>
             </label>
             <fieldset className="plain stack" style={{ gap: 0 }}>
-              <legend className="lbl" style={{ paddingBottom: 6 }}>Belgede gösterilecekler</legend>
-              {OPTS.map(([k, label, hint]) => (
+              <legend className="lbl" style={{ paddingBottom: 6 }}>Belgede gösterilecekler
+                <InfoTip label="Seçenekler ne değiştirir?" help="teklif-belgesi" width={340}>
+                  <ul>{OPTS.filter(([, , hint]) => hint).map(([k, label, hint]) => <li key={k}><b>{label}:</b> {hint}.</li>)}</ul>
+                </InfoTip>
+              </legend>
+              {OPTS.map(([k, label]) => (
                 <label key={k} className="chk" style={{ alignItems: 'flex-start' }}>
                   <input type="checkbox" checked={!!s[k]} disabled={!edit} onChange={() => setS({ ...s, [k]: !s[k] })} style={{ marginTop: 3 }} />
-                  <span className="stack" style={{ gap: 0 }}><span>{label}</span>{hint && <span className="muted small">{hint}</span>}</span>
+                  <span>{label}</span>
                 </label>
               ))}
             </fieldset>
@@ -99,8 +109,7 @@ export function OfferTab() {
 
           {s.showPaymentPlan && (
             <section className="card pad stack" aria-labelledby="pay-h">
-              <div className="kv"><h2 id="pay-h" className="h side-title">Ödeme planı</h2><b className="num small" style={{ color: paySum === 100 ? 'var(--down)' : 'var(--up)' }}>Toplam %{paySum.toLocaleString('tr-TR')}</b></div>
-              <span className="muted small">{rev.number > 0 ? "Önceki Rev'den kopyalandı. Sözleşmedeki ödeme maddesi değiştiyse burada düzeltin." : 'Sözleşmedeki ödeme maddesine göre girin. Sonraki Rev\'lere kopyalanır.'}</span>
+              <div className="kv"><h2 id="pay-h" className="h side-title">Ödeme planı<InfoTip label="Ödeme planı nasıl girilir?" help="teklif-belgesi" width={300}><p>{rev.number > 0 ? "Önceki Rev'den kopyalandı. Sözleşmedeki ödeme maddesi değiştiyse burada düzeltin." : "Sözleşmedeki ödeme maddesine göre girin; sonraki Rev'lere kopyalanır."} Yüzdelerin toplamı %100 olmalı.</p></InfoTip></h2><b className="num small" style={{ color: paySum === 100 ? 'var(--down)' : 'var(--up)' }}>Toplam %{paySum.toLocaleString('tr-TR')}</b></div>
               {pay.map((p, i) => (
                 // One line per payment: number, condition, percent, delete; the amount it makes is underneath.
                 <div key={i} className="pay-row">
@@ -122,10 +131,9 @@ export function OfferTab() {
 
           {edit && current && (
             <section className="card pad stack">
-              <h2 className="h side-title">Word'de düzenlediyseniz</h2>
+              <h2 className="h side-title">Word'de düzenlediyseniz<InfoTip label="Word'de düzenlemek" help="teklif-belgesi" width={300}><p>Metni Word'de düzenleyebilirsiniz; son hâlini buraya yükleyin, müşteriye o gönderilir. Tutarlar değişmemelidir.</p></InfoTip></h2>
               <input ref={upRef} type="file" accept=".docx" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ''; }} />
               <button className="btn-sec" type="button" onClick={() => upRef.current?.click()}>Word'de düzenlediğim hâlini yükle</button>
-              <span className="muted small">Metni Word'de düzenleyebilirsiniz; son hâlini yükleyin, müşteriye o gönderilir. Tutarlar değişmemelidir.</span>
             </section>
           )}
           {letters.length > 1 && (
@@ -137,7 +145,7 @@ export function OfferTab() {
         </aside>
 
         <section aria-label="Belge önizlemesi" className="stack" style={{ flex: '999 1 640px', minWidth: 0, gap: 10 }}>
-          <span className="kv"><span className="lbl">Önizleme · kurum standart teklif şablonu</span><span className="muted small">Antet, logo ve yazı tipi kurumun Word şablonundan gelir</span></span>
+          <span className="lbl">Önizleme · kurum standart teklif şablonu<InfoTip label="Önizleme neyi gösterir?" width={280}><p>Antet, logo ve yazı tipi kurumun Word şablonundan gelir; önizleme içeriği gösterir.</p></InfoTip></span>
           <div className="docwrap">
             {!pv ? <p className="muted">Önizleme hazırlanıyor…</p> : (
               <article className="doc">

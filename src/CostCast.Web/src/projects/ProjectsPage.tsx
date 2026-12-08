@@ -88,7 +88,6 @@ export function ProjectsPage() {
         {items !== null && shown.length === 0 && (
           <div className="empty">
             <p><b>{items.length === 0 ? 'Henüz proje yok.' : 'Aramaya uyan proje yok.'}</b></p>
-            {items.length === 0 && <p className="muted">Müşteriden ilk talep geldiğinde "Yeni proje" ile başlayın; ilk teklifiniz Rev.0 olur.</p>}
           </div>
         )}
         {shown.map((p) => {

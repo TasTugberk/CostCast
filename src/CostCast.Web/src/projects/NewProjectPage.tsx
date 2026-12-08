@@ -74,8 +74,11 @@ export function NewProjectPage() {
     <main className="page">
       <div className="stack" style={{ gap: 6 }}>
         <Link to="/" className="back">← Projelere dön</Link>
-        <h1 className="h page-title">Yeni proje</h1>
-        <p className="muted">Müşteriden ilk talep geldiğinde projeyi açın. İlk teklifiniz Rev.0 olur.</p>
+        <h1 className="h page-title">Yeni proje
+          <InfoTip label="Yeni proje ne zaman açılır?" help="surec" width={320}>
+            <p>Müşteriden ilk talep geldiğinde projeyi açın. İlk teklifiniz Rev.0 olur.</p>
+          </InfoTip>
+        </h1>
       </div>
       {error && <div role="alert" className="alert-error">{error}</div>}
       {/* A fresh installation has only the first admin, who is not a project manager yet. */}
@@ -109,7 +112,7 @@ export function NewProjectPage() {
             ))}
             <label className={'opt' + (az === '' ? ' on' : '')}>
               <input type="radio" name="az" checked={az === ''} onChange={() => pickAzure(null)} />
-              <span className="stack" style={{ gap: 1 }}><b>Şimdilik bağlama</b><span className="muted small">Proje sayfasından sonra bağlanabilir.</span></span>
+              <b>Şimdilik bağlama</b>
             </label>
           </fieldset>}
 
@@ -151,16 +154,21 @@ export function NewProjectPage() {
           </fieldset>
 
           <fieldset className="plain stack" style={{ gap: 8 }}>
-            <legend className="lbl">Müşteriden ne geldi?<Req /></legend>
+            <legend className="lbl">Müşteriden ne geldi?<Req />
+              <InfoTip label="Hangisini seçmeliyim?" help="maddeler" width={340}>
+                <p><b>Sözleşme taslağı:</b> müşterinin Word dosyası. Sonraki Rev'lerde maddeler karşılaştırılır ve değişenler listelenir.</p>
+                <p><b>Şartname ya da teklif isteği:</b> sözleşme henüz yok; ilk teklif şartnameye göre hazırlanır.</p>
+                <p>Dosyayı proje açıldıktan sonra Rev.0 sayfasında yüklersiniz.</p>
+              </InfoTip>
+            </legend>
             <label className={'opt' + (kind === 'Contract' ? ' on' : '')}>
               <input type="radio" name="kind" checked={kind === 'Contract'} onChange={() => setKind('Contract')} />
-              <span className="stack" style={{ gap: 1 }}><b>Sözleşme taslağı (Word)</b><span className="muted small">Maddeler Rev sayfasında listelenir.</span></span>
+              <b>Sözleşme taslağı (Word)</b>
             </label>
             <label className={'opt' + (kind === 'Specification' ? ' on' : '')}>
               <input type="radio" name="kind" checked={kind === 'Specification'} onChange={() => setKind('Specification')} />
-              <span className="stack" style={{ gap: 1 }}><b>Şartname ya da teklif isteği</b><span className="muted small">Sözleşme henüz yok; ilk teklif şartnameye göre hazırlanır.</span></span>
+              <b>Şartname ya da teklif isteği</b>
             </label>
-            <span className="muted small">Dosyayı Rev.0 sayfasında yüklersiniz.</span>
           </fieldset>
 
           <div className="row" style={{ paddingTop: 8, borderTop: '1px solid var(--line)' }}>

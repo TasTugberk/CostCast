@@ -6,6 +6,7 @@ import { dateTr, usd } from '../format';
 import { numSuffix, revWith, type ProjectDetail } from '../projects/types';
 import type { RevDetail } from './types';
 import { Req, ReqNote } from '../components/Req';
+import { InfoTip } from '../components/InfoTip';
 
 interface Catalog { tables: { id: number; effectiveFrom: string }[] }
 
@@ -86,15 +87,19 @@ export function NewRevPage() {
         <section className="card pad stack" style={{ flex: '999 1 560px', gap: 20 }}>
           <ReqNote />
           <fieldset className="plain stack" style={{ gap: 8 }}>
-            <legend className="lbl">Neden yeni Rev açıyorsunuz?<Req /></legend>
+            <legend className="lbl">Neden yeni Rev açıyorsunuz?<Req />
+              <InfoTip label="Hangisini seçmeliyim?" help="revler" width={340}>
+                <p><b>Müşteriden yeni sözleşme geldi:</b> Word dosyasını Rev sayfasında yüklersiniz; değişen maddeleri değerlendirirsiniz.</p>
+                <p><b>Sözleşme değişmedi:</b> toplantıda indirim, süre ya da kapsam değişikliği istendi; yalnızca teklif güncellenir. Müşterinin isteğini yazarsınız; Rev geçmişinde "Gelen" yerine bu yazı görünür.</p>
+              </InfoTip>
+            </legend>
             <label className={'opt' + (kind === 'Contract' ? ' on' : '')}><input type="radio" checked={kind === 'Contract'} onChange={() => setKind('Contract')} />
-              <span className="stack" style={{ gap: 1 }}><b>Müşteriden yeni sözleşme geldi</b><span className="muted small">Word dosyasını Rev sayfasında yüklersiniz; değişen maddeleri değerlendirirsiniz.</span></span></label>
+              <b>Müşteriden yeni sözleşme geldi</b></label>
             <label className={'opt' + (kind === 'PriceOnly' ? ' on' : '')}><input type="radio" checked={kind === 'PriceOnly'} onChange={() => setKind('PriceOnly')} />
-              <span className="stack" style={{ gap: 1 }}><b>Sözleşme değişmedi</b><span className="muted small">Toplantıda indirim, süre ya da kapsam değişikliği istendi; yalnızca teklif güncellenecek.</span></span></label>
+              <b>Sözleşme değişmedi</b></label>
           </fieldset>
           {kind === 'PriceOnly' && (
-            <label className="field"><Req>Müşteri ne istedi?</Req><textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Örn. 10 Ara toplantısında %8 indirim ve 20 ay süre istendi." />
-              <span className="muted small" style={{ fontWeight: 400 }}>Rev geçmişinde "Gelen" yerine bu yazı görünür.</span></label>
+            <label className="field"><Req>Müşteri ne istedi?</Req><textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Örn. 10 Ara toplantısında %8 indirim ve 20 ay süre istendi." /></label>
           )}
           <div className="row">
             <label className="field grow"><Req>Hangi Rev'den kopyalansın?</Req>
@@ -106,12 +111,17 @@ export function NewRevPage() {
           </div>
           {hasNewer && (
             <fieldset className="plain stack" style={{ gap: 8 }}>
-              <legend className="lbl">Unvan maliyetleri<Req /></legend>
+              <legend className="lbl">Unvan maliyetleri<Req />
+                <InfoTip label="Hangisini seçmeliyim?" help="unvanlar" width={340}>
+                  <p><b>Güncel unvan maliyetleri:</b> kurumun son tutarları kullanılır. Fark, karşılaştırmada "Unvan maliyetleri ve varsayımlar" olarak ayrı görünür.</p>
+                  <p><b>Dondurulmuş maliyetler:</b> müşteriyle konuşulan fiyat tabanı korunur, ancak kurumun güncel maliyetleri yansımaz.</p>
+                </InfoTip>
+              </legend>
               <span className="muted small">Rev.{baseNo} dondurulmuş unvan maliyetleriyle gönderildi; o tarihten sonra kurum {dateTr(newest!.effectiveFrom)}'{numSuffix(Number(newest!.effectiveFrom.slice(0, 4)), 'abl')} geçerli yeni tutarlar kaydetti. Rev.{next} hangisini kullansın?</span>
               <label className={'opt' + (useNew ? ' on' : '')}><input type="radio" checked={useNew} onChange={() => setUseNew(true)} />
-                <span className="stack" style={{ gap: 1 }}><b>Güncel unvan maliyetleri (önerilen)</b><span className="muted small">Fark, karşılaştırmada "Unvan maliyetleri ve varsayımlar" olarak ayrı görünür.</span></span></label>
+                <b>Güncel unvan maliyetleri (önerilen)</b></label>
               <label className={'opt' + (!useNew ? ' on' : '')}><input type="radio" checked={!useNew} onChange={() => setUseNew(false)} />
-                <span className="stack" style={{ gap: 1 }}><b>{revWith(baseNo!, 'loc')}ki dondurulmuş maliyetler</b><span className="muted small">Müşteriyle konuşulan fiyat tabanı korunur, ancak kurumun güncel maliyetleri yansımaz.</span></span></label>
+                <b>{revWith(baseNo!, 'loc')}ki dondurulmuş maliyetler</b></label>
             </fieldset>
           )}
           <div className="row" style={{ paddingTop: 8, borderTop: '1px solid var(--line)' }}>

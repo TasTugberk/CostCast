@@ -73,7 +73,7 @@ export function AssumptionsTab() {
   const rows = groupByPeriod(cs.months.map((m) => ({ month: m.month, values: [...m.values, m.values.reduce((a, b) => a + b, 0) * share] })), mode);
   const totals = [...cs.totals, rev.cost.kurumPayi + rev.cost.tolerance];
 
-  const field = (k: Exclude<keyof typeof f, 'raises'>, label: string, hint: string, opts: { pct?: boolean; type?: string; width?: number } = {}) => (
+  const field = (k: Exclude<keyof typeof f, 'raises'>, label: string, opts: { pct?: boolean; type?: string; width?: number } = {}) => (
     <label className="field">
       <span className="kv"><Req when={edit}>{label}</Req></span>
       <span className="row" style={{ alignItems: 'center', gap: 6 }}>
@@ -82,9 +82,7 @@ export function AssumptionsTab() {
           : opts.type === 'date' ? <DateInput value={f[k]} disabled={!edit} onChange={(v) => setF({ ...f, [k]: v })} width={opts.width} />
           : <input className="input num" type={opts.type ?? 'text'} inputMode={opts.type ? undefined : 'decimal'} disabled={!edit} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} style={{ width: opts.width ?? 120 }} />}
       </span>
-      {edit && blank(k)
-        ? <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>Boş bırakılamaz.</span>
-        : <span className="muted small" style={{ fontWeight: 400 }}>{hint}</span>}
+      {edit && blank(k) && <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>Boş bırakılamaz.</span>}
     </label>
   );
 
@@ -96,6 +94,12 @@ export function AssumptionsTab() {
           <InfoTip label="Varsayımlar ne işe yarar?" help="varsayimlar">
             <p>Teklif tutarındaki tüm artışlar bu değerlerden gelir. Bu Rev'e kaydedilir ve Rev gönderilince unvan maliyetleriyle birlikte dondurulur.</p>
             <p>Kurum payı ve tolerans kurumun varsayılan oranlarıyla başlar; bu projede farklı olması gerekiyorsa burada değiştirin. Pazarlık senaryoları bu oranları değiştirmez.</p>
+            <ul>
+              <li><b>Yıllık fiyat artışı:</b> makine, malzeme, seyahat ve hizmet alımlarına alım ayına göre eklenir.</li>
+              <li><b>Fiyat tarihi:</b> diğer giderlerin fiyatlarının alındığı ay.</li>
+              <li><b>Kurum payı:</b> maliyetin üzerine eklenir.</li>
+              <li><b>Tolerans:</b> öngörülemeyen giderler için eklenir.</li>
+            </ul>
           </InfoTip>
         </h2>
         <fieldset className="plain stack" style={{ gap: 8 }}>
@@ -107,11 +111,11 @@ export function AssumptionsTab() {
           </legend>
           <RaiseEditor value={f.raises} disabled={!edit} defaults={defaults} onChange={(r) => setF({ ...f, raises: r })} />
         </fieldset>
-        {field('infl', 'Diğer giderlerde yıllık fiyat artışı', 'Makine, malzeme, seyahat ve hizmet alımları için, alım ayına göre.', { pct: true, width: 90 })}
-        {field('priceDate', 'Fiyat tarihi', 'Diğer giderlerin fiyatlarının alındığı ay.', { type: 'month', width: 180 })}
+        {field('infl', 'Diğer giderlerde yıllık fiyat artışı', { pct: true, width: 90 })}
+        {field('priceDate', 'Fiyat tarihi', { type: 'month', width: 180 })}
         <div className="row">
-          {field('start', 'Proje başlangıcı', '', { type: 'month', width: 180 })}
-          {field('duration', 'Süre (ay)', '', { type: 'number', width: 90 })}
+          {field('start', 'Proje başlangıcı', { type: 'month', width: 180 })}
+          {field('duration', 'Süre (ay)', { type: 'number', width: 90 })}
         </div>
         {outside > 0 ? (
           <span role="alert" className="small" style={{ color: 'var(--up)', fontWeight: 600, marginTop: -8 }}>
@@ -123,7 +127,7 @@ export function AssumptionsTab() {
           </span>
         ) : null}
         <div className="row">
-          {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir.', { pct: true, width: 90 })}          {field('tol', 'Tolerans', 'Öngörülemeyen giderler için.', { pct: true, width: 90 })}
+          {field('kp', 'Kurum payı', { pct: true, width: 90 })}          {field('tol', 'Tolerans', { pct: true, width: 90 })}
         </div>
         <div className="stack" style={{ gap: 8, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
           <span><label htmlFor="as-usd"><b><Req when={edit}>Döviz kuru</Req></b></label><InfoTip label="Kur neyi etkiler?" help="maliyet" width={300}><p>Tutarlar USD'dir; bu kur yalnızca TL karşılıklarını gösterir.</p></InfoTip></span>

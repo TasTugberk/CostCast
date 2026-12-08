@@ -82,8 +82,8 @@ export function RevSummaryTab() {
           {rev.kind === 'Contract' && <Changes />}
 
           {rev.kind === 'Contract' && (
-            <Section title="Bizim sözleşmemiz" id="bizim-sozlesme">
-              <p className="muted small" style={{ marginTop: 0 }}>Müşterinin dosyasını Word'de izlenen değişiklikler açıkken düzenleyin ve buraya yükleyin. Yalnızca .docx kabul edilir.</p>
+            <Section title="Bizim sözleşmemiz" id="bizim-sozlesme"
+              info={<InfoTip label="Bizim sözleşmemiz nedir?" help="teklif-belgesi" width={320}><p>Müşterinin sözleşmesine yanıtımız. Müşterinin dosyasını Word'de izlenen değişiklikler açıkken düzenleyin ve buraya yükleyin (yalnızca .docx). Müşterinin bir sonraki dosyası bununla karşılaştırılır.</p></InfoTip>}>
               <FileRow doc={current('OurContract')} base={base} empty="Henüz yüklenmedi." />
               {edit && (
                 <span className="row">
@@ -120,7 +120,7 @@ export function RevSummaryTab() {
           </section>
           <section className="card pad stack" aria-labelledby="offer-h">
             <h2 id="offer-h" className="h side-title">Teklif belgesi</h2>
-            {!offerDoc && <p className="muted">Henüz oluşturulmadı. Teklif belgesi sekmesinde, ödeme planıyla birlikte hazırlanır.</p>}
+            {!offerDoc && <p className="muted">Henüz oluşturulmadı.</p>}
             {offerDoc && offerCurrent && <p style={{ margin: 0, color: 'var(--down)' }}>Güncel · {offerDoc.fileName}</p>}
             {offerDoc && !offerCurrent && <p className="alert-warn" style={{ margin: 0 }}>Belge eski tutarla oluşturuldu ({usd(offerDoc.offerAmount ?? 0)}); güncel tutar {usd(rev.cost.offer)}.</p>}
             <Link className="btn-sec link-btn" to="teklif">Teklif belgesine git</Link>
@@ -152,8 +152,9 @@ function Readiness() {
   if (rev.status === 'Sent') {
     return (
       <section className="card pad stack" aria-labelledby="ready-h">
-        <h2 id="ready-h" className="h side-title">Gönderildi</h2>
-        <p className="muted">Müşteri yeni sözleşme gönderdiğinde ya da sözleşme değişmeden yeni teklif istediğinde yeni Rev açın.</p>
+        <h2 id="ready-h" className="h side-title">Gönderildi
+          <InfoTip label="Sonra ne yapılır?" help="revler" width={300}><p>Müşteri yeni sözleşme gönderdiğinde ya da sözleşme değişmeden yeni teklif istediğinde yeni Rev açın. Bu Rev'de hata varsa ve daha yeni Rev yoksa kilidi açıp düzeltebilirsiniz.</p></InfoTip>
+        </h2>
         {rev.isLatest && rev.projectOpen && <Link className="btn-pri link-btn" to={`/projeler/${rev.projectId}/rev/yeni`}>Yeni Rev aç</Link>}
         {rev.isLatest && rev.projectOpen && !unlock && <button className="btn-sec" type="button" onClick={() => setUnlock(true)}>Kilidi aç</button>}
         {unlock && (
@@ -172,7 +173,7 @@ function Readiness() {
 
   return (
     <section className="card pad stack" aria-labelledby="ready-h" style={{ borderColor: ready ? 'var(--gold)' : undefined }}>
-      <div className="kv"><h2 id="ready-h" className="h side-title">Teklife hazırlık<InfoTip label="Gönderildi olarak işaretlemek ne demek?" help="teklif-belgesi" width={300}><p>Belgeleri müşteriye her zamanki yoldan siz gönderirsiniz; uygulama yalnızca kaydeder.</p><p>İşaretleyince Rev dondurulur: tutarlar, varsayımlar ve belgeler değişmez.</p></InfoTip></h2><span className="muted num">{done}/{rev.checklist.length} adım</span></div>
+      <div className="kv"><h2 id="ready-h" className="h side-title">Teklife hazırlık<InfoTip label="Gönderildi olarak işaretlemek ne demek?" help="teklif-belgesi" width={300}><p>Belgeleri müşteriye her zamanki yoldan siz gönderirsiniz; uygulama yalnızca kaydeder.</p><p>İşaretleyince Rev dondurulur: tutarlar, varsayımlar ve belgeler değişmez.</p><p>Eksik bir adımı tamamlamak için adının üzerine tıklayın.</p></InfoTip></h2><span className="muted num">{done}/{rev.checklist.length} adım</span></div>
       <ul className="checklist">
         {rev.checklist.map((s) => (
           <li key={s.key}>
@@ -187,7 +188,7 @@ function Readiness() {
         ))}
       </ul>
       {rev.editable && !confirm && <button className="btn-gold" type="button" disabled={!ready} onClick={() => setConfirm(true)}>Gönderildi olarak işaretle</button>}
-      {rev.editable && !confirm && <span className="muted small">{ready ? 'İşaretleyince bu Rev dondurulur.' : `${rev.checklist.length - done} adım eksik. Eksik adımın adına tıklayarak tamamlayın.`}</span>}
+      {rev.editable && !confirm && !ready && <span className="muted small">{rev.checklist.length - done} adım eksik.</span>}
       {rev.editable && !confirm && ready && issuesNote}
       {rev.editable && rev.isLatest && rev.number > 0 && !confirm && <DeleteRev />}
       {confirm && (
@@ -246,14 +247,14 @@ function Changes() {
 
   return (
     <Section id="maddeler" title={`Değişen maddeler (${list.length})`}
-      info={rev.number > 0 && (
+      info={(
         <InfoTip label="Değişen maddeler nasıl bulunur?" help="maddeler" width={380}>
+          {rev.number === 0 && <p>İlk Rev'de önceki sözleşme olmadığı için karşılaştırma yapılmaz; gerekirse maddeleri elle ekleyin.</p>}
           <p>Müşterinin dosyası yüklenince maddeler önceki Rev'deki sözleşmeyle otomatik karşılaştırılır; bulunamayanları elle ekleyin.</p>
           <p>Her değişikliği değerlendirin: maliyeti ya da süreyi etkiliyor mu? "Henüz bilinmiyor" geçicidir; gönderilmeden önce başka bir seçeneğe çevrilmelidir.</p>
         </InfoTip>
       )}
       aside={list.length > 0 && <span className="num small" style={{ fontWeight: 600, color: evaluated === list.length ? 'var(--down)' : 'var(--gold-ink)' }}>{evaluated}/{list.length} değerlendirildi{unknown ? ` · ${unknown} henüz bilinmiyor` : ''}</span>}>
-      {rev.number === 0 && <p className="muted small" style={{ marginTop: 0 }}>İlk Rev: önceki sözleşme olmadığı için karşılaştırma yapılmaz.</p>}
       <ol className="arts">
         {list.map((c) => <Article key={c.id} c={c} open={!!open[c.id]} toggle={() => setOpen({ ...open, [c.id]: !open[c.id] })} />)}
       </ol>
@@ -318,7 +319,7 @@ function Notes() {
   const [text, setText] = useState('');
   const [publish, setPublish] = useState(true);
   return (
-    <Section title="Toplantı notları" id="notlar" aside={<span className="muted small">Proje yöneticisi tutar · serbest metin</span>}
+    <Section title="Toplantı notları" id="notlar"
       info={<InfoTip label="Toplantı notları ne işe yarar?" help="notlar" width={320}><p>Müşteriyle her görüşmeden sonra ne konuşulduğunu ve ne kararlaştırıldığını yazın. Notlar Rev gönderildikten sonra da eklenebilir.</p><p>Notu yazan kişi ya da bir takım lideri düzeltip silebilir.</p></InfoTip>}>
       <ul className="notes">
         {rev.notes.length === 0 && <li className="muted">Henüz not yok.</li>}
@@ -421,7 +422,7 @@ function Issues() {
           <p>Konu çözülünce işaretleyin. Liste projeye aittir: sonraki Rev'lerde ve proje sayfasında da görünür. Göndermeden önce açık konular hatırlatılır ama göndermeyi engellemez.</p>
         </InfoTip>
       </h2><span className="muted num">{open} açık</span></div>
-      {rev.issues.length === 0 && <p className="muted small" style={{ margin: 0 }}>Müşteriyle henüz netleşmemiş konuları buraya yazın; çözülünce işaretleyin. Liste sonraki Rev'lerde de görünür.</p>}
+      {rev.issues.length === 0 && <p className="muted small" style={{ margin: 0 }}>Henüz açık konu yok.</p>}
       <ul className="issues">
         {rev.issues.map((i) => <IssueItem key={i.id} i={i} articles={articles} />)}
       </ul>
