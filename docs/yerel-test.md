@@ -151,8 +151,11 @@ Yine de denemek için:
     - adres çubuğuna `…/yardim#maliyet` yazın: sayfa doğrudan o bölümde açılmalı.
 18. **Unvan tablosu ve maaş güncellemesi ayı** (takım lideri): **Yeni tutarlar gir**'e basın ve geçerlilik başlangıcını Ocak ya da Temmuz yapın; o ayın artışının uygulanmayacağını söyleyen uyarı çıkmalı. Vazgeç'e basın.
 19. **Pazarlık hedefi:** hedef tutar alanına teklif tutarından büyük bir sayı yazın; kaydedilmemeli ve uyarı çıkmalı.
-20. **Kaydetmeden çıkmak:** Maliyet hesabında bir sayıyı değiştirip kaydetmeden başka bir sekmeye ya da menüye tıklayın; "Kaydedilmemiş değişiklikler var…" sorusu çıkmalı. İptal deyince sayfada kalmalı, Tamam deyince değişiklik kaydedilmeden geçmeli.
-21. **Uygulanan senaryo:** Pazarlık'ta bir senaryoyu kaydedip taslak Rev'e uygulayın; listede adıyla ve "Rev'e uygulandı" etiketiyle görünmeli.
+20. **Kaydetmeden çıkmak:** Maliyet hesabında bir sayıyı değiştirin; ekranın altında kaydet çubuğu ve teklife etkisi görünmeli. Kaydetmeden başka bir sekmeye ya da menüye tıklayın; "Değişiklikleriniz henüz kaydedilmedi" penceresi çıkmalı. **Sayfada kal** sayfada bırakmalı, **Kaydetmeden ayrıl** değişikliği kaydetmeden geçmeli. Aynısını Pazarlık'ta kaydedilmemiş bir senaryoyla deneyin.
+21. **Yenileme sonrası geri yükleme:** Maliyet hesabında bir değişiklik yapıp sayfayı yenileyin (tarayıcı sorarsa ayrılın). Sayfa açılınca "Kaydedilmemiş değişiklikleriniz kaldı" şeridi çıkmalı; **Geri yükle** değişikliği geri getirmeli, **Yok say** silmeli.
+22. **Uygulanan senaryo:** Pazarlık'ta bir senaryoyu kaydedip taslak Rev'e uygulayın; listede adıyla ve "Rev'e uygulandı" etiketiyle görünmeli. Satırlardaki çalışma oranını (%) değiştirince teklif ve efor değişmeli.
+23. **Raporlarda filtre:** Raporlar'daki Projeler tablosunda arama, durum ve proje yöneticisi filtrelerini deneyin; **CSV indir** yalnızca süzülen projeleri indirmeli.
+24. **Oturumun sona ermesi:** Bir sekmede çıkış yapın, diğer sekmede bir işlem yapın; giriş sayfası "Oturumunuz sona erdi" notuyla açılmalı ve giriş yapınca aynı sayfaya dönülmeli.
 
 Bulduğunuz her sorunu şunlarla not edin:
 - hangi sayfa ve hangi adım;
