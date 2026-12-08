@@ -186,7 +186,8 @@ public sealed partial class RevService
     private static bool Same(ScenarioChanges a, ScenarioChanges b) =>
         a.DurationMonths == b.DurationMonths
         && a.People.Count == b.People.Count && a.People.All(p => b.People.TryGetValue(p.Key, out var n) && n == p.Value)
-        && a.Prices.Count == b.Prices.Count && a.Prices.All(p => b.Prices.TryGetValue(p.Key, out var v) && v == p.Value);
+        && a.Prices.Count == b.Prices.Count && a.Prices.All(p => b.Prices.TryGetValue(p.Key, out var v) && v == p.Value)
+        && a.WorkRatios.Count == b.WorkRatios.Count && a.WorkRatios.All(p => b.WorkRatios.TryGetValue(p.Key, out var w) && w == p.Value);
 
     /// <summary>Writes scenario lines into a Rev (also used when opening the next Rev from a scenario).</summary>
     private void ApplyLines(Rev rev, ScenarioLines lines, Func<PersonnelLine, int>? personnelKey = null, Func<OtherCostLine, int>? otherKey = null)
@@ -199,7 +200,7 @@ public sealed partial class RevService
         {
             if (!rows.TryGetValue(personnelKey(l), out var r)) continue;
             if (r.Row is null) { rev.PersonnelLines.Remove(l); if (l.Id != 0) db.Remove(l); continue; }
-            (l.People, l.StartMonth, l.Months) = (r.Row.People, r.Row.StartMonth, r.Row.Months);
+            (l.People, l.StartMonth, l.Months, l.WorkRatioPercent) = (r.Row.People, r.Row.StartMonth, r.Row.Months, r.Row.WorkRatioPercent);
         }
         foreach (var o in rev.OtherCostLines.ToList())
         {
@@ -211,7 +212,7 @@ public sealed partial class RevService
     }
 
     private static ScenarioChanges Valid(ScenarioChanges? c) =>
-        c is null ? ScenarioChanges.None : new ScenarioChanges(c.DurationMonths, c.People ?? new Dictionary<int, int>(), c.Prices ?? new Dictionary<int, decimal>());
+        c is null ? ScenarioChanges.None : new ScenarioChanges(c.DurationMonths, c.People ?? new Dictionary<int, int>(), c.Prices ?? new Dictionary<int, decimal>(), c.WorkRatios);
 
     private async Task<ScenarioCalc> ScenarioContext(Rev rev, CancellationToken ct)
     {
@@ -257,10 +258,11 @@ public sealed partial class RevService
         public ScenarioChanges Compact(ScenarioChanges c) => new(
             c.DurationMonths is { } d && d != assumptions.DurationMonths ? d : null,
             c.People.Where(p => lines.Any(l => l.Id == p.Key && l.People != p.Value)).ToDictionary(),
-            c.Prices.Where(p => others.Any(o => o.Id == p.Key && o.Price != p.Value)).ToDictionary());
+            c.Prices.Where(p => others.Any(o => o.Id == p.Key && o.Price != p.Value)).ToDictionary(),
+            c.WorkRatios.Where(p => lines.Any(l => l.Id == p.Key && l.WorkRatioPercent != p.Value)).ToDictionary());
 
         public int StaleLines(ScenarioChanges c) =>
-            c.People.Keys.Count(id => lines.All(l => l.Id != id)) + c.Prices.Keys.Count(id => others.All(o => o.Id != id));
+            c.People.Keys.Union(c.WorkRatios.Keys).Count(id => lines.All(l => l.Id != id)) + c.Prices.Keys.Count(id => others.All(o => o.Id != id));
 
         /// <summary>A short name from the changes: "20 ay · Yazılım 5 → 4 kişi · hizmet alımı 600 bin".</summary>
         public string Describe(ScenarioChanges c, int revNumber)
@@ -275,6 +277,10 @@ public sealed partial class RevService
                 var name = units.GetValueOrDefault(g.Key, "?");
                 if (after == 0) parts.Add($"{name} yok");
                 else if (after != before) parts.Add($"{name.Split(' ')[0]} {before} → {after} kişi");
+                // A changed work ratio: "Yazılım Uzman Araştırmacı %100 → %50" (lines that stay in the scenario).
+                foreach (var l in g)
+                    if (c.WorkRatios.TryGetValue(l.Id, out var w) && w != l.WorkRatioPercent && (!c.People.TryGetValue(l.Id, out var np) || np > 0))
+                        parts.Add($"{name.Split(' ')[0]} {titles.GetValueOrDefault(l.TitleId, "?")} %{l.WorkRatioPercent.ToString("0.#", tr)} → %{w.ToString("0.#", tr)}");
             }
             foreach (var o in others)
             {

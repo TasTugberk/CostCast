@@ -46,3 +46,6 @@ export interface RevDetail {
 }
 
 export const fileSize = (b: number) => (b > 1024 * 1024 ? (b / 1024 / 1024).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
+
+/** Çalışma oranı choices (%), the same in Maliyet hesabı and Pazarlık. */
+export const WORK_RATIOS = [10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 100];

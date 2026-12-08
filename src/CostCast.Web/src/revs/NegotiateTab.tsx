@@ -6,8 +6,10 @@ import { amountText } from '../AmountInput';
 import { revWith, shortDate } from '../projects/types';
 import { useRev } from './RevLayout';
 import { InfoTip } from '../components/InfoTip';
+import { WORK_RATIOS } from './types';
 
-export interface Changes { durationMonths: number | null; people: Record<string, number>; prices: Record<string, number> }
+/** ratios: çalışma oranı (%) per personnel line; missing in scenarios saved before ratios could change. */
+export interface Changes { durationMonths: number | null; people: Record<string, number>; prices: Record<string, number>; ratios?: Record<string, number> }
 interface Line { id: number; unitId: number; unit: string; title: string; people: number; startMonth: number; months: number; workRatioPercent: number }
 interface Other { id: number; name: string; price: number; purchaseMonth: number }
 interface Saved { id: number; note: string; createdAt: string; createdBy: string; changes: Changes; name: string; offer: number; personMonths: number; staleLines: number; applied: boolean }
@@ -23,20 +25,21 @@ interface Result {
   others: { id: number; offer: number; month: string | null }[];
 }
 
-const NONE: Changes = { durationMonths: null, people: {}, prices: {} };
+const NONE: Changes = { durationMonths: null, people: {}, prices: {}, ratios: {} };
 const MINUS = '−';
 const sg = (v: number) => (v > 0 ? '+' : v < 0 ? MINUS : '±') + usd(Math.abs(v));
 const pc1 = (v: number) => '%' + v.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 const am = (v: number) => v.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' adam-ay';
 
 /** Drops entries equal to the Rev, so "no change" is always the same object shape. */
-export function compact(c: Changes, lines: { id: number; people: number }[], others: { id: number; price: number }[], duration: number): Changes {
-  const people: Record<string, number> = {}, prices: Record<string, number> = {};
+export function compact(c: Changes, lines: { id: number; people: number; workRatioPercent?: number }[], others: { id: number; price: number }[], duration: number): Changes {
+  const people: Record<string, number> = {}, prices: Record<string, number> = {}, ratios: Record<string, number> = {};
+  for (const [k, v] of Object.entries(c.ratios ?? {})) if (lines.some((l) => String(l.id) === k && (l.workRatioPercent ?? 100) !== v)) ratios[k] = v;
   for (const [k, v] of Object.entries(c.people)) if (lines.some((l) => String(l.id) === k && l.people !== v)) people[k] = v;
   for (const [k, v] of Object.entries(c.prices)) if (others.some((o) => String(o.id) === k && o.price !== v)) prices[k] = v;
-  return { durationMonths: c.durationMonths !== null && c.durationMonths !== duration ? c.durationMonths : null, people, prices };
+  return { durationMonths: c.durationMonths !== null && c.durationMonths !== duration ? c.durationMonths : null, people, prices, ratios };
 }
-export const isEmpty = (c: Changes) => c.durationMonths === null && !Object.keys(c.people).length && !Object.keys(c.prices).length;
+export const isEmpty = (c: Changes) => c.durationMonths === null && !Object.keys(c.people).length && !Object.keys(c.prices).length && !Object.keys(c.ratios ?? {}).length;
 
 /** Where the scenario stands against the client's target. */
 export function goalOf(total: number, target: number | null) {
@@ -79,7 +82,7 @@ export function NegotiateTab() {
     load().then((n) => {
       // ?senaryo=ID opens a saved scenario (link from notes or from another page).
       const s = n.scenarios.find((x) => String(x.id) === params.get('senaryo'));
-      if (s) { setCh({ durationMonths: s.changes.durationMonths, people: { ...s.changes.people }, prices: { ...s.changes.prices } }); setLoaded(s.id); }
+      if (s) { setCh({ durationMonths: s.changes.durationMonths, people: { ...s.changes.people }, prices: { ...s.changes.prices }, ratios: { ...(s.changes.ratios ?? {}) } }); setLoaded(s.id); }
     }).catch((e) => setErr(e.message));
   }, [load, rev.version]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -110,6 +113,8 @@ export function NegotiateTab() {
   const people = (l: Line) => ch.people[l.id] ?? l.people;
   const price = (o: Other) => ch.prices[o.id] ?? o.price;
   const setPeople = (l: Line, v: number) => { setMsg(''); setCh({ ...ch, people: { ...ch.people, [l.id]: Math.max(0, Math.min(99, v)) } }); };
+  const ratio = (l: Line) => ch.ratios?.[l.id] ?? l.workRatioPercent;
+  const setRatio = (l: Line, v: number) => { setMsg(''); setCh({ ...ch, ratios: { ...(ch.ratios ?? {}), [l.id]: v } }); };
   const setPrice = (o: Other, v: number) => { setMsg(''); setCh({ ...ch, prices: { ...ch.prices, [o.id]: Math.max(0, v) } }); };
 
   function saveTarget(v: number | null) {
@@ -158,7 +163,7 @@ export function NegotiateTab() {
     navigate(`/projeler/${rev.projectId}/rev/yeni?senaryo=${sid}&taban=${n}`);
   }
   const remove = (s: Saved) => act(async () => { await api(`${base}/scenarios/${s.id}`, { method: 'DELETE' }); await load(); if (loaded === s.id) setLoaded(null); }, `"${s.name}" silindi.`);
-  const open = (s: Saved) => { setCh({ durationMonths: s.changes.durationMonths, people: { ...s.changes.people }, prices: { ...s.changes.prices } }); setLoaded(s.id); setMsg(''); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const open = (s: Saved) => { setCh({ durationMonths: s.changes.durationMonths, people: { ...s.changes.people }, prices: { ...s.changes.prices }, ratios: { ...(s.changes.ratios ?? {}) } }); setLoaded(s.id); setMsg(''); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   const units = [...new Set(neg.lines.map((l) => l.unitId))];
   const effortNote = res.personMonths === neg.personMonths ? `Efor Rev.${n} ile aynı.`
@@ -237,13 +242,17 @@ export function NegotiateTab() {
                       <span className="num small"><b style={{ color: changed ? 'var(--gold-ink)' : undefined }}>{ur.people === 0 ? 'Birim yok' : changed ? `${ur.basePeople} → ${ur.people} kişi` : `${ur.people} kişi`}</b> <span className="muted">· {am(ur.personMonths)} · {usd(ur.offer)}</span></span>
                     </div>
                     {neg.lines.filter((l) => l.unitId === u).map((l) => {
-                      const p = people(l), rr = res.rows.find((x) => x.id === l.id)!;
+                      const p = people(l), w = ratio(l), rr = res.rows.find((x) => x.id === l.id)!;
                       return (
                         <div key={l.id} className="neg-line">
                           <span className="stack" style={{ flex: 1, minWidth: 0, gap: 1 }}>
-                            <span style={{ color: p ? undefined : '#64748B' }}>{l.title}{l.workRatioPercent < 100 && ` · %${l.workRatioPercent}`}</span>
+                            <span style={{ color: p ? undefined : '#64748B' }}>{l.title}</span>
                             <span className="num small muted">{rr.first ? `${rr.first} – ${rr.last}` : 'Senaryoda çıkarıldı'}</span>
                           </span>
+                          <select aria-label={`${l.unit} · ${l.title} çalışma oranı`} className="neg-ratio" value={w} disabled={p === 0} onChange={(e) => setRatio(l, Number(e.target.value))}
+                            style={w !== l.workRatioPercent ? { borderColor: 'var(--gold)', color: 'var(--gold-ink)', fontWeight: 700 } : undefined}>
+                            {[...new Set([...WORK_RATIOS, l.workRatioPercent, w])].sort((a, b) => a - b).map((v) => <option key={v} value={v}>%{v.toLocaleString('tr-TR')}</option>)}
+                          </select>
                           <span className="stepper">
                             <button type="button" aria-label={`${l.unit} · ${l.title} kişi sayısını azalt`} disabled={p === 0} onClick={() => setPeople(l, p - 1)}>−</button>
                             <span className="num" aria-live="polite" style={{ color: p !== l.people ? 'var(--gold-ink)' : undefined }}>{p}</span>

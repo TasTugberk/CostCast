@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mn, presets } from './ReportsPage';
+import { mn, presets, projectMatches } from './ReportsPage';
 
 describe('presets', () => {
   it('builds the period buttons from today', () => {
@@ -21,5 +21,19 @@ describe('presets', () => {
 describe('mn', () => {
   it('shows millions with one decimal', () => {
     expect(mn(36_879_866)).toBe('36,9 mn $');
+  });
+});
+
+describe('projectMatches', () => {
+  const p = { name: 'Saha İzleme', client: 'ASELSAN', status: 'Kaybedildi', pms: 'E. Kaya, S. Arslan' };
+  it('finds the name or client in any case, Turkish letters too', () => {
+    expect(projectMatches(p, 'SAHA İZ', '', '')).toBe(true);
+    expect(projectMatches(p, 'aselsan', '', '')).toBe(true);
+    expect(projectMatches(p, 'telemetri', '', '')).toBe(false);
+  });
+  it('filters by status and by one whole PM name', () => {
+    expect(projectMatches(p, '', 'Kaybedildi', 'S. Arslan')).toBe(true);
+    expect(projectMatches(p, '', 'Müşteride', '')).toBe(false);
+    expect(projectMatches(p, '', '', 'Arslan')).toBe(false);
   });
 });

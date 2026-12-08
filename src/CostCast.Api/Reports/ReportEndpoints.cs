@@ -25,10 +25,10 @@ public static class ReportEndpoints
             catch (ReportException ex) { return Results.Problem(detail: ex.Message, statusCode: 400); }
         });
 
-        app.MapGet("/api/reports/projects/csv", async (DateOnly? from, DateOnly? to, ClaimsPrincipal me, ReportService s, TimeProvider clock, CancellationToken ct) =>
+        app.MapGet("/api/reports/projects/csv", async (DateOnly? from, DateOnly? to, string? q, string? durum, string? pm, ClaimsPrincipal me, ReportService s, TimeProvider clock, CancellationToken ct) =>
         {
             var (f, t) = Period(from, to, clock);
-            try { return Results.File(await s.ProjectsCsvAsync(Actor(me), f, t, ct), "text/csv; charset=utf-8", $"costcast-rapor-{f:yyyyMMdd}-{t:yyyyMMdd}.csv"); }
+            try { return Results.File(await s.ProjectsCsvAsync(Actor(me), f, t, ct, new ReportService.ProjectFilter(q, durum, pm)), "text/csv; charset=utf-8", $"costcast-rapor-{f:yyyyMMdd}-{t:yyyyMMdd}.csv"); }
             catch (ReportException ex) { return Results.Problem(detail: ex.Message, statusCode: 400); }
         });
     }

@@ -21,6 +21,7 @@ import { NewRevPage } from './revs/NewRevPage';
 import { EstimateTab } from './revs/EstimateTab';
 import { AssumptionsTab } from './revs/AssumptionsTab';
 import { OfferTab } from './revs/OfferTab';
+import { LeaveConfirm } from './components/LeaveConfirm';
 
 export function App() {
   const { me, loading, logout } = useAuth();
@@ -78,6 +79,7 @@ export function App() {
         {me.roles.includes('Admin') && <Route path="/yonetim/gider-kategorileri" element={<CategoriesPage />} />}
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <LeaveConfirm />
     </div>
   );
 }

@@ -115,14 +115,31 @@ public sealed class ReportService(CostCastDbContext db, RevCalculator calc, Time
         return new Report(from, to, actor.SeesAll, kpis, months, reasons, rows, pms);
     }
 
-    /// <summary>The report's project table as CSV for Excel.</summary>
-    public async Task<byte[]> ProjectsCsvAsync(Actor actor, DateOnly from, DateOnly to, CancellationToken ct = default)
+    /// <summary>The filters of the Projeler table (Raporlar), so the CSV has the rows the screen shows.</summary>
+    /// <param name="Query">Part of the project or client name, any case.</param>
+    /// <param name="Status">"Sıra bizde", "Müşteride", "Kabul edildi", "Kaybedildi" or "İptal edildi".</param>
+    /// <param name="Pm">A project manager's name as the table shows it.</param>
+    public sealed record ProjectFilter(string? Query = null, string? Status = null, string? Pm = null)
+    {
+        public bool Matches(ReportProject p)
+        {
+            var tr = Domain.Formatting.Tr.Culture;
+            var q = Query?.Trim();
+            return (string.IsNullOrEmpty(q) || (p.Name + " " + p.Client).ToLower(tr).Contains(q.ToLower(tr)))
+                && (string.IsNullOrEmpty(Status) || p.Status == Status)
+                && (string.IsNullOrEmpty(Pm) || p.Pms.Split(", ").Contains(Pm));
+        }
+    }
+
+    /// <summary>The report's project table as CSV for Excel (only the rows the filter keeps).</summary>
+    public async Task<byte[]> ProjectsCsvAsync(Actor actor, DateOnly from, DateOnly to, CancellationToken ct = default, ProjectFilter? filter = null)
     {
         var r = await GetAsync(actor, from, to, ct);
+        filter ??= new ProjectFilter();
         var tr = Domain.Formatting.Tr.Culture;
         var sb = new StringBuilder();
         sb.AppendLine(Csv.Row("Proje", "Müşteri", "Proje yöneticileri", "Durum", "Rev sayısı", "Gönderilen Rev", "İlk teklif (USD)", "Son teklif (USD)", "Değişim (%)", "Oluşturuldu", "Sonuçlandı", "Neden"));
-        foreach (var p in r.Projects)
+        foreach (var p in r.Projects.Where(filter.Matches))
             sb.AppendLine(Csv.Row(p.Name, p.Client, p.Pms, p.Status, p.Revs.ToString(), p.SentRevs.ToString(),
                 p.FirstOffer.ToString("0", tr), p.LastOffer.ToString("0", tr), p.ChangePercent?.ToString("0.0", tr) ?? "",
                 p.CreatedOn.ToString("dd.MM.yyyy"), p.ClosedOn?.ToString("dd.MM.yyyy") ?? "", p.Reason ?? ""));

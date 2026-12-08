@@ -114,7 +114,7 @@ const SECTIONS: Section[] = [
     id: 'pazarlik', title: 'Pazarlık',
     body: <>
       <p>Müşteri indirim isterse <b>Müşterinin isteği</b> bölümünde istenen indirimi ya da hedef tutarı girin. Hedef, Rev'in teklif tutarından küçük olmalıdır. Senaryolar kurum payı ve toleransı değiştirmez; teklifi düşürmek için kapsamı, süreyi ya da giderleri değiştirin.</p>
-      <p><b>Ne değiştirirsek ne olur?</b> bölümünde proje süresini, kişi sayılarını ve diğer gider fiyatlarını deneyin; sağda yeni teklif ve hedefe kalan fark anında görünür.</p>
+      <p><b>Ne değiştirirsek ne olur?</b> bölümünde proje süresini, her satırın kişi sayısını ve <b>çalışma oranını</b> (Maliyet hesabındaki gibi %10–%100) ve diğer gider fiyatlarını deneyin; sağda yeni teklif ve hedefe kalan fark anında görünür.</p>
       <ul>
         <li>Bu ekrandaki tüm tutarlar müşterinin göreceği tutarlardır: maaş güncellemeleri, fiyat artışları, <b>kurum payı ve tolerans dahildir</b>. Bu yüzden bir birimin tutarı Maliyet hesabındakinden yüksek görünür.</li>
         <li>Süre ayarı ekibi yeni süreye <b>orantılı yayar</b>: herkesin başlangıç ayı ve süresi aynı oranda kayar. Varsayımlar'da süreyi kısaltmak ise yalnızca süreyi aşan ayları hesaptan çıkarır.</li>
@@ -192,7 +192,7 @@ const SECTIONS: Section[] = [
   {
     id: 'raporlar', title: 'Ekip ve raporlar',
     body: <>
-      <p><b>Raporlar</b> seçilen dönemde gönderilen teklifleri, kabul edilen ve kaybedilen projeleri, kayıp nedenlerini ve aylara göre dağılımı gösterir; proje listesi CSV olarak indirilebilir. Tutarlar kurum payı ve tolerans dahil teklif tutarıdır; bir projenin değeri son gönderilen teklifidir. Henüz hiç gönderilmemiş projelerde proje listesinde taslak tutar "taslak" notuyla görünür; bu tutarlar toplamlara girmez. Proje yöneticileri yalnızca kendi projelerini görür.</p>
+      <p><b>Raporlar</b> seçilen dönemde gönderilen teklifleri, kabul edilen ve kaybedilen projeleri, kayıp nedenlerini ve aylara göre dağılımı gösterir. <b>Projeler</b> tablosu proje ya da müşteri adına, duruma ve proje yöneticisine göre süzülebilir; <b>CSV indir</b> süzülen projeleri indirir. Tutarlar kurum payı ve tolerans dahil teklif tutarıdır; bir projenin değeri son gönderilen teklifidir. Henüz hiç gönderilmemiş projelerde proje listesinde taslak tutar "taslak" notuyla görünür; bu tutarlar toplamlara girmez. Proje yöneticileri yalnızca kendi projelerini görür.</p>
       <p><b>Ekip</b> (takım lideri ve yönetici) proje yöneticilerinin açık tekliflerini ve yaklaşan yanıt tarihlerini tek yerde gösterir. İki PM'in ortak yürüttüğü projeler her iki PM'de görünür, ekip toplamlarında bir kez sayılır.</p>
     </>
   },
@@ -219,7 +219,7 @@ const SECTIONS: Section[] = [
       <dt>Tolerans</dt><dd>Öngörülemeyen giderler için maliyetin üzerine eklenen oran.</dd>
       <dt>Bizim sözleşmemiz</dt><dd>Müşterinin sözleşmesinin, bizim değişikliklerimizle (Word'de izlenen değişiklikler) düzenlenmiş hâli. Müşterinin bir sonraki dosyası bununla karşılaştırılır.</dd>
       <dt>Dondurmak</dt><dd>Gönderilen Rev'in tutarlarını, varsayımlarını ve belgelerini değiştirilemez yapmak.</dd>
-      <dt>Senaryo</dt><dd>Pazarlıkta denenen değişiklikler (süre, kişi sayısı, fiyat); Rev'i değiştirmez.</dd>
+      <dt>Senaryo</dt><dd>Pazarlıkta denenen değişiklikler (süre, kişi sayısı, çalışma oranı, fiyat); Rev'i değiştirmez.</dd>
       <dt>Sıra bizde / Müşteride</dt><dd>Açık projenin durumu: son Rev taslaksa sıra bizde, gönderildiyse müşteride.</dd>
     </dl>
   },

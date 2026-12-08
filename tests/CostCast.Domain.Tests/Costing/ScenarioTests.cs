@@ -63,5 +63,27 @@ public class ScenarioTests
         Assert.Throws<ArgumentOutOfRangeException>(() => ScenarioBuilder.Apply(24, Rows, Others, new ScenarioChanges(0, new Dictionary<int, int>(), new Dictionary<int, decimal>())));
         Assert.Throws<ArgumentOutOfRangeException>(() => ScenarioBuilder.Apply(24, Rows, Others, new ScenarioChanges(null, new Dictionary<int, int> { [100] = -1 }, new Dictionary<int, decimal>())));
         Assert.Throws<ArgumentOutOfRangeException>(() => ScenarioBuilder.Apply(24, Rows, Others, new ScenarioChanges(null, new Dictionary<int, int>(), new Dictionary<int, decimal> { [200] = -5 })));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ScenarioBuilder.Apply(24, Rows, Others, new ScenarioChanges(null, new Dictionary<int, int>(), new Dictionary<int, decimal>(), new Dictionary<int, decimal> { [100] = 0 })));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ScenarioBuilder.Apply(24, Rows, Others, new ScenarioChanges(null, new Dictionary<int, int>(), new Dictionary<int, decimal>(), new Dictionary<int, decimal> { [100] = 120 })));
+    }
+
+    [Fact]
+    public void A_work_ratio_scales_the_line_and_its_person_months()
+    {
+        // Line 100 at half time: its cost and person-months are halved, nothing else changes.
+        var half = Rows[0].Row.WorkRatioPercent / 2;
+        var ch = new ScenarioChanges(null, new Dictionary<int, int>(), new Dictionary<int, decimal>(), new Dictionary<int, decimal> { [100] = half });
+        var l = ScenarioBuilder.Apply(24, Rows, Others, ch);
+        Assert.Equal(half, l.Rows[0].Row!.WorkRatioPercent);
+        var a = Assumptions();
+        var before = CostEngine.Calculate(a, Rows.Select(r => r.Row), Others.Select(o => o.Item));
+        var after = CostEngine.Calculate(a, l.KeptRows, l.KeptOthers);
+        Assert.Equal(before.Rows[0].PersonMonths / 2, after.Rows[0].PersonMonths);
+        Assert.Equal(Math.Round(before.Rows[0].Cost / 2, 2), Math.Round(after.Rows[0].Cost, 2));
+        Assert.Equal(before.Rows[1].Cost, after.Rows[1].Cost);
+        Assert.False(ch.IsEmptyFor(24, Rows, Others));
+        // The same ratio as the Rev is no change; scenarios saved before ratios existed have none.
+        Assert.True(new ScenarioChanges(null, new Dictionary<int, int>(), new Dictionary<int, decimal>(), new Dictionary<int, decimal> { [100] = Rows[0].Row.WorkRatioPercent }).IsEmptyFor(24, Rows, Others));
+        Assert.Empty(new ScenarioChanges(null, new Dictionary<int, int>(), new Dictionary<int, decimal>()).WorkRatios);
     }
 }

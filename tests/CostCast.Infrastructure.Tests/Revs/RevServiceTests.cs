@@ -221,6 +221,25 @@ public class RevServiceTests
     }
 
     [Fact]
+    public async Task A_scenario_can_change_a_work_ratio()
+    {
+        await _revs.SaveCostAsync(_kaya, _pid, 0, DesignRev3((await Rev0()).Version));
+        var neg = await _revs.GetNegotiationAsync(_kaya, _pid, 0);
+        var line = neg.Lines.First(l => l.WorkRatioPercent == 100);
+        var ch = new ScenarioChanges(null, new Dictionary<int, int>(), new Dictionary<int, decimal>(), new Dictionary<int, decimal> { [line.Id] = 50 });
+
+        var preview = await _revs.PreviewScenarioAsync(_kaya, _pid, 0, ch);
+        Assert.True(preview.Offer < neg.Offer);
+        Assert.True(preview.PersonMonths < neg.PersonMonths);
+        Assert.Contains($"{line.Title} %100 → %50", preview.Name);
+
+        await _revs.ApplyScenarioAsync(_kaya, _pid, 0, new ApplyScenarioRequest(neg.Version, ch));
+        var rev = await Rev0();
+        Assert.Equal(50m, rev.Personnel.Single(p => p.Id == line.Id).WorkRatioPercent);
+        Assert.Equal(R(preview.Offer), R(rev.Cost.Offer));
+    }
+
+    [Fact]
     public async Task A_sent_rev_keeps_its_cost_and_the_next_rev_can_start_from_a_scenario()
     {
         await MakeReadyToSend();

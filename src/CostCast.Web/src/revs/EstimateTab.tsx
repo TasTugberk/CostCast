@@ -9,7 +9,7 @@ import { groupByPeriod, PeriodChart, PeriodToggle, SeriesKeys, type PeriodMode }
 import { categoryColor, categoryName, costSeries, type Category } from './categories';
 import { revWith } from '../projects/types';
 import { useRev } from './RevLayout';
-import type { Cost, OtherLine, PersonnelLine } from './types';
+import { WORK_RATIOS, type Cost, type OtherLine, type PersonnelLine } from './types';
 import { InfoTip } from '../components/InfoTip';
 
 interface Catalog { titles: { id: number; name: string; sortOrder: number }[]; units: { id: number; name: string }[]; categories: Category[] }
@@ -137,7 +137,7 @@ export function EstimateTab() {
                           </td>
                           <td><select aria-label="Başlangıç ayı" value={l.startMonth} disabled={!edit} onChange={(e) => change(i, { startMonth: Number(e.target.value) })}>{Array.from({ length: dur }, (_, k) => <option key={k} value={k}>{monthLabel(k)}</option>)}</select></td>
                           <td><input className="input num" style={{ width: 64 }} type="number" min={1} max={dur} aria-label="Süre (ay)" value={l.months} disabled={!edit} onChange={(e) => change(i, { months: Math.max(1, Number(e.target.value) || 1) })} /></td>
-                          <td><select aria-label="Çalışma oranı" value={l.workRatioPercent} disabled={!edit} onChange={(e) => change(i, { workRatioPercent: Number(e.target.value) })}>{[10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 100].map((v) => <option key={v} value={v}>%{v}</option>)}</select></td>
+                          <td><select aria-label="Çalışma oranı" value={l.workRatioPercent} disabled={!edit} onChange={(e) => change(i, { workRatioPercent: Number(e.target.value) })}>{WORK_RATIOS.map((v) => <option key={v} value={v}>%{v}</option>)}</select></td>
                           <td className="r num"><b>{r ? usd(r.cost) : '—'}</b></td>
                           {edit && <td><button className="icon-btn" type="button" aria-label="Satırı sil" onClick={() => setPersonnel(personnel.filter((_, j) => j !== i))}><Trash /></button></td>}
                         </tr>
