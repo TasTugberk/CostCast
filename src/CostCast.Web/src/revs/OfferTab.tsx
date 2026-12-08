@@ -16,7 +16,7 @@ const OPTS: [keyof OfferLetterSettings, string, string][] = [
   ['showTable', 'Kalemlere göre döküm', 'Birimler ve diğer giderler ayrı satırlarda'],
   ['showPersonMonths', 'Adam-ay bilgisi', 'Her kalemin iş gücü'],
   ['showSharesSeparately', 'Kurum payı ve toleransı ayrı satırda göster', 'Kapalıyken bu paylar kalemlere dağıtılır'],
-  ['showPaymentPlan', 'Ödeme planı', 'Aşağıda elle girilir; önceki Rev\'den kopyalanır'],
+  ['showPaymentPlan', 'Ödeme planı', 'Aşağıda girilir; sonraki Rev\'lere kopyalanır'],
   ['showAmountInWords', 'Tutarı yazıyla da yaz', 'Örn. sekiz yüz elli yedi bin … ABD doları'],
   ['showVatNote', '"KDV dahil değildir" ibaresi', '']
 ];
@@ -92,7 +92,7 @@ export function OfferTab() {
           {s.showPaymentPlan && (
             <section className="card pad stack" aria-labelledby="pay-h">
               <div className="kv"><h2 id="pay-h" className="h side-title">Ödeme planı</h2><b className="num small" style={{ color: paySum === 100 ? 'var(--down)' : 'var(--up)' }}>Toplam %{paySum.toLocaleString('tr-TR')}</b></div>
-              <span className="muted small">Önceki Rev'den kopyalandı. Sözleşmedeki ödeme maddesi değiştiyse burada düzeltin.</span>
+              <span className="muted small">{rev.number > 0 ? "Önceki Rev'den kopyalandı. Sözleşmedeki ödeme maddesi değiştiyse burada düzeltin." : 'Sözleşmedeki ödeme maddesine göre girin. Sonraki Rev\'lere kopyalanır.'}</span>
               {pay.map((p, i) => (
                 // One line per payment: number, condition, percent, delete; the amount it makes is underneath.
                 <div key={i} className="pay-row">

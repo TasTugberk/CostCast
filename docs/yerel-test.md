@@ -146,9 +146,11 @@ Yine de denemek için:
 15. **Ekip** (takım lideri rolüyle): bir iş arkadaşınıza takım lideri rolü verin ve tüm projeleri gördüğünü kontrol edin.
 16. **Telefon genişliği:** tarayıcı penceresini daraltın; tablolar ve menü kullanılabilir kalmalı.
 17. **Bilgi düğmeleri ve Yardım:**
-    - başlıkların yanındaki **ⓘ** düğmelerine tıklayın: açıklama açılmalı, Esc ya da dışarı tıklayınca kapanmalı;
-    - üst menüdeki **?** simgesiyle **Yardım** sayfasını açın; içindekilerden bir bölüme gidin, aramaya "kurum payı" yazın;
+    - başlıkların yanındaki **ⓘ** düğmelerine tıklayın: açıklama açılmalı, Esc ya da dışarı tıklayınca kapanmalı; açıklamanın altındaki **Yardım'da daha fazlası** ilgili yardım bölümünü açmalı;
+    - üst menüdeki **Yardım** bağlantısıyla Yardım sayfasını açın; içindekilerden bir bölüme gidin, aramaya "kurum payı" yazın;
     - adres çubuğuna `…/yardim#maliyet` yazın: sayfa doğrudan o bölümde açılmalı.
+18. **Unvan tablosu ve maaş güncellemesi ayı** (takım lideri): **Yeni tutarlar gir**'e basın ve geçerlilik başlangıcını Ocak ya da Temmuz yapın; o ayın artışının uygulanmayacağını söyleyen uyarı çıkmalı. Vazgeç'e basın.
+19. **Pazarlık hedefi:** hedef tutar alanına teklif tutarından büyük bir sayı yazın; kaydedilmemeli ve uyarı çıkmalı.
 
 Bulduğunuz her sorunu şunlarla not edin:
 - hangi sayfa ve hangi adım;

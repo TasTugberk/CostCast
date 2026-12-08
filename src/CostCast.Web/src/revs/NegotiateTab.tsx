@@ -57,6 +57,7 @@ export function NegotiateTab() {
   const [res, setRes] = useState<Result | null>(null);
   const [target, setTarget] = useState<number | null>(null);
   const [targetText, setTargetText] = useState('');
+  const [targetErr, setTargetErr] = useState('');
   const [loaded, setLoaded] = useState<number | null>(null);
   const [saveForm, setSaveForm] = useState(false);
   const [note, setNote] = useState('');
@@ -112,6 +113,7 @@ export function NegotiateTab() {
   const setPrice = (o: Other, v: number) => { setMsg(''); setCh({ ...ch, prices: { ...ch.prices, [o.id]: Math.max(0, v) } }); };
 
   function saveTarget(v: number | null) {
+    setTargetErr('');
     setTarget(v);
     setTargetText(v ? Math.round(v).toLocaleString('tr-TR') : '');
     if (!canEdit) return;
@@ -119,6 +121,15 @@ export function NegotiateTab() {
     targetTimer.current = window.setTimeout(() => {
       api(`${base}/target`, { method: 'PUT', body: JSON.stringify({ targetOffer: v }) }).catch((e) => setErr(e instanceof ApiError ? e.message : 'Hedef kaydedilemedi.'));
     }, 500);
+  }
+
+  /** A typed target: empty clears it; it must be an amount below the Rev's offer, or it stays in the field with a message. */
+  function commitTarget() {
+    if (!targetText.trim()) { if (target !== null) saveTarget(null); return; }
+    const v = parseTr(targetText);
+    if (Number.isNaN(v) || v <= 0) { setTargetErr('Tutarı 150.000 gibi yazın.'); return; }
+    if (Math.round(v) >= Math.round(offer)) { setTargetErr(`Hedef, Rev.${n} teklifinden (${usd(offer)}) küçük olmalı.`); return; }
+    if (Math.round(v) !== Math.round(target ?? 0)) saveTarget(v); else setTargetText(Math.round(v).toLocaleString('tr-TR'));
   }
 
   async function act(fn: () => Promise<unknown>, ok: string) {
@@ -161,7 +172,7 @@ export function NegotiateTab() {
       <section className="card pad stack" aria-labelledby="tg-h" style={{ gap: 18 }}>
         <div className="stack" style={{ gap: 4 }}>
           <h2 id="tg-h" className="h side-title" style={{ fontSize: 21 }}>Müşterinin isteği
-            <InfoTip label="Hedef tutar nasıl kullanılır?">
+            <InfoTip label="Hedef tutar nasıl kullanılır?" help="pazarlik">
               <p>Müşteri indirim isterse hedef tutarı girin.</p>
               <p>Kurum payı ve tolerans maliyetin üzerine eklenir ve pazarlıkta düşürülmez; teklifi düşürmek için aşağıda kapsamı, süreyi veya giderleri değiştirin.</p>
             </InfoTip>
@@ -176,12 +187,14 @@ export function NegotiateTab() {
             <label className="row muted" style={{ alignItems: 'center', gap: 8 }}>ya da hedef tutarı yazın
               <span className="row" style={{ alignItems: 'center', gap: 4 }}>
                 <input className="input num" inputMode="numeric" disabled={!canEdit} value={targetText} placeholder="—" style={{ width: 160, textAlign: 'right' }}
-                  onChange={(e) => setTargetText(e.target.value)}
-                  onBlur={() => { const v = parseTr(targetText); saveTarget(v > 0 ? v : null); }}
+                  aria-invalid={!!targetErr} aria-describedby={targetErr ? 'tg-err' : undefined}
+                  onChange={(e) => { setTargetText(e.target.value); setTargetErr(''); }}
+                  onBlur={commitTarget}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} /> $
               </span>
               {target !== null && canEdit && <button type="button" className="text-btn" onClick={() => saveTarget(null)}>Temizle</button>}
             </label>
+            {targetErr && <span id="tg-err" role="alert" className="small" style={{ color: 'var(--up)', fontWeight: 600 }}>{targetErr}</span>}
           </div>
           <div className="neg-figs">
             <div><span className="lbl">Rev.{n} teklifi</span><span className="h num">{usd(offer)}</span></div>
@@ -194,7 +207,7 @@ export function NegotiateTab() {
       <section className="card pad stack" aria-labelledby="sc-h" style={{ gap: 20 }}>
         <div className="stack" style={{ gap: 4 }}>
           <h2 id="sc-h" className="h side-title" style={{ fontSize: 21 }}>Ne değiştirirsek ne olur?
-            <InfoTip label="Senaryolar nasıl hesaplanır?">
+            <InfoTip label="Senaryolar nasıl hesaplanır?" help="pazarlik">
               <p>Tüm tutarlara maaş güncellemeleri ve fiyat artışları, kurum payı ve tolerans dahildir.</p>
               <p>Senaryolar her açılışta güncel unvan maliyetleri ve varsayımlarla yeniden hesaplanır.</p>
             </InfoTip>

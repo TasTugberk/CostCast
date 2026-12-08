@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAzureEnabled } from '../azure';
 import { DateInput } from '../DateInput';
-import { usd, tlOf } from '../format';
+import { usd, tlOf, signedPct } from '../format';
 import { numSuffix, revWith, shortDate } from '../projects/types';
 import { Section, useRev } from './RevLayout';
 import { ARTICLE_KIND, shownKind } from './ComparePage';
@@ -94,7 +94,7 @@ export function RevSummaryTab() {
                 <span className="muted num">{tlOf(rev.cost.offer, rev.assumptions.usdRate)} · <Link to="varsayimlar">1 USD = {rev.assumptions.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺</Link></span>
                 {prevOffer !== undefined && prevOffer > 0 && (() => {
                   const d = Math.round(rev.cost.offer) - Math.round(prevOffer);
-                  return <span className="num" style={{ fontWeight: 600, color: d > 0 ? 'var(--up)' : d < 0 ? 'var(--down)' : 'var(--muted)' }}>{revWith(rev.previous!.number, 'dat')} göre {d === 0 ? 'değişmedi' : (d > 0 ? '+' : '−') + usd(Math.abs(d)) + ' (%' + Math.abs((d / prevOffer) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ')'}</span>;
+                  return <span className="num" style={{ fontWeight: 600, color: d > 0 ? 'var(--up)' : d < 0 ? 'var(--down)' : 'var(--muted)' }}>{revWith(rev.previous!.number, 'dat')} göre {d === 0 ? 'değişmedi' : (d > 0 ? '+' : '−') + usd(Math.abs(d)) + ' (' + signedPct((d / prevOffer) * 100) + ')'}</span>;
                 })()}
                 <div className="breakdown">
                   <div className="kv"><span className="muted">Maliyet</span><span className="num">{usd(rev.cost.cost)}</span></div>
@@ -152,7 +152,7 @@ function Readiness() {
 
   return (
     <section className="card pad stack" aria-labelledby="ready-h" style={{ borderColor: ready ? 'var(--gold)' : undefined }}>
-      <div className="kv"><h2 id="ready-h" className="h side-title">Teklife hazırlık<InfoTip label="Gönderildi olarak işaretlemek ne demek?" width={300}><p>Belgeleri müşteriye her zamanki yoldan siz gönderirsiniz; uygulama yalnızca kaydeder.</p><p>İşaretleyince Rev dondurulur: tutarlar, varsayımlar ve belgeler değişmez.</p></InfoTip></h2><span className="muted num">{done}/{rev.checklist.length} adım</span></div>
+      <div className="kv"><h2 id="ready-h" className="h side-title">Teklife hazırlık<InfoTip label="Gönderildi olarak işaretlemek ne demek?" help="teklif-belgesi" width={300}><p>Belgeleri müşteriye her zamanki yoldan siz gönderirsiniz; uygulama yalnızca kaydeder.</p><p>İşaretleyince Rev dondurulur: tutarlar, varsayımlar ve belgeler değişmez.</p></InfoTip></h2><span className="muted num">{done}/{rev.checklist.length} adım</span></div>
       <ul className="checklist">
         {rev.checklist.map((s) => (
           <li key={s.key}>
@@ -200,7 +200,7 @@ function Changes() {
   return (
     <Section id="maddeler" title={`Değişen maddeler (${list.length})`}
       info={rev.number > 0 && (
-        <InfoTip label="Değişen maddeler nasıl bulunur?" width={380}>
+        <InfoTip label="Değişen maddeler nasıl bulunur?" help="maddeler" width={380}>
           <p>Müşterinin dosyası yüklenince maddeler önceki Rev'deki sözleşmeyle otomatik karşılaştırılır; bulunamayanları elle ekleyin.</p>
           <p>Her değişikliği değerlendirin: maliyeti ya da süreyi etkiliyor mu? "Henüz bilinmiyor" geçicidir; gönderilmeden önce başka bir seçeneğe çevrilmelidir.</p>
         </InfoTip>

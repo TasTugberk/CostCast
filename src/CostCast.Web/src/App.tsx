@@ -45,8 +45,9 @@ export function App() {
           {me.roles.includes('Admin') && <NavLink to="/yonetim/kullanicilar" className={nav}>Kullanıcılar</NavLink>}
           {me.roles.includes('Admin') && <NavLink to="/yonetim/gider-kategorileri" className={nav}>Gider kategorileri</NavLink>}
         </nav>
-        <NavLink to="/yardim" className={(s) => nav(s) + ' help-link'} aria-label="Yardım" title="Yardım">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" /></svg>
+        <NavLink to="/yardim" className={(s) => nav(s) + ' help-link'}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" /></svg>
+          Yardım
         </NavLink>
         <NavLink to="/hesabim" className="me" title={'Hesabım · ' + me.displayName}>
           <span className="avatar sm" aria-hidden="true">{initials(me.displayName)}</span>

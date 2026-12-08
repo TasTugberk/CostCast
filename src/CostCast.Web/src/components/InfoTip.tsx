@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 
 /**
  * A small "i" next to a heading that opens an explanation on click: how something works, which rules apply.
  * Explanations people need once stay out of the way afterwards. Esc, a click outside or the button closes it.
+ * `help` is a section of the Yardım page (/yardim#maliyet) for the longer explanation.
  */
-export function InfoTip({ label, children, width = 340 }: { label: string; children: ReactNode; width?: number }) {
+export function InfoTip({ label, children, width = 340, help }: { label: string; children: ReactNode; width?: number; help?: string }) {
   const [box, setBox] = useState<{ left: number; width: number } | null>(null);
   const wrap = useRef<HTMLSpanElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -22,11 +24,16 @@ export function InfoTip({ label, children, width = 340 }: { label: string; child
 
   const toggle = () => {
     if (open) { setBox(null); return; }
-    // Start under the "i", then keep the whole box on screen with a 16px margin (phones included).
+    // Start under the "i", then keep the whole box inside the page's content column (and on screen, 16px margin),
+    // so it doesn't hang over the edge of the card at the right of the page.
     const screen = document.documentElement.clientWidth;
-    const w = Math.min(width, screen - 32);
+    const el = wrap.current!.closest('.page');
+    const page = el?.getBoundingClientRect(), cs = el && getComputedStyle(el);
+    const lo = Math.max(16, page && cs ? page.left + parseFloat(cs.paddingLeft) : 16);
+    const hi = Math.min(screen - 16, page && cs ? page.right - parseFloat(cs.paddingRight) : screen - 16);
+    const w = Math.min(width, hi - lo);
     const r = wrap.current!.getBoundingClientRect();
-    const left = Math.max(16, Math.min(r.left - 8, screen - 16 - w));
+    const left = Math.max(lo, Math.min(r.left - 8, hi - w));
     setBox({ left: left - r.left, width: w });
   };
 
@@ -38,6 +45,7 @@ export function InfoTip({ label, children, width = 340 }: { label: string; child
       {box && (
         <span id={id} role="note" className="info-pop" style={{ left: box.left, width: box.width }}>
           {children}
+          {help && <Link to={'/yardim#' + help} className="info-more">Yardım'da daha fazlası →</Link>}
         </span>
       )}
     </span>

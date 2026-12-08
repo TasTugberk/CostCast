@@ -105,6 +105,8 @@ export function ComparePage() {
   const fixed = c.items.filter((i) => !LINE_KINDS.includes(i.kind));
   const shares = c.items.find((i) => i.kind === 'Shares')!;
   const moved = c.items.filter((i) => i.impact !== 0);
+  // The rows of "Değişen kalemler" that don't say "Değişmedi": lines, the schedule, title costs, rates and shares.
+  const changedItems = c.items.filter((i) => i.change !== 'Unchanged' || i.impact !== 0).length;
 
   // Bridge: earlier offer, each step that moved the total, later offer.
   const steps: BridgeRow[] = [{ label: `Rev.${a.number} teklifi`, why: a.sentOn ? `${shortDate(a.sentOn)} tarihinde gönderildi` : 'Taslak', from: 0, to: a.offer, total: true }];
@@ -172,7 +174,7 @@ export function ComparePage() {
           </div>
           <div className="card kpi">
             <span className="lbl">Değişen maliyet kalemi</span>
-            <span className="h num kpi-v">{lines.length}</span>
+            <span className="h num kpi-v">{changedItems}</span>
             <span className="muted small">{shares.change === 'Unchanged' ? `Kurum payı ${shares.after.split(' · ')[0]} ve tolerans ${shares.after.split(' · ')[1]} değişmedi` : 'Kurum payı veya tolerans oranı değişti'}</span>
           </div>
         </section>
@@ -207,7 +209,7 @@ export function ComparePage() {
         <section className="card" aria-labelledby="cost-h" style={{ overflow: 'hidden' }}>
           <div className="sec-head" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
             <h2 id="cost-h" className="h side-title" style={{ fontSize: 19 }}>Değişen kalemler
-              <InfoTip label="Değişen kalemler nasıl okunur?" width={380}>
+              <InfoTip label="Değişen kalemler nasıl okunur?" help="revler" width={380}>
                 <p>Önce sizin değiştirdiğiniz satırlar, ardından toplamın tutması için takvim, unvan maliyetleri ve oranlar.</p>
                 <p>Kalemler {revWith(a.number, 'loc')}ki varsayımlarla fiyatlanır; "Teklife etkisi" kurum payı ve tolerans dahildir ve hepsi birlikte farkı verir.</p>
               </InfoTip>

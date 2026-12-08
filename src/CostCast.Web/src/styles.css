@@ -446,6 +446,8 @@ a.me:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .info-pop p, .info-pop ul { margin: 0; }
 .info-pop ul { padding-left: 18px; }
 .info-pop b { color: var(--ink); }
+.info-more { align-self: flex-start; display: inline-flex; align-items: center; min-height: 32px; color: var(--navy); font-weight: 600; font-size: 14px; }
+.info-more:hover { text-decoration: underline; }
 
 /* Yardım */
 .help-toc { flex: 1 1 220px; max-width: 280px; position: sticky; top: 16px; align-self: flex-start; display: flex; flex-direction: column; gap: 8px; }
@@ -477,6 +479,12 @@ a.me:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .help-dl dd { margin-bottom: 8px; }
   .help-tbl td:first-child { white-space: normal; }
 }
-.tnav.help-link { padding: 0; width: 44px; justify-content: center; }
+.tnav.help-link { gap: 6px; padding: 0 12px 0 10px; }
 /* A narrower screen with a long menu (admins): the account shows only its initials; the name is in the tooltip. */
 @media (max-width: 1400px) { .topbar .me-name { display: none; } }
+/* The admin menu (eight items with Yardım) fits one line down to 1280px with tighter spacing. */
+@media (max-width: 1600px) {
+  .topbar { gap: 8px 12px; }
+  .topbar .tnav { padding: 0 11px; }
+  .topbar .tnav.help-link { padding: 0 11px 0 9px; }
+}

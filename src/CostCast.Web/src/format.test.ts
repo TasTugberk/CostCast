@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTr, raisesText, yearlyRaise } from './format';
+import { parseTr, raisesText, signedPct, yearlyRaise } from './format';
 import { raiseError, raisesFromInputs, toRaiseInputs } from './RaiseEditor';
 
 describe('typed amounts', () => {
@@ -15,6 +15,20 @@ describe('typed amounts', () => {
     expect(parseTr('4500.50')).toBe(4500.5);
     expect(parseTr('8.5')).toBe(8.5);
     expect(parseTr('3.798')).toBe(3798);
+  });
+
+  it('drops dots that are not decimal points, so digits typed after an amount add up', () => {
+    // "3.798" + "5" is read as 37.985; fields that need a limit (the Pazarlık target) check the amount itself.
+    expect(parseTr('3.7985')).toBe(37985);
+    expect(parseTr('187.000187000')).toBe(187000187000);
+  });
+});
+
+describe('signed percent', () => {
+  it('shows the sign of a change', () => {
+    expect(signedPct(-7.23)).toBe('−%7,2');
+    expect(signedPct(4.2)).toBe('+%4,2');
+    expect(signedPct(0.01)).toBe('%0');
   });
 });
 

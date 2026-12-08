@@ -76,14 +76,14 @@ export function AssumptionsTab() {
     <div className="cols">
       <section className="card pad stack" aria-label="Varsayımlar" style={{ flex: '1 1 340px', gap: 18 }}>
         <h2 className="h side-title" style={{ fontSize: 19 }}>Varsayımlar
-          <InfoTip label="Varsayımlar ne işe yarar?">
+          <InfoTip label="Varsayımlar ne işe yarar?" help="varsayimlar">
             <p>Teklif tutarındaki tüm artışlar bu değerlerden gelir. Bu Rev'e kaydedilir ve Rev gönderilince unvan maliyetleriyle birlikte dondurulur.</p>
-            <p>Kurum payı ve tolerans pazarlıkta değiştirilmez; yalnızca kurum kararıyla değişir.</p>
+            <p>Kurum payı ve tolerans kurumun varsayılan oranlarıyla başlar; bu projede farklı olması gerekiyorsa burada değiştirin. Pazarlık senaryoları bu oranları değiştirmez.</p>
           </InfoTip>
         </h2>
         <fieldset className="plain stack" style={{ gap: 8 }}>
           <legend className="field" style={{ marginBottom: 6, padding: 0 }}>Maaş güncellemeleri
-            <InfoTip label="Maaş güncellemeleri nasıl uygulanır?">
+            <InfoTip label="Maaş güncellemeleri nasıl uygulanır?" help="maliyet">
               <p>Artış olan aya oranı yazın; boş bırakılan ayda artış olmaz. Oran o ay tüm unvanlara uygulanır.</p>
               <p>Takvim ayıdır, projenin başlangıç ayından bağımsızdır: başlangıç değişse de artışlar aynı aylarda olur.</p>
             </InfoTip>
@@ -97,11 +97,10 @@ export function AssumptionsTab() {
           {field('duration', 'Süre (ay)', '', { type: 'number', width: 90 })}
         </div>
         <div className="row">
-          {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir.', { pct: true, width: 90 })}
-          {field('tol', 'Tolerans', 'Öngörülemeyen giderler için.', { pct: true, width: 90 })}
+          {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir.', { pct: true, width: 90 })}          {field('tol', 'Tolerans', 'Öngörülemeyen giderler için.', { pct: true, width: 90 })}
         </div>
         <div className="stack" style={{ gap: 8, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
-          <span><label htmlFor="as-usd"><b>Döviz kuru</b></label><InfoTip label="Kur neyi etkiler?" width={300}><p>Tutarlar USD'dir; bu kur yalnızca TL karşılıklarını gösterir.</p></InfoTip></span>
+          <span><label htmlFor="as-usd"><b>Döviz kuru</b></label><InfoTip label="Kur neyi etkiler?" help="maliyet" width={300}><p>Tutarlar USD'dir; bu kur yalnızca TL karşılıklarını gösterir.</p></InfoTip></span>
           <span className="row" style={{ alignItems: 'center', gap: 8 }}>
             <span className="muted">1 USD =</span>
             <input id="as-usd" className="input num" inputMode="decimal" disabled={!edit} value={f.usd} onChange={(e) => setF({ ...f, usd: e.target.value })} style={{ width: 110 }} />
@@ -147,7 +146,7 @@ export function AssumptionsTab() {
         {sens && (
           <section className="card pad stack" aria-label="Varsayımlar ne kadar etkili?" style={{ gap: 10 }}>
             <h2 className="h side-title" style={{ fontSize: 19 }}>Varsayımlar ne kadar etkili?
-              <InfoTip label="Bu hesap nasıl yapılır?">
+              <InfoTip label="Bu hesap nasıl yapılır?" help="varsayimlar">
                 <p>Kayıtlı varsayımlarla hesaplanır; aynı kadro ve süre. Maaş güncellemeleri yine aynı takvim aylarında.</p>
                 <p>Teklif tutarını değiştirmez.</p>
               </InfoTip>

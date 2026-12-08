@@ -92,7 +92,7 @@ export function NewProjectPage() {
         <section className="card pad stack" style={{ flex: '999 1 560px', gap: 22 }} aria-label="Proje bilgileri">
           {azureOn && <fieldset className="plain stack" style={{ gap: 10 }}>
             <legend className="lbl">Azure DevOps projesi
-              <InfoTip label="Azure DevOps bağlantısı ne işe yarar?">
+              <InfoTip label="Azure DevOps bağlantısı ne işe yarar?" help="proje-sayfasi">
                 <p>Azure DevOps'ta üyesi olduğunuz projeler. Birini seçerseniz toplantı notları o projeye görev olarak yayımlanır.</p>
                 <p>İsterseniz bağlamadan başlayıp sonra proje sayfasından bağlayabilirsiniz.</p>
               </InfoTip>

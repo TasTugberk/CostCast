@@ -24,7 +24,7 @@ export function TeamPage() {
   return (
     <main className="page">
       <h1 className="h page-title">Ekip görünümü
-        <InfoTip label="Ekip görünümü nasıl hesaplanır?" width={380}>
+        <InfoTip label="Ekip görünümü nasıl hesaplanır?" help="raporlar" width={380}>
           <p>Proje yöneticilerinin teklifleri tek yerde: kimde ne kadar iş var, hangi yanıt tarihi yaklaşıyor.</p>
           <p>İki PM'in ortak yürüttüğü projeler her iki PM'de görünür, ekip toplamlarında bir kez sayılır.</p>
           <p>Tutarlar USD; TL karşılıkları her Rev'in kendi kuruyla, bilgi amaçlıdır. Bu sayfa yalnızca takım liderlerine ve yöneticilere görünür.</p>

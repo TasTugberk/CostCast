@@ -80,7 +80,7 @@ export function EstimateTab() {
       <div className="stack" style={{ flex: '999 1 680px', minWidth: 0, gap: 16 }}>
         <span className="row small muted" style={{ alignItems: 'center', gap: 2 }}>
           {prev ? <>{revWith(prev.number, 'dat')} göre değişen satırlar <mark style={{ margin: '0 4px' }}>sarı</mark> işaretli.</> : 'Maliyet nasıl hesaplanır?'}
-          <InfoTip label="Maliyet nasıl hesaplanır?" width={380}>
+          <InfoTip label="Maliyet nasıl hesaplanır?" help="maliyet" width={380}>
             <p>Her satır, kişinin <b>çalıştığı aylar</b> için hesaplanır: kişi sayısı × çalışma oranı × unvanın o aydaki maliyeti.</p>
             <p>{rev.assumptions.salaryRaises.some((p) => p) ? <>Maaş güncellemeleri ({raisesText(rev.assumptions.salaryRaises)}) takvimdeki bu aylarda eklenir.</> : 'Bu Rev\'de maaş artışı yok.'}</p>
             <p>Unvan maliyetleri <Link to="/unvanlar">Unvanlar ve Maliyetler</Link> sayfasından gelir.</p>

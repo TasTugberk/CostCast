@@ -43,7 +43,7 @@ export function ProjectsPage() {
       <div className="head-row">
         <div className="stack" style={{ gap: 6 }}>
           <h1 className="h page-title">{lead ? 'Ekibin projeleri' : 'Projelerim'}
-            <InfoTip label="CostCast'te teklif nasıl hazırlanır?" width={360}>
+            <InfoTip label="CostCast'te teklif nasıl hazırlanır?" help="surec" width={360}>
               <p><b>1. Sözleşmeyi yükleyin.</b> Müşterinin Word dosyasını yükleyin; değişen maddeler kendiliğinden listelenir.</p>
               <p><b>2. Maliyeti güncelleyin.</b> Önceki Rev'in hesabı kopyalanır. Yalnızca değişen kalemleri düzeltin.</p>
               <p><b>3. Teklif belgesini oluşturun.</b> Belgeleri müşteriye her zamanki yoldan gönderin, Rev'i gönderildi olarak işaretleyin; Rev dondurulur.</p>

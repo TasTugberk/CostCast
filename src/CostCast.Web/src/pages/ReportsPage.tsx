@@ -54,7 +54,7 @@ export function ReportsPage() {
       <div className="head-row">
         <div className="stack" style={{ gap: 6 }}>
           <h1 className="h page-title">Raporlar
-            <InfoTip label="Raporlar nasıl hesaplanır?">
+            <InfoTip label="Raporlar nasıl hesaplanır?" help="raporlar">
               <p>Dönem içinde gönderilen teklifler ve sonuçlanan projeler.</p>
               <p>Tutarlar USD teklif tutarıdır (kurum payı ve tolerans dahil); bir projenin değeri son gönderilen teklifidir.</p>
             </InfoTip>
@@ -164,8 +164,9 @@ export function ReportsPage() {
                         <td className="small">{p.pms}</td>
                         <td><span className="pill" style={{ background: s.bg, color: s.fg }}>{p.status}</span>{p.reason && <div className="muted small">{p.reason}</div>}</td>
                         <td className="r num">{p.sentRevs}/{p.revs}</td>
-                        <td className="r num">{p.firstOffer ? usd(p.firstOffer) : '—'}</td>
-                        <td className="r num"><b>{p.lastOffer ? usd(p.lastOffer) : '—'}</b></td>
+                        {/* Nothing sent yet: the draft's amount, marked so it isn't read as an offer the client has. */}
+                        <td className="r num">{p.firstOffer ? usd(p.firstOffer) : '—'}{p.sentRevs === 0 && p.firstOffer > 0 && <div className="small muted">taslak</div>}</td>
+                        <td className="r num"><b>{p.lastOffer ? usd(p.lastOffer) : '—'}</b>{p.sentRevs === 0 && p.lastOffer > 0 && <div className="small muted">taslak</div>}</td>
                         <td className={'r num ' + (p.changePercent === null ? 'muted' : p.changePercent < 0 ? 'down' : p.changePercent > 0 ? 'up' : 'muted')}>{p.changePercent === null ? '—' : pct(p.changePercent)}</td>
                       </tr>
                     );

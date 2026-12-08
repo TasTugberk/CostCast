@@ -196,6 +196,10 @@ public class RevServiceTests
         await _revs.SetTargetAsync(_kaya, _pid, 0, 34_000_000.4m);
         Assert.Equal(34_000_000m, (await _revs.GetNegotiationAsync(_kaya, _pid, 0)).TargetOffer);
         await Assert.ThrowsAsync<RevException>(() => _revs.SetTargetAsync(_kaya, _pid, 0, -1));
+        // A target at or above the offer is a typing mistake ("187.000" + "187000"), not a request for a discount.
+        var tooBig = await Assert.ThrowsAsync<RevException>(() => _revs.SetTargetAsync(_kaya, _pid, 0, 187_000_187_000m));
+        Assert.Equal("Hedef, Rev.0 teklifinden (36.879.866 $) küçük olmalı.", tooBig.Message);
+        Assert.Equal(34_000_000m, (await _revs.GetNegotiationAsync(_kaya, _pid, 0)).TargetOffer);
         await Assert.ThrowsAsync<RevException>(() => _revs.PreviewScenarioAsync(_kaya, _pid, 0, Changes(0)));
 
         neg = await _revs.GetNegotiationAsync(_kaya, _pid, 0);

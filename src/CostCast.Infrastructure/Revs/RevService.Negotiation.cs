@@ -148,6 +148,13 @@ public sealed partial class RevService
         var (project, rev) = await Load(actor, projectId, number, ct, track: true);
         if (project.Status != ProjectStatus.Open) throw new RevException("Proje sonuçlandırılmış.", 409);
         if (target is <= 0) throw new RevException("Hedef tutar sıfırdan büyük olmalı.");
+        if (target is { } wanted)
+        {
+            // A target is what the client asks for below our offer; a bigger number is a typing mistake.
+            var offer = Math.Round((await ScenarioContext(rev, ct)).Calculate(ScenarioChanges.None).Cost.Offer);
+            if (Math.Round(wanted) >= offer)
+                throw new RevException($"Hedef, Rev.{rev.Number} teklifinden ({Tr.Usd(offer)}) küçük olmalı.");
+        }
         rev.TargetOffer = target is { } t ? Math.Round(t, 0, MidpointRounding.AwayFromZero) : null;
         await db.SaveChangesAsync(ct);
     }
@@ -260,7 +267,9 @@ public sealed partial class RevService
             foreach (var o in others)
             {
                 if (!c.Prices.TryGetValue(o.Id, out var p) || p == o.Price) continue;
-                var name = o.Label(categories).ToLower(tr);
+                // "Hizmet alımı" reads "hizmet alımı" mid-name; names in capitals ("YARDIM-TEST", "PCB") keep theirs.
+                var label = o.Label(categories);
+                var name = label.Length > 1 && char.IsUpper(label[0]) && char.IsLower(label[1]) ? char.ToLower(label[0], tr) + label[1..] : label;
                 parts.Add(p == 0 ? $"{name} yok"
                     : p % 1000 == 0 ? $"{name} {(p / 1000).ToString("#,0", tr)} bin"
                     : $"{name} {Tr.Usd(p)}");
