@@ -116,7 +116,7 @@ public static class ProjectEndpoints
     }
 
     private static IResult AzureOff() =>
-        Results.Problem(detail: "Azure DevOps bağlantısı bu kurulumda kapalı; proje Azure DevOps'a bağlanamaz.", statusCode: 400);
+        Results.Problem(detail: "CostCast'te Azure DevOps bağlantısı açık değil; proje Azure DevOps'a bağlanamaz.", statusCode: 400);
 
     public static Actor Actor(ClaimsPrincipal me) => new(me.UserId(),
         me.FindAll(ClaimTypes.Role).Aggregate(UserRoles.None, (acc, c) => Enum.TryParse<UserRoles>(c.Value, out var r) ? acc | r : acc));

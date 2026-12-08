@@ -85,7 +85,7 @@ export function AccountPage() {
             {st && <span className="pill lg" style={{ background: st.bg, color: st.fg }}>{st.label}</span>}
           </div>
           {!s ? <p className="muted">Yükleniyor…</p> : !s.perUser ? (
-            <p className="muted" style={{ margin: 0 }}>Bu kurulumda CostCast Azure DevOps'a tek bir kurum hesabıyla bağlanıyor; kişisel anahtar gerekmez.</p>
+            <p className="muted" style={{ margin: 0 }}>CostCast Azure DevOps'a kurumun ortak hesabıyla bağlanıyor; sizin anahtar girmeniz gerekmez.</p>
           ) : (
             <>
               <p className="muted" style={{ margin: 0 }}>

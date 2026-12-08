@@ -9,6 +9,7 @@ import { dateTr, MONTH_NAMES, num, parseTr, pct, signedPct, usd } from '../forma
 import { RaiseEditor, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
 import { DateNote, MonthInput } from '../DateInput';
 import { Req } from '../components/Req';
+import { numSuffix } from '../projects/types';
 
 interface Title { id: number; name: string; predefined: boolean; sortOrder: number }
 interface Unit { id: number; name: string }
@@ -28,6 +29,20 @@ const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
 export function currentTable<T extends { effectiveFrom: string }>(tables: T[], today = todayIso()): T | undefined {
   return [...tables].reverse().find((t) => t.effectiveFrom.slice(0, 10) <= today) ?? tables[0];
 }
+/**
+ * When a table applies, for the line under the table buttons: "Geçerlilik: 1 Temmuz 2026 – 31 Aralık 2026." or, for the last
+ * one, "Geçerlilik: 1 Ocak 2027'den itibaren."
+ */
+export function validityText<T extends { effectiveFrom: string }>(t: T, next: T | undefined, today = todayIso()) {
+  const from = t.effectiveFrom.slice(0, 10);
+  if (next) {
+    const [y, m] = next.effectiveFrom.slice(0, 7).split('-').map(Number);
+    const end = new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0, 10); // the day before the next table
+    return `Geçerlilik: ${dateTr(from)} – ${dateTr(end)}${from > today ? ' (henüz başlamadı)' : ''}.`;
+  }
+  return `Geçerlilik: ${dateTr(from)}'${numSuffix(Number(from.slice(0, 4)), 'abl')} itibaren${from > today ? ' (henüz başlamadı)' : ''}.`;
+}
+
 /**
  * Tables shown as buttons: the one before the current table, the current one and the later ones (at least the last
  * `max`). The rest go into a "Daha eski tablolar" list, so the bar does not grow year after year.
@@ -187,8 +202,8 @@ export function TitleCostsPage() {
               ))}
             </span>
             <span className="muted small grow">
-              {shown && shown.effectiveFrom.slice(0, 10) > today && <>Henüz başlamadı. </>}
-              {shown && (shown.savedBy ? dateTr(shown.savedAt) + ' tarihinde ' + shown.savedBy + ' kaydetti.' : 'Kurulumla gelen tablo.')}
+              {shown && validityText(shown, tables[tables.indexOf(shown) + 1], today)}
+              {shown?.savedBy && ' ' + dateTr(shown.savedAt) + ' tarihinde ' + shown.savedBy + ' kaydetti.'}
             </span>
             {canEdit && <button className="btn-pri small-btn" type="button" onClick={startNew}>Yeni tutarlar gir</button>}
           </>

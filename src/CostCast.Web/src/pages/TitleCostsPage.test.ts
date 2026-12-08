@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentTable, impactCounts, splitTables } from './TitleCostsPage';
+import { currentTable, impactCounts, splitTables, validityText } from './TitleCostsPage';
 
 // One table every six months from Jan 2024 to Jul 2027 (8 tables).
 const tables = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, effectiveFrom: `${2024 + Math.floor(i / 2)}-${i % 2 ? '07' : '01'}-01` }));
@@ -36,5 +36,15 @@ describe('splitTables', () => {
 describe('impactCounts', () => {
   it('counts drops, rises and unchanged offers in whole dollars', () => {
     expect(impactCounts([{ offerNow: 100, offerWithNew: 90 }, { offerNow: 100, offerWithNew: 100.4 }, { offerNow: 100, offerWithNew: 120 }])).toEqual({ down: 1, up: 1, same: 1 });
+  });
+});
+
+describe('validityText', () => {
+  const t = (d: string) => ({ effectiveFrom: d + 'T00:00:00' });
+  it('gives the period a table applies to', () => {
+    expect(validityText(t('2026-07-01'), t('2027-01-01'), '2026-12-08')).toBe('Geçerlilik: 1 Temmuz 2026 – 31 Aralık 2026.');
+    expect(validityText(t('2027-01-01'), undefined, '2026-12-08')).toBe("Geçerlilik: 1 Ocak 2027'den itibaren (henüz başlamadı).");
+    expect(validityText(t('2026-07-01'), undefined, '2026-12-08')).toBe("Geçerlilik: 1 Temmuz 2026'dan itibaren.");
+    expect(validityText(t('2027-01-01'), t('2027-03-01'), '2026-12-08')).toBe('Geçerlilik: 1 Ocak 2027 – 28 Şubat 2027 (henüz başlamadı).');
   });
 });
