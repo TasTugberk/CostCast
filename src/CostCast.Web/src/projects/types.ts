@@ -35,6 +35,8 @@ export interface ProjectListItem {
 }
 
 export interface ProjectDetail {
+  /** Açık konular not yet ticked (all Revs of the project). */
+  openIssues?: { id: number; text: string; articleNo: string | null; revNumber: number | null }[];
   id: number;
   name: string;
   client: string;

@@ -10,7 +10,10 @@ public sealed record DecideRequest(bool UseNew);
 public sealed record ImpactRequest(ChangeImpact Impact, string? CostLink);
 public sealed record NoteRequest(string Text, bool Publish);
 public sealed record IssueRequest(string Text, string? ArticleNo);
-public sealed record IssueDoneRequest(bool Done);
+/// <summary>Done only: ticks the issue. With Text: fixes the text and the article (ArticleNo null = none).</summary>
+public sealed record IssueUpdateRequest(bool? Done = null, string? Text = null, string? ArticleNo = null);
+public sealed record NoteUpdateRequest(string Text);
+public sealed record RevInfoRequest(string? Reason, DateOnly? ResponseDue);
 public sealed record SendRequest(DateOnly SentOn, uint? Version = null);
 public sealed record UnlockRequest(string Reason);
 
@@ -26,8 +29,15 @@ public static class RevEndpoints
         // Rev karşılaştırması: ?a=2&b=3 (defaults: the latest Rev and the one before it).
         p.MapGet("/compare", (int pid, int? a, int? b, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => Results.Ok(await s.CompareAsync(Actor(me), pid, a, b, ct))));
-        p.MapPut("/issues/{iid:int}", (int pid, int iid, IssueDoneRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
-            RunRev(async () => { await s.SetIssueDoneAsync(Actor(me), pid, iid, req.Done, ct); return Results.NoContent(); }));
+        p.MapPut("/issues/{iid:int}", (int pid, int iid, IssueUpdateRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () =>
+            {
+                if (req.Text is not null) await s.UpdateIssueAsync(Actor(me), pid, iid, req.Text, req.ArticleNo, ct);
+                if (req.Done is { } done) await s.SetIssueDoneAsync(Actor(me), pid, iid, done, ct);
+                return Results.NoContent();
+            }));
+        p.MapDelete("/issues/{iid:int}", (int pid, int iid, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => { await s.DeleteIssueAsync(Actor(me), pid, iid, ct); return Results.NoContent(); }));
 
         g.MapGet("", (int pid, int n, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => Results.Ok(await s.GetAsync(Actor(me), pid, n, ct))));
@@ -67,6 +77,12 @@ public static class RevEndpoints
 
         g.MapPost("/notes", (int pid, int n, NoteRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => Results.Ok(new { id = await s.AddNoteAsync(Actor(me), pid, n, req.Text, req.Publish, ct) })));
+        g.MapPut("/notes/{nid:int}", (int pid, int n, int nid, NoteUpdateRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => { await s.UpdateNoteAsync(Actor(me), pid, n, nid, req.Text, ct); return Results.NoContent(); }));
+        g.MapDelete("/notes/{nid:int}", (int pid, int n, int nid, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => { await s.DeleteNoteAsync(Actor(me), pid, n, nid, ct); return Results.NoContent(); }));
+        g.MapPut("/info", (int pid, int n, RevInfoRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
+            RunRev(async () => { await s.UpdateRevInfoAsync(Actor(me), pid, n, req.Reason, req.ResponseDue, ct); return Results.NoContent(); }));
         g.MapPost("/issues", (int pid, int n, IssueRequest req, ClaimsPrincipal me, RevService s, CancellationToken ct) =>
             RunRev(async () => Results.Ok(new { id = await s.AddIssueAsync(Actor(me), pid, n, req.Text, req.ArticleNo, ct) })));
 

@@ -8,6 +8,7 @@ namespace CostCast.Api.Catalog;
 public sealed record AddTableRequest(DateOnly EffectiveFrom, List<TitleCostEntryRow> Entries);
 public sealed record AddTitleRequest(string Name, decimal MonthlyCost);
 public sealed record AddUnitRequest(string Name);
+public sealed record RenameRequest(string Name);
 public sealed record CategoryRequest(string Name, bool? Active);
 /// <param name="Direction">-1 up, +1 down.</param>
 public sealed record MoveRequest(int Direction);
@@ -39,6 +40,23 @@ public static class CatalogEndpoints
 
         g.MapPost("/titles",(AddTitleRequest req, ClaimsPrincipal me, CatalogService svc, CancellationToken ct) =>
             Run(async () => Results.Ok(await svc.AddTitleAsync(me.UserId(), req.Name, req.MonthlyCost, ct))))
+            .RequireAuthorization(Policies.TeamLead);
+
+        // Fixing names, and removing what was added by mistake (only while nothing uses it).
+        g.MapPut("/titles/{id:int}", (int id, RenameRequest req, ClaimsPrincipal me, CatalogService svc, CancellationToken ct) =>
+            Run(async () => Results.Ok(await svc.RenameTitleAsync(me.UserId(), id, req.Name, ct))))
+            .RequireAuthorization(Policies.TeamLead);
+        g.MapDelete("/titles/{id:int}", (int id, ClaimsPrincipal me, CatalogService svc, CancellationToken ct) =>
+            Run(async () => { await svc.DeleteTitleAsync(me.UserId(), id, ct); return Results.NoContent(); }))
+            .RequireAuthorization(Policies.TeamLead);
+        g.MapPut("/units/{id:int}", (int id, RenameRequest req, ClaimsPrincipal me, CatalogService svc, CancellationToken ct) =>
+            Run(async () => Results.Ok(await svc.RenameUnitAsync(me.UserId(), id, req.Name, ct))))
+            .RequireAuthorization(Policies.TeamLead);
+        g.MapDelete("/units/{id:int}", (int id, ClaimsPrincipal me, CatalogService svc, CancellationToken ct) =>
+            Run(async () => { await svc.DeleteUnitAsync(me.UserId(), id, ct); return Results.NoContent(); }))
+            .RequireAuthorization(Policies.TeamLead);
+        g.MapDelete("/title-costs/{id:int}", (int id, ClaimsPrincipal me, CatalogService svc, CancellationToken ct) =>
+            Run(async () => { await svc.DeleteTableAsync(me.UserId(), id, ct); return Results.NoContent(); }))
             .RequireAuthorization(Policies.TeamLead);
 
         g.MapPost("/units", (AddUnitRequest req, ClaimsPrincipal me, CatalogService svc, CancellationToken ct) =>

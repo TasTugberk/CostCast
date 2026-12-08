@@ -9,6 +9,7 @@ import { PmChip } from './ProjectsPage';
 import { period, revLine, revWith, shortDate, STATE, type AzureProject, type PersonRef, type ProjectDetail, type RevSummary } from './types';
 import { InfoTip } from '../components/InfoTip';
 import { Req } from '../components/Req';
+import { useLeaveGuard } from '../useLeaveGuard';
 
 const OUTCOMES = [
   { v: 'Won', label: 'Kabul edildi', bg: 'var(--tone-green-bg)', fg: 'var(--tone-green-fg)', bd: 'var(--tone-green-bd)' },
@@ -31,7 +32,7 @@ export function ProjectPage() {
 
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     setError(''); setMsg('');
-    try { await fn(); await load(); setMsg(ok); } catch (e) { setError(e instanceof ApiError ? e.message : 'İşlem tamamlanamadı.'); }
+    try { await fn(); await load(); setMsg(ok); return true; } catch (e) { setError(e instanceof ApiError ? e.message : 'İşlem tamamlanamadı.'); return false; }
   };
 
   if (!p) return <main className="page">{error ? <div role="alert" className="alert-error">{error}</div> : <p className="muted">Yükleniyor…</p>}</main>;
@@ -107,10 +108,20 @@ export function ProjectPage() {
         </div>
         <aside className="side">
           {open && <CloseProject p={p} onDone={(m) => act(async () => {}, m)} onError={setError} />}
+          {(p.openIssues?.length ?? 0) > 0 && (
+            <section className="card pad stack" aria-labelledby="oi-h" style={{ gap: 10 }}>
+              <div className="kv"><h2 id="oi-h" className="h side-title">Açık konular<InfoTip label="Açık konular nedir?" help="notlar" width={300}><p>Müşteriyle henüz netleşmemiş konular. Rev özetinde eklenir ve çözülünce işaretlenir.</p></InfoTip></h2><span className="muted num">{p.openIssues!.length} açık</span></div>
+              <ul className="checks" style={{ paddingLeft: 18 }}>
+                {p.openIssues!.map((i) => <li key={i.id}>{i.text}<span className="muted small" style={{ display: 'inline' }}>{i.articleNo ? ' · Madde ' + i.articleNo : ''}{i.revNumber !== null ? ' · Rev.' + i.revNumber : ''}</span></li>)}
+              </ul>
+              {latest && <Link className="strong-link" style={{ alignSelf: 'flex-start' }} to={`/projeler/${p.id}/rev/${latest.number}#acik-konular`}>{revWith(latest.number, 'loc')} gözden geçir</Link>}
+            </section>
+          )}
           {azureOn && <AzureLink p={p} act={act} />}
           <Pms p={p} act={act} />
           <section className="card pad stack">
             <h2 className="h side-title">Proje bilgileri</h2>
+            <InfoEdit p={p} act={act} />
             {latest ? (
               <div className="kv"><span className="muted">Süre ({revWith(latest.number, 'loc')})</span><span className="num">{period(latest.projectStart, latest.durationMonths)}</span></div>
             ) : <div className="kv"><span className="muted">Planlanan süre</span><span className="num">{period(p.plannedStart, p.durationMonths)}</span></div>}
@@ -123,6 +134,23 @@ export function ProjectPage() {
         </aside>
       </div>
     </main>
+  );
+}
+
+/** Fixes the project's name or client (a typo, a client that changed its name). */
+function InfoEdit({ p, act }: { p: ProjectDetail; act: (fn: () => Promise<unknown>, ok: string) => Promise<boolean> }) {
+  const [f, setF] = useState<{ name: string; client: string } | null>(null);
+  useLeaveGuard(f !== null && (f.name.trim() !== p.name || f.client.trim() !== p.client));
+  if (!f) return <button className="text-btn" type="button" style={{ alignSelf: 'flex-start', marginTop: -8 }} onClick={() => setF({ name: p.name, client: p.client })}>Proje adını ya da müşteriyi düzelt</button>;
+  return (
+    <form className="stack" style={{ gap: 10 }} onSubmit={async (e) => { e.preventDefault(); if (await act(() => api(`/api/projects/${p.id}/info`, { method: 'PUT', body: JSON.stringify(f) }), 'Proje bilgileri kaydedildi.')) setF(null); }}>
+      <label className="field"><Req>Proje adı</Req><input value={f.name} autoFocus onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+      <label className="field"><Req>Müşteri</Req><input value={f.client} onChange={(e) => setF({ ...f, client: e.target.value })} /></label>
+      <span className="row">
+        <button className="btn-pri small-btn" type="submit" disabled={!f.name.trim() || !f.client.trim() || (f.name.trim() === p.name && f.client.trim() === p.client)}>Kaydet</button>
+        <button className="btn-sec" type="button" onClick={() => setF(null)}>Vazgeç</button>
+      </span>
+    </form>
   );
 }
 

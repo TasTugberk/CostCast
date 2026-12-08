@@ -9,6 +9,7 @@ import { dateTr, MONTH_NAMES, num, parseTr, pct, signedPct, usd } from '../forma
 import { RaiseEditor, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
 import { DateNote, MonthInput } from '../DateInput';
 import { Req } from '../components/Req';
+import { Trash } from '../components/Trash';
 import { numSuffix } from '../projects/types';
 
 interface Title { id: number; name: string; predefined: boolean; sortOrder: number }
@@ -177,7 +178,7 @@ export function TitleCostsPage() {
           <p>Her unvanın aylık maliyeti tablolar hâlinde tutulur; her tablo bir tarihten itibaren geçerlidir. Yeni tablo, o ay için varsayılan maaş artışının yerine geçer.</p>
           <p>Tutarlar USD girilir ve gösterilir; altındaki TL karşılığı varsayılan kurla (1 USD = {rate.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺) hesaplanır.</p>
           <p>Yeni bir tablo kaydedildiğinde taslak Rev'lerde uyarı çıkar; teklif ekibi yeni tutarları kullanıp kullanmamaya karar verir. Gönderilmiş Rev'ler ve kabul edilen projeler etkilenmez; o tutarlar dondurulmuştur.</p>
-          <p>Unvanlar aylık maliyete göre sıralanır. Yeni unvan tüm projelerde seçilebilir hale gelir; tutarı son kayıtlı tabloya eklenir.</p>
+          <p>Unvanlar aylık maliyete göre sıralanır. Yeni unvan tüm projelerde seçilebilir hale gelir; tutarı tüm tablolara eklenir. Unvanın adını düzeltebilir, kullanılmayan unvanı silebilirsiniz.</p>
         </InfoTip>
       </h1>
       {error && <div role="alert" className="alert-error">{error}</div>}
@@ -205,6 +206,7 @@ export function TitleCostsPage() {
               {shown && validityText(shown, tables[tables.indexOf(shown) + 1], today)}
               {shown?.savedBy && ' ' + dateTr(shown.savedAt) + ' tarihinde ' + shown.savedBy + ' kaydetti.'}
             </span>
+            {canEdit && shown === latest && tables.length > 1 && <DeleteTable t={latest} onDone={async (m) => { setViewId(null); await load(); setMsg(m); setError(''); }} onError={(e) => { setMsg(''); setError(e); }} />}
             {canEdit && <button className="btn-pri small-btn" type="button" onClick={startNew}>Yeni tutarlar gir</button>}
           </>
         ) : (
@@ -254,7 +256,8 @@ export function TitleCostsPage() {
               <div key={t.id} className="lvl">
                 <span className="h lvl-badge" aria-hidden="true" style={{ background: pal[0], color: pal[1] }}>{lvl}</span>
                 <div className="lvl-main">
-                  <span className="lvl-name"><span className="h">{t.name}</span>{!t.predefined && <span className="tag gold">Sonradan eklendi</span>}</span>
+                  <span className="lvl-name"><span className="h">{t.name}</span>{!t.predefined && <span className="tag gold">Sonradan eklendi</span>}
+                    {canEdit && !draft && <TitleActions t={t} onDone={async (m) => { await load(); setMsg(m); setError(''); }} onError={(e) => { setMsg(''); setError(e); }} />}</span>
                   <div className="meter"><div style={{ width: w + '%', background: pal[2] }} /></div>
                 </div>
                 <div className="lvl-cost">
@@ -293,7 +296,7 @@ export function TitleCostsPage() {
         </div>
 
         <aside className="side sticky">
-          <Units units={cat.units} canEdit={canEdit} onAdded={async (m) => { await load(); setMsg(m); }} onError={setError} />
+          <Units units={cat.units} canEdit={canEdit} onAdded={async (m) => { await load(); setMsg(m); setError(''); }} onError={(e) => { setMsg(''); setError(e); }} />
           <Rates rates={cat.rates} canEdit={canEdit} onSaved={async (m) => { await load(); setMsg(m); }} onError={setError} />
         </aside>
       </div>
@@ -442,9 +445,77 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
   );
 }
 
+/** Fix a title's name; delete one added by mistake (the server refuses while a Rev uses it). */
+function TitleActions({ t, onDone, onError }: { t: Title; onDone: (m: string) => void; onError: (e: string) => void }) {
+  const [name, setName] = useState<string | null>(null);
+  const [askDelete, setAskDelete] = useState(false);
+  const call = async (fn: () => Promise<unknown>, ok: string) => {
+    try { await fn(); setName(null); setAskDelete(false); onDone(ok); } catch (err) { onError(err instanceof ApiError ? err.message : 'Kaydedilemedi.'); }
+  };
+  if (name !== null) {
+    return (
+      <span className="row" style={{ alignItems: 'center', flexBasis: '100%' }}>
+        <label className="grow"><span className="sr">{t.name} için yeni ad</span><input className="input" value={name} autoFocus onChange={(e) => setName(e.target.value)} /></label>
+        <button className="btn-pri small-btn" type="button" disabled={!name.trim() || name.trim() === t.name} onClick={() => call(() => api(`/api/catalog/titles/${t.id}`, { method: 'PUT', body: JSON.stringify({ name }) }), `Unvanın adı "${name.trim()}" olarak düzeltildi.`)}>Kaydet</button>
+        <button className="btn-sec" type="button" onClick={() => setName(null)}>Vazgeç</button>
+      </span>
+    );
+  }
+  if (askDelete) {
+    return (
+      <span className="row small" style={{ alignItems: 'center', gap: 6, fontWeight: 400 }}>
+        <span>{t.name} silinsin mi? Tutarı tüm tablolardan kalkar.</span>
+        <button className="text-btn del" type="button" onClick={() => call(() => api(`/api/catalog/titles/${t.id}`, { method: 'DELETE' }), `${t.name} unvanı silindi.`)}>Sil</button>
+        <button className="text-btn" type="button" onClick={() => setAskDelete(false)}>Vazgeç</button>
+      </span>
+    );
+  }
+  return (
+    <span className="row" style={{ gap: 2, fontWeight: 400 }}>
+      <button className="text-btn" type="button" aria-label={`${t.name} adını düzelt`} onClick={() => setName(t.name)}>Adını düzelt</button>
+      {!t.predefined && <button className="text-btn del" type="button" aria-label={`${t.name} unvanını sil`} onClick={() => setAskDelete(true)}>Sil</button>}
+    </span>
+  );
+}
+
+/** The latest table, when it was saved by mistake (the server refuses while a Rev uses it). */
+function DeleteTable({ t, onDone, onError }: { t: Table; onDone: (m: string) => void; onError: (e: string) => void }) {
+  const [ask, setAsk] = useState(false);
+  if (!ask) return <button className="text-btn del" type="button" onClick={() => setAsk(true)}>Bu tabloyu sil</button>;
+  return (
+    <div role="alertdialog" aria-labelledby="td-h" className="confirm">
+      <b id="td-h">{dateTr(t.effectiveFrom)} tablosu silinsin mi?</b>
+      <span>Yanlışlıkla kaydedilen bir tabloyu kaldırmak içindir. Bu tabloyu kullanan bir Rev varsa silinmez. Silinen tablo geri getirilemez; değişiklik kaydında kalır.</span>
+      <span className="row">
+        <button className="btn-pri small-btn" type="button" onClick={async () => {
+          try { await api(`/api/catalog/title-costs/${t.id}`, { method: 'DELETE' }); setAsk(false); onDone(dateTr(t.effectiveFrom) + ' tablosu silindi.'); }
+          catch (err) { setAsk(false); onError(err instanceof ApiError ? err.message : 'Silinemedi.'); }
+        }}>Sil</button>
+        <button className="btn-sec" type="button" onClick={() => setAsk(false)}>Vazgeç</button>
+      </span>
+    </div>
+  );
+}
+
+/** A unit while editing the list: fix its name, or delete it if no project uses it (the server checks). */
+function UnitRow({ u, onDone, onError }: { u: Unit; onDone: (m: string) => void; onError: (e: string) => void }) {
+  const [name, setName] = useState(u.name);
+  const call = async (fn: () => Promise<unknown>, ok: string) => {
+    try { await fn(); onDone(ok); } catch (err) { onError(err instanceof ApiError ? err.message : 'Kaydedilemedi.'); }
+  };
+  return (
+    <li className="row" style={{ alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
+      <label className="grow" style={{ minWidth: 0 }}><span className="sr">{u.name} birim adı</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <button className="btn-sec" type="button" disabled={!name.trim() || name.trim() === u.name} onClick={() => call(() => api(`/api/catalog/units/${u.id}`, { method: 'PUT', body: JSON.stringify({ name }) }), `Birimin adı "${name.trim()}" olarak düzeltildi.`)}>Kaydet</button>
+      <button className="icon-btn" type="button" aria-label={`${u.name} birimini sil`} title="Sil (hiçbir projede kullanılmıyorsa)" onClick={() => call(() => api(`/api/catalog/units/${u.id}`, { method: 'DELETE' }), `${u.name} birimi silindi.`)}><Trash /></button>
+    </li>
+  );
+}
+
 function Units({ units, canEdit, onAdded, onError }: { units: Unit[]; canEdit: boolean; onAdded: (m: string) => void; onError: (e: string) => void }) {
   const [name, setName] = useState('');
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   async function add() {
     try {
       await api('/api/catalog/units', { method: 'POST', body: JSON.stringify({ name }) });
@@ -455,8 +526,15 @@ function Units({ units, canEdit, onAdded, onError }: { units: Unit[]; canEdit: b
   return (
     <section className="card pad stack" aria-labelledby="un-h">
       <h2 id="un-h" className="h side-title">Birimler</h2>
-      <div className="chips">{units.map((u) => <span key={u.id} className="chip">{u.name}</span>)}</div>
-      {canEdit && !open && <button className="btn-ghost" type="button" onClick={() => setOpen(true)}>+ Birim ekle</button>}
+      {editing
+        ? <ul className="stack" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 8 }}>{units.map((u) => <UnitRow key={u.id} u={u} onDone={onAdded} onError={onError} />)}</ul>
+        : <div className="chips">{units.map((u) => <span key={u.id} className="chip">{u.name}</span>)}</div>}
+      {canEdit && !open && (
+        <span className="row" style={{ alignItems: 'center' }}>
+          {!editing && <button className="btn-ghost" type="button" onClick={() => setOpen(true)}>+ Birim ekle</button>}
+          <button className="text-btn" type="button" onClick={() => setEditing(!editing)}>{editing ? 'Düzenlemeyi bitir' : 'Adları düzelt ya da sil'}</button>
+        </span>
+      )}
       {canEdit && open && (
         <div className="row">
           <label className="field grow"><Req>Birim adı</Req><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Sistem Mühendisliği" /></label>

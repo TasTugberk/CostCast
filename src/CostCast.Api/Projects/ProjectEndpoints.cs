@@ -10,6 +10,7 @@ using CostCast.Infrastructure.Projects;
 namespace CostCast.Api.Projects;
 
 public sealed record SetPmsRequest(List<int> PmIds);
+public sealed record ProjectInfoRequest(string Name, string Client);
 public sealed record SetAzureRequest(string? Project);
 public sealed record CloseRequest(ProjectStatus Outcome, string? Reason, string? Note);
 
@@ -31,6 +32,9 @@ public static class ProjectEndpoints
                 if (!az.Available && !string.IsNullOrWhiteSpace(req.AzureDevOpsProject)) return AzureOff();
                 return Results.Ok(new { id = await svc.CreateAsync(Actor(me), req, ct) });
             }));
+
+        g.MapPut("/{id:int}/info", (int id, ProjectInfoRequest req, ClaimsPrincipal me, ProjectService svc, CancellationToken ct) =>
+            Run(async () => { await svc.UpdateInfoAsync(Actor(me), id, req.Name, req.Client, ct); return Results.NoContent(); }));
 
         g.MapPut("/{id:int}/pms", (int id, SetPmsRequest req, ClaimsPrincipal me, ProjectService svc, CancellationToken ct) =>
             Run(async () => { await svc.SetPmsAsync(Actor(me), id, req.PmIds ?? [], ct); return Results.NoContent(); }));

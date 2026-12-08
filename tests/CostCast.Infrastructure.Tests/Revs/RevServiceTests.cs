@@ -512,4 +512,61 @@ public class RevServiceTests
         Assert.Contains("/SENSOR-PLATFORM/_workitems/edit/", n.AzureUrl);
         Assert.Equal(PublishState.NotRequested, notes.Single(x => x.Text.StartsWith("Yalnızca")).PublishState);
     }
+
+    [Fact]
+    public async Task Notes_can_be_fixed_or_deleted_by_their_author_or_a_lead()
+    {
+        var id = await _revs.AddNoteAsync(_kaya, _pid, 0, "Müşteri %8 indirim istedi", false);
+        await _revs.UpdateNoteAsync(_kaya, _pid, 0, id, "Müşteri %10 indirim istedi");
+        var n = (await Rev0()).Notes.Single(x => x.Id == id);
+        Assert.Equal(("Müşteri %10 indirim istedi", true), (n.Text, n.CanEdit));
+        Assert.NotNull(n.EditedAt);
+
+        // The other PM of the project may read it but not change it; a team lead may.
+        var other = new User { Account = @"kurum\sarslan", DisplayName = "S. Arslan", Roles = UserRoles.ProjectManager };
+        var lead = new User { Account = @"kurum\ademir", DisplayName = "A. Demir", Roles = UserRoles.TeamLead };
+        _db.Users.AddRange(other, lead);
+        await _db.SaveChangesAsync();
+        await _projects.SetPmsAsync(_kaya, _pid, [_kaya.Id, other.Id]);
+        var arslan = new Actor(other.Id, other.Roles);
+        Assert.False((await _revs.GetAsync(arslan, _pid, 0)).Notes.Single(x => x.Id == id).CanEdit);
+        Assert.Equal(403, (await Assert.ThrowsAsync<RevException>(() => _revs.DeleteNoteAsync(arslan, _pid, 0, id))).Status);
+        await _revs.DeleteNoteAsync(new Actor(lead.Id, lead.Roles), _pid, 0, id);
+        Assert.DoesNotContain((await Rev0()).Notes, x => x.Id == id);
+        Assert.Equal(["rev.note-edit", "rev.note-delete"], _db.AuditEntries.Where(a => a.Action.StartsWith("rev.note")).OrderBy(a => a.Id).Select(a => a.Action));
+    }
+
+    [Fact]
+    public async Task Issues_and_the_rev_info_can_be_fixed()
+    {
+        var iid = await _revs.AddIssueAsync(_kaya, _pid, 0, "Saha testi yeri", null);
+        await _revs.UpdateIssueAsync(_kaya, _pid, iid, "Saha testinin yeri müşteriye sorulacak", "9.3");
+        var i = (await Rev0()).Issues.Single();
+        Assert.Equal(("Saha testinin yeri müşteriye sorulacak", "9.3"), (i.Text, i.ArticleNo));
+        await _revs.DeleteIssueAsync(_kaya, _pid, iid);
+        Assert.Empty((await Rev0()).Issues);
+
+        await _revs.UpdateRevInfoAsync(_kaya, _pid, 0, null, new DateOnly(2026, 12, 20));
+        Assert.Equal(new DateOnly(2026, 12, 20), (await Rev0()).ResponseDue);
+        await _projects.UpdateInfoAsync(_kaya, _pid, "Akıllı Sensör Platformu 2", "Örnek Müşteri");
+        Assert.Equal(("Akıllı Sensör Platformu 2", "Örnek Müşteri"), ((await Rev0()).ProjectName, (await Rev0()).Client));
+        await Assert.ThrowsAsync<ProjectException>(() => _projects.UpdateInfoAsync(_kaya, _pid, " ", "Örnek Müşteri"));
+    }
+
+    [Fact]
+    public async Task A_table_a_rev_uses_cannot_be_removed()
+    {
+        await _revs.SaveCostAsync(_kaya, _pid, 0, DesignRev3((await Rev0()).Version));
+        var catalog = new CostCast.Infrastructure.Catalog.CatalogService(_db, TimeProvider.System);
+        var t = await catalog.AddTableAsync(1, new DateOnly(2027, 1, 1), [.. Enumerable.Range(1, 5).Select(x => new CostCast.Infrastructure.Catalog.TitleCostEntryRow(x, 100_000m))]);
+        await _revs.DecideTitleCostsAsync(_kaya, _pid, 0, useNew: true);
+        var ex = await Assert.ThrowsAsync<CostCast.Infrastructure.Catalog.CatalogException>(() => catalog.DeleteTableAsync(1, t.Id));
+        Assert.Contains("Rev.0", ex.Message);
+        // Back to the old amounts: then it can go, and the Rev no longer asks about it.
+        await _revs.DecideTitleCostsAsync(_kaya, _pid, 0, useNew: false);
+        await catalog.DeleteTableAsync(1, t.Id);
+        Assert.Null((await Rev0()).TitleCostUpdate);
+        // A title a Rev uses stays.
+        await Assert.ThrowsAsync<CostCast.Infrastructure.Catalog.CatalogException>(() => catalog.DeleteTitleAsync(1, 3));
+    }
 }

@@ -211,7 +211,9 @@ const SECTIONS: Section[] = [
         <li>Son Rev'e buradan geçersiniz. Son Rev gönderildiyse <b>Yeni Rev aç</b> burada da görünür.</li>
         <li><b>Süre:</b> son Rev'in varsayımlarındaki başlangıç ve süre. Proje açılırken girilenden farklıysa o da yazar.</li>
         <li><b>Proje yöneticileri:</b> bir projenin en fazla iki proje yöneticisi olur. İkisi de aynı işleri yapabilir; her işlem yapanın adıyla kaydedilir. Proje yöneticisi kendini projeden çıkaramaz, takım lideri çıkarabilir.</li>
-        <li><b>Son yanıt tarihi:</b> müşterinin teklif beklediği tarih. Ekip görünümünde yaklaşan tarihler listelenir.</li>
+        <li><b>Son yanıt tarihi:</b> müşterinin teklif beklediği tarih. Ekip görünümünde yaklaşan tarihler listelenir. Taslak Rev'in başlığındaki <b>Değiştir</b> ile güncellenir.</li>
+        <li><b>Proje adı ve müşteri:</b> yazım hatası ya da müşterinin unvanı değiştiyse <b>Proje bilgileri</b> kutusundaki <b>Proje adını ya da müşteriyi düzelt</b> ile düzeltin.</li>
+        <li><b>Açık konular:</b> projede henüz çözülmemiş konular burada da listelenir.</li>
       </ul>
       <h3>Azure DevOps bağlantısı</h3>
       <p>Kurumunuzda açıksa projeyi bir Azure DevOps projesine bağlayabilirsiniz: proje açılırken ya da sonra proje sayfasındaki <b>Azure DevOps projesi</b> kutusundan. Bağlı projede toplantı notları Azure DevOps'a <b>toplantı görevi</b> olarak da yayımlanır. Projelerinizin listelenmesi için <Link to="/hesabim">Hesabım</Link> sayfasında Azure DevOps anahtarınızın kayıtlı olması gerekir; nasıl alınacağı orada adım adım yazar.</p>
@@ -222,7 +224,7 @@ const SECTIONS: Section[] = [
     body: <>
       <p className="help-lead">Rev özetinin altındaki bu iki kutu, müşteriyle süren konuşmayı kayıt altında tutmanız içindir.</p>
       <h3>Toplantı notları</h3>
-      <p>Müşteriyle her görüşmeden sonra ne konuşulduğunu ve ne kararlaştırıldığını yazıp <b>Notu ekle</b>'ye basın. Notlar Rev'e aittir ve Rev gönderildikten sonra da eklenebilir. Böylece "bu indirimi neden vermiştik?" sorusunun yanıtı hep teklifin yanında durur. Kilit açma nedeni gibi bazı notları CostCast kendisi ekler. Proje Azure DevOps'a bağlıysa not orada toplantı görevi olarak da yayımlanabilir.</p>
+      <p>Müşteriyle her görüşmeden sonra ne konuşulduğunu ve ne kararlaştırıldığını yazıp <b>Notu ekle</b>'ye basın. Notlar Rev'e aittir ve Rev gönderildikten sonra da eklenebilir. Böylece "bu indirimi neden vermiştik?" sorusunun yanıtı hep teklifin yanında durur. Notu yazan kişi ya da bir takım lideri <b>Düzelt</b> ve <b>Sil</b> ile değiştirebilir; düzeltilen notta "düzenlendi" yazar. Kilit açma nedeni gibi bazı notları CostCast kendisi ekler. Proje Azure DevOps'a bağlıysa not orada toplantı görevi olarak da yayımlanabilir.</p>
       <h3>Açık konular</h3>
       <p>Müşteriyle henüz netleşmemiş, takip etmeniz gereken konuların yapılacaklar listesidir. Örneğin:</p>
       <ul>
@@ -232,9 +234,10 @@ const SECTIONS: Section[] = [
       </ul>
       <ol>
         <li>Rev özetindeki <b>Açık konular</b> kutusuna konuyu yazıp <b>Ekle</b>'ye basın.</li>
-        <li>Konu çözülünce yanındaki kutuyu işaretleyin; üstü çizilir.</li>
+        <li>Konu bir sözleşme maddesiyle ilgiliyse <b>Madde</b> listesinden seçin ya da maddenin altındaki <b>Açık konu ekle</b>'ye basın; konu o maddeye bağlanır.</li>
+        <li>Konu çözülünce yanındaki kutuyu işaretleyin; üstü çizilir. Yanlış yazdıysanız <b>Düzelt</b>, gereksizse <b>Sil</b>.</li>
       </ol>
-      <p>Liste projeye aittir: bir Rev'de açtığınız konu sonraki Rev'lerde de görünür, yanında hangi Rev'de açıldığı yazar. Rev gönderildikten sonra da konu ekleyip kapatabilirsiniz.</p>
+      <p>Liste projeye aittir: bir Rev'de açtığınız konu sonraki Rev'lerde ve proje sayfasında da görünür, yanında hangi Rev'de açıldığı yazar. Rev'i gönderirken açık konu varsa hatırlatılır. Rev gönderildikten sonra da konu ekleyip kapatabilirsiniz.</p>
       <Tip>Açık konular teklif tutarını ve göndermeyi etkilemez; yalnızca hatırlatma içindir. Müşteriye bir sonraki görüşmede sorulacakları burada toplayabilirsiniz.</Tip>
     </>
   },
@@ -255,8 +258,9 @@ const SECTIONS: Section[] = [
       <p>Kaydettiğinizde taslak Rev'lerde bir uyarı çıkar; proje yöneticisi yeni tutarlara geçip geçmemeye karar verir. Gönderilmiş Rev'ler etkilenmez.</p>
       <h3>Diğer ayarlar</h3>
       <ul>
-        <li><b>Yeni unvan:</b> tutarı son tabloya eklenir ve tüm projelerde seçilebilir olur.</li>
-        <li><b>Birimler:</b> projelerde seçilebilen ekipler.</li>
+        <li><b>Yeni unvan:</b> tutarı tüm tablolara eklenir ve tüm projelerde seçilebilir olur. Unvanın adını <b>Adını düzelt</b> ile değiştirebilir, hiçbir Rev'de kullanılmayan sonradan eklenmiş unvanı silebilirsiniz.</li>
+        <li><b>Yanlış kaydedilen tablo:</b> son tabloyu gösterirken <b>Bu tabloyu sil</b>'e basın. Tabloyu kullanan bir Rev varsa silinmez; taslak Rev'lerde önce <b>Önceki tutarlara dön</b>'ü seçin.</li>
+        <li><b>Birimler:</b> projelerde seçilebilen ekipler. <b>Adları düzelt ya da sil</b> ile adı düzeltilir; hiçbir projede kullanılmayan birim silinebilir.</li>
         <li><b>Varsayılan maaş güncellemeleri</b> ve <b>varsayılan oranlar</b>: yeni açılan Rev'lerin başlangıç değerleri. Mevcut Rev'leri değiştirmez.</li>
       </ul>
     </>
@@ -310,7 +314,7 @@ const SECTIONS: Section[] = [
     body: <div className="stack" style={{ gap: 8 }}>
       <details><summary>Gönderdiğim Rev'de hata var, ne yapmalıyım?</summary><p>Daha yeni bir Rev açmadıysanız Rev özetinde <b>Kilidi aç</b>'a basın, nedenini yazın, düzeltip yeniden gönderildi olarak işaretleyin. Yeni Rev açtıysanız düzeltmeyi yeni Rev'de yapın.</p></details>
       <details><summary>Yeni Rev aç düğmesini bulamıyorum.</summary><p>Yeni Rev ancak son Rev gönderildi olarak işaretlendikten sonra açılabilir. Düğme proje sayfasının üstünde ve gönderilmiş son Rev'in özetinde görünür.</p></details>
-      <details><summary>Unvan maliyetleri değişti; taslak Rev'im ne olacak?</summary><p>Taslak Rev'de bir uyarı çıkar. Yeni tutarlara geçmeyi ya da eski tutarlarla devam etmeyi seçersiniz; seçiminiz Teklife hazırlık listesinde görünür. Gönderilmiş Rev'ler değişmez.</p></details>
+      <details><summary>Unvan maliyetleri değişti; taslak Rev'im ne olacak?</summary><p>Taslak Rev'de bir uyarı çıkar. Yeni tutarlara geçmeyi ya da eski tutarlarla devam etmeyi seçersiniz; seçiminizi Rev'i gönderene kadar değiştirebilirsiniz. Gönderilmiş Rev'ler değişmez.</p></details>
       <details><summary>Unvan tutarları arttı ama teklifim düştü.</summary><p>Yeni tablo, geçerli olduğu ayda maaş güncellemesinin yerine geçer. Tablo bir artış ayından (örn. Temmuz) geçerliyse ve tutarlar o ayın artışını içermiyorsa teklif düşer. Taslak Rev'inizde eski tutarlarla devam etmeyi seçebilirsiniz; takım lideri de doğru tutarlarla daha ileri tarihli yeni bir tablo girebilir. Bkz. <a href="#unvanlar">Unvan maliyetlerini güncellemek</a>.</p></details>
       <details><summary>Teklif belgesi "Belgede eski tutar var" diyor.</summary><p>Belgeyi oluşturduktan sonra maliyet ya da varsayımlar değişti. Teklif belgesi sekmesinde belgeyi yeniden oluşturun.</p></details>
       <details><summary>"Henüz bilinmiyor" dediğim madde yüzünden gönderemiyorum.</summary><p>Bu yanıt geçicidir. Maddenin maliyeti ya da süreyi etkileyip etkilemediğine karar verip başka bir seçeneğe çevirin.</p></details>

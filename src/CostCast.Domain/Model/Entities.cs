@@ -246,6 +246,8 @@ public class Note
     public User? Author { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public required string Text { get; set; }
+    /// <summary>Last change of the text by its author or a team lead (null: as written).</summary>
+    public DateTimeOffset? EditedAt { get; set; }
     public PublishState PublishState { get; set; }
     public int? AzureWorkItemId { get; set; }
     public string? PublishError { get; set; }

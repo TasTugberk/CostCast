@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { Link, NavLink, Outlet, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { revWith, shortDate, daysUntil } from '../projects/types';
+import { DateInput } from '../DateInput';
 import type { RevDetail } from './types';
 
 interface RevCtx {
@@ -22,6 +23,7 @@ export function RevLayout() {
   const [rev, setRev] = useState<RevDetail | null>(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
+  const [dueDraft, setDueDraft] = useState<string | null>(null); // editing the reply date
 
   const reload = useCallback(async () => { setRev(await api<RevDetail>(base)); }, [base]);
   useEffect(() => { setRev(null); setError(''); setMsg(''); reload().catch((e) => setError(e.message)); }, [reload]);
@@ -57,9 +59,17 @@ export function RevLayout() {
               </span>
               <span className="muted">
                 {rev.kind === 'PriceOnly' ? 'Sözleşme değişmedi' : 'Müşteriden geldi'}: <b className="ink">{rev.receivedOn ? shortDate(rev.receivedOn) : '—'}</b>
-                {rev.responseDue && <> · Son yanıt tarihi: <b className="ink">{shortDate(rev.responseDue)}</b>{!sent && due !== null && ` (${due < 0 ? -due + ' gün geçti' : due + ' gün'})`}</>}
+                {rev.responseDue && dueDraft === null && <> · Son yanıt tarihi: <b className="ink">{shortDate(rev.responseDue)}</b>{!sent && due !== null && ` (${due < 0 ? -due + ' gün geçti' : due + ' gün'})`}</>}
+                {rev.editable && dueDraft === null && <> · <button className="text-btn" type="button" style={{ minHeight: 0, padding: 0 }} onClick={() => setDueDraft(rev.responseDue ?? '')}>{rev.responseDue ? 'Değiştir' : 'Son yanıt tarihi ekle'}</button></>}
                 {rev.copiedFromNumber !== null && <> · {revWith(rev.copiedFromNumber, 'abl')} kopyalandı</>}
               </span>
+              {dueDraft !== null && (
+                <span className="row" style={{ alignItems: 'flex-end' }}>
+                  <label className="field">Son yanıt tarihi<DateInput value={dueDraft} onChange={setDueDraft} clearable /></label>
+                  <button className="btn-pri small-btn" type="button" onClick={async () => { if (await run(() => api(`${base}/info`, { method: 'PUT', body: JSON.stringify({ reason: rev.reason, responseDue: dueDraft || null }) }), dueDraft ? 'Son yanıt tarihi kaydedildi.' : 'Son yanıt tarihi kaldırıldı.')) setDueDraft(null); }}>Kaydet</button>
+                  <button className="btn-sec" type="button" onClick={() => setDueDraft(null)}>Vazgeç</button>
+                </span>
+              )}
             </div>
             <span className="row" style={{ alignItems: 'center', gap: 12 }}>
               <nav aria-label="Rev'ler" className="row" style={{ gap: 6 }}>

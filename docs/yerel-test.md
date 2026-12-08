@@ -158,6 +158,7 @@ Yine de denemek için:
 23. **Raporlarda filtre:** Raporlar'daki Projeler tablosunda arama, durum ve proje yöneticisi filtrelerini deneyin; **CSV indir** yalnızca süzülen projeleri indirmeli.
 24. **Oturumun sona ermesi:** Bir sekmede çıkış yapın, diğer sekmede bir işlem yapın; giriş sayfası "Oturumunuz sona erdi" notuyla açılmalı ve giriş yapınca aynı sayfaya dönülmeli.
 25. **Koyu tema:** Üst çubukta, adınızın yanındaki ay düğmesine basın; tüm ekranlar koyu renklere geçmeli, sayfayı yenileyince koyu kalmalı. Rev'lerde, Unvanlar'da, Pazarlık'ta ve Raporlar'da yazıların, durum etiketlerinin ve grafiklerin okunabildiğini kontrol edin; teklif belgesi önizlemesi beyaz kâğıt olarak kalmalı. **Hesabım › Görünüm**'de "Bilgisayarın ayarı"nı seçince Windows'un açık/koyu ayarına uymalı.
+26. **Düzeltmek ve silmek:** Rev özetinde bir not ekleyin, **Düzelt** ile değiştirin ("düzenlendi" yazmalı) ve **Sil** ile silin. Açık konular kutusuna bir konu ekleyin ve bir maddenin altındaki **Açık konu ekle** ile maddeye bağlayın; konu proje sayfasında da görünmeli, **Düzelt** ve **Sil** çalışmalı. Rev başlığında son yanıt tarihini **Değiştir** ile güncelleyin. Proje sayfasında **Proje adını ya da müşteriyi düzelt**'i deneyin. Unvanlar'da yeni bir unvan ekleyin: tutarı şu an geçerli tabloda da görünmeli (0 değil); adını düzeltip silin. Birimlerde **Adları düzelt ya da sil**: kullanılan birim silinmemeli. Yanlışlıkla kaydedilen son tabloyu **Bu tabloyu sil** ile kaldırın.
 
 Bulduğunuz her sorunu şunlarla not edin:
 - hangi sayfa ve hangi adım;
