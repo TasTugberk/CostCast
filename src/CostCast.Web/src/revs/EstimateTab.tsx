@@ -164,9 +164,10 @@ export function EstimateTab() {
                 <option value="">Seçin</option>
                 {cat.units.filter((u) => !sections.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
               </select>
-              <span className="muted small" style={{ fontWeight: 400 }}>Projenin birimleri yukarıda hazır. Buradan eklenen birim, kaydedince projenin birimlerine de eklenir.</span>
             </label>
             <button className="btn-sec" type="button" disabled={!addUnit} onClick={() => { addRow(Number(addUnit)); setAddUnit(''); }}>Birimi ekle</button>
+            {/* Under the whole row, so the list and the button stay on one line. */}
+            <span className="muted small" style={{ flexBasis: '100%' }}>Projenin birimleri yukarıda hazır. Buradan eklenen birim, kaydedince projenin birimlerine de eklenir.</span>
           </div>
         )}
 

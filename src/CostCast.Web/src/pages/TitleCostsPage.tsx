@@ -350,10 +350,11 @@ function AddTitle({ rate, onAdded, onError }: { rate: number; onAdded: (msg: str
     } catch (err) { onError(err instanceof ApiError ? err.message : 'Eklenemedi.'); }
   }
   return (
-    <form className="add-row" onSubmit={submit} aria-label="Yeni unvan ekle">
+    <form className="add-row" onSubmit={submit} aria-label="Yeni unvan ekle" style={{ paddingBottom: 34 }}>
       <label className="field grow"><Req>Yeni unvan adı</Req><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Proje Asistanı" /></label>
-      <label className="field" style={{ width: 200 }}><Req>Aylık maliyet (USD)</Req><input className="num" inputMode="numeric" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" style={{ textAlign: 'right' }} />
-        <span className="muted small num" style={{ fontWeight: 400, minHeight: '1.4em' }}>{parseTr(cost) > 0 ? '≈ ' + num(parseTr(cost) * rate) + ' ₺' : ''}</span>
+      <label className="field" style={{ width: 200, position: 'relative' }}><Req>Aylık maliyet (USD)</Req><input className="num" inputMode="numeric" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" style={{ textAlign: 'right' }} />
+        {/* Under the field without taking room, so both fields and the button stay on one line. */}
+        <span className="muted small num field-note" aria-live="polite">{parseTr(cost) > 0 ? '≈ ' + num(parseTr(cost) * rate) + ' ₺' : ''}</span>
       </label>
       <button className="btn-pri small-btn" type="submit" disabled={!name.trim() || !(parseTr(cost) > 0)}>Unvan ekle</button>
     </form>

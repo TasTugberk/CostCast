@@ -302,7 +302,13 @@ function Issues() {
   const open = rev.issues.filter((i) => !i.done).length;
   return (
     <section className="card pad stack" aria-labelledby="iss-h">
-      <div className="kv"><h2 id="iss-h" className="h side-title">Açık konular</h2><span className="muted num">{open} açık</span></div>
+      <div className="kv"><h2 id="iss-h" className="h side-title">Açık konular
+        <InfoTip label="Açık konular ne işe yarar?" help="notlar" width={320}>
+          <p>Müşteriyle henüz netleşmemiş, takip etmeniz gereken konuların listesi; örneğin "Madde 9.3 için müşteriden yazılı onay bekleniyor".</p>
+          <p>Konu çözülünce işaretleyin. Liste projeye aittir: sonraki Rev'lerde de görünür. Teklif tutarını ve göndermeyi etkilemez; yalnızca hatırlatma içindir.</p>
+        </InfoTip>
+      </h2><span className="muted num">{open} açık</span></div>
+      {rev.issues.length === 0 && <p className="muted small" style={{ margin: 0 }}>Müşteriyle henüz netleşmemiş konuları buraya yazın; çözülünce işaretleyin. Liste sonraki Rev'lerde de görünür.</p>}
       <ul className="issues">
         {rev.issues.map((i) => (
           <li key={i.id}>
@@ -314,7 +320,7 @@ function Issues() {
         ))}
       </ul>
       <form className="row" onSubmit={async (e) => { e.preventDefault(); if (await run(() => api(`${base}/issues`, { method: 'POST', body: JSON.stringify({ text, articleNo: null }) }))) setText(''); }}>
-        <label className="grow"><span className="sr">Yeni konu</span><input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Yeni açık konu" /></label>
+        <label className="grow"><span className="sr">Yeni konu</span><input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Örn. Saha testinin yeri müşteriye sorulacak" /></label>
         <button className="btn-sec" type="submit" disabled={!text.trim()}>Ekle</button>
       </form>
     </section>

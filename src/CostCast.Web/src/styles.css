@@ -705,3 +705,11 @@ a.me:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* Hesabım > Görünüm */
 .theme-opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .theme-opts .opt { flex: 1 1 160px; }
+/* A note under a field that takes no room (the field lines up with its neighbours); the form leaves space below. */
+.field-note { position: absolute; top: calc(100% + 4px); right: 0; font-weight: 400; white-space: nowrap; }
+/* Yardım: the opening sentence of a section, and tip / warning boxes. */
+.help-sec p.help-lead { font-size: 17px; color: var(--ink); }
+.help-sec p.help-tip, .help-sec p.help-warn { padding: 10px 14px; border-radius: 8px; border-left: 4px solid; }
+.help-sec p.help-tip { background: var(--blue-soft); border-color: var(--navy); color: var(--ink); }
+.help-sec p.help-warn { background: var(--gold-soft); border-color: var(--gold); color: var(--ink); }
+.help-sec ol ul { margin-top: 6px; }
