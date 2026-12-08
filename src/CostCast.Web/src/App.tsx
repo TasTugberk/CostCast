@@ -53,7 +53,7 @@ export function App() {
         </NavLink>
         <NavLink to="/hesabim" className="me" title={'Hesabım · ' + me.displayName}>
           <span className="avatar sm" aria-hidden="true">{initials(me.displayName)}</span>
-          <span className="me-name"><b>{me.displayName}</b> · {roleLabel(me.roles)}</span>
+          <span className="me-name"><b>{me.displayName}</b><span className="me-role"> · {roleLabel(me.roles)}</span></span>
         </NavLink>
         <ThemeToggle />
         <button className="tnav" type="button" onClick={logout}>Çıkış</button>
