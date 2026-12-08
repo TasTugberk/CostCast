@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLeaveGuard } from '../useLeaveGuard';
+import { useDraft } from '../useDraft';
+import { DraftBanner } from '../components/DraftBanner';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { InfoTip } from '../components/InfoTip';
@@ -94,6 +96,8 @@ export function TitleCostsPage() {
   // Saving the converted amounts as they are is also a change: the first USD table.
   const firstUsd = !!draft && latest?.currency === 'TRY';
   useLeaveGuard(changed.length > 0 || firstUsd);
+  const tableDraft = useMemo(() => ({ draft, draftDate }), [draft, draftDate]);
+  const draftStore = useDraft('unvanlar:tablo', latest?.id ?? null, tableDraft, canEdit && (changed.length > 0 || firstUsd));
   // A table that starts in a raise month replaces that month's raise: amounts copied unchanged would lose it.
   const draftMonth = draftDate ? Number(draftDate.slice(5, 7)) - 1 : -1;
   const raiseThen = draft && draftMonth >= 0 ? cat?.rates.salaryRaises[draftMonth] ?? 0 : 0;
@@ -134,6 +138,7 @@ export function TitleCostsPage() {
       </h1>
       {error && <div role="alert" className="alert-error">{error}</div>}
       {msg && <div role="status" className="alert-ok">{msg}</div>}
+      {canEdit && <DraftBanner at={draftStore.pendingAt} onDrop={draftStore.drop} onRestore={() => draftStore.restore((v) => { setDraft(v.draft); setDraftDate(v.draftDate); if (latest) setViewId(latest.id); })} />}
 
       <section className="card bar" aria-label="Gösterilen tablo" style={{ borderColor: draft ? 'var(--gold)' : undefined }}>
         {!draft ? (
@@ -279,6 +284,7 @@ function Raises({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: b
   const raisesNow = raisesFromInputs(raises);
   const dirty = raisesNow?.join() !== rates.salaryRaises.join();
   useLeaveGuard(dirty);
+  const store = useDraft('unvanlar:maas', rates.salaryRaises.join(), raises, canEdit && dirty);
   async function save() {
     try {
       await saveRates(rates, { salaryRaises: raisesNow! });
@@ -287,6 +293,7 @@ function Raises({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: b
   }
   return (
     <section className="card pad stack" aria-labelledby="ra-h">
+      {canEdit && <DraftBanner at={store.pendingAt} onDrop={store.drop} onRestore={() => store.restore(setRaises)} />}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 id="ra-h" className="h side-title">Varsayılan maaş güncellemeleri
           <InfoTip label="Maaş güncellemeleri nasıl uygulanır?" help="maliyet">
@@ -311,6 +318,7 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
   const [f, setF] = useState({ infl: fmt(rates.priceIncreasePercent), kp: fmt(rates.kurumPayiPercent), tol: fmt(rates.tolerancePercent), usd: rates.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }), date: rates.usdRateDate.slice(0, 10) });
   const dirty = parseTr(f.infl) !== rates.priceIncreasePercent || parseTr(f.kp) !== rates.kurumPayiPercent || parseTr(f.tol) !== rates.tolerancePercent || parseTr(f.usd) !== rates.usdRate || f.date !== rates.usdRateDate.slice(0, 10);
   useLeaveGuard(canEdit && dirty);
+  const store = useDraft('unvanlar:oranlar', JSON.stringify(rates), f, canEdit && dirty);
   async function save() {
     try {
       await saveRates(rates, { priceIncreasePercent: parseTr(f.infl), kurumPayiPercent: parseTr(f.kp), tolerancePercent: parseTr(f.tol), usdRate: parseTr(f.usd), usdRateDate: f.date });
@@ -325,6 +333,7 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
   );
   return (
     <section className="card pad stack" aria-labelledby="rt-h">
+      {canEdit && <DraftBanner at={store.pendingAt} onDrop={store.drop} onRestore={() => store.restore(setF)} />}
       <h2 id="rt-h" className="h side-title">Varsayılan oranlar
         <InfoTip label="Varsayılan oranlar nerede kullanılır?" help="unvanlar" width={300}>
           <p>Yeni açılan Rev'ler bu oranlarla başlar. Bir Rev'in kendi oranları o Rev'in "Varsayımlar ve dönemler" sekmesinden değiştirilir; Rev gönderilince dondurulur.</p>

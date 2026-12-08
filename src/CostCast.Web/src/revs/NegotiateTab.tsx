@@ -7,6 +7,9 @@ import { revWith, shortDate } from '../projects/types';
 import { useRev } from './RevLayout';
 import { InfoTip } from '../components/InfoTip';
 import { WORK_RATIOS } from './types';
+import { useLeaveGuard } from '../useLeaveGuard';
+import { useDraft } from '../useDraft';
+import { DraftBanner } from '../components/DraftBanner';
 
 /** ratios: çalışma oranı (%) per personnel line; missing in scenarios saved before ratios could change. */
 export interface Changes { durationMonths: number | null; people: Record<string, number>; prices: Record<string, number>; ratios?: Record<string, number> }
@@ -96,6 +99,12 @@ export function NegotiateTab() {
     }, 200);
   }, [key, neg, base]);
 
+  // Changes tried here and not saved as a scenario are lost when leaving: ask first, and keep them for a reload.
+  const savedHere = !!neg && neg.scenarios.some((s) => s.id === loaded && JSON.stringify(compact(s.changes, neg.lines, neg.others, neg.durationMonths)) === key);
+  const unsaved = !!neg && neg.projectOpen && !isEmpty(c) && !savedHere;
+  useLeaveGuard(unsaved);
+  const draft = useDraft(`rev${rev.id}:pazarlik`, rev.version, c, unsaved);
+
   if (!neg || !res) return err ? <div role="alert" className="alert-error">{err}</div> : <p className="muted">Yükleniyor…</p>;
 
   const n = neg.revNumber;
@@ -174,6 +183,7 @@ export function NegotiateTab() {
   return (
     <div className="stack" style={{ gap: 24 }}>
       {err && <div role="alert" className="alert-error">{err}</div>}
+      {canEdit && <DraftBanner at={draft.pendingAt} onDrop={draft.drop} onRestore={() => draft.restore((v) => { setCh({ durationMonths: v.durationMonths, people: { ...v.people }, prices: { ...v.prices }, ratios: { ...(v.ratios ?? {}) } }); setLoaded(null); })} />}
 
       <section className="card pad stack" aria-labelledby="tg-h" style={{ gap: 18 }}>
         <div className="stack" style={{ gap: 4 }}>

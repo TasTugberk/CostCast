@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLeaveGuard } from '../useLeaveGuard';
+import { useDraft } from '../useDraft';
+import { DraftBanner } from '../components/DraftBanner';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { num, raisesText, shortUsd, usd, tlOf } from '../format';
@@ -30,6 +32,8 @@ export function EstimateTab() {
   const [mode, setMode] = useState<PeriodMode>('year');
   const dirty = JSON.stringify(personnel) !== JSON.stringify(rev.personnel) || JSON.stringify(others) !== JSON.stringify(rev.others);
   useLeaveGuard(dirty);
+  const draftValue = useMemo(() => ({ personnel, others }), [personnel, others]);
+  const draft = useDraft(`rev${rev.id}:maliyet`, rev.version, draftValue, edit && dirty);
   const offerDiff = Math.round(preview.offer) - Math.round(rev.cost.offer);
   const timer = useRef<number>();
 
@@ -81,6 +85,7 @@ export function EstimateTab() {
   return (
     <div className="cols">
       <div className="stack" style={{ flex: '999 1 680px', minWidth: 0, gap: 16 }}>
+        {edit && <DraftBanner at={draft.pendingAt} onDrop={draft.drop} onRestore={() => draft.restore((v) => { setPersonnel(v.personnel); setOthers(v.others); })} />}
         <span className="row small muted" style={{ alignItems: 'center', gap: 2 }}>
           {prev ? <>{revWith(prev.number, 'dat')} göre değişen satırlar <mark style={{ margin: '0 4px' }}>sarı</mark> işaretli.</> : 'Maliyet nasıl hesaplanır?'}
           <InfoTip label="Maliyet nasıl hesaplanır?" help="maliyet" width={380}>

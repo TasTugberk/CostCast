@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLeaveGuard } from '../useLeaveGuard';
+import { useDraft } from '../useDraft';
+import { DraftBanner } from '../components/DraftBanner';
 import { api, ApiError } from '../api';
 import { dateTr, num, parseTr, usd } from '../format';
 import { useRev } from './RevLayout';
@@ -41,6 +43,8 @@ export function OfferTab() {
   const settingsDirty = JSON.stringify(s) !== JSON.stringify(rev.offerLetter);
   const payDirty = JSON.stringify(pay) !== JSON.stringify(rev.paymentPlan.map((p) => ({ condition: p.condition, percent: String(p.percent) })));
   useLeaveGuard(edit && (settingsDirty || payDirty));
+  const draftValue = useMemo(() => ({ s, pay }), [s, pay]);
+  const draft = useDraft(`rev${rev.id}:teklif`, rev.version, draftValue, edit && (settingsDirty || payDirty));
   const blocked = rev.cost.people === 0 ? 'Önce maliyet hesabını girin.' : s.showPaymentPlan && paySum !== 100 ? `Oluşturmak için ödeme planının toplamı %100 olmalı (şu an %${paySum.toLocaleString('tr-TR')}).` : settingsDirty || payDirty ? 'Önce ayarları kaydedin.' : '';
 
   const saveSettings = () => run(() => api(`${base}/offer-letter`, { method: 'PUT', body: JSON.stringify(s) }), 'Belge ayarları kaydedildi.');
@@ -58,6 +62,7 @@ export function OfferTab() {
 
   return (
     <>
+      {edit && <DraftBanner at={draft.pendingAt} onDrop={draft.drop} onRestore={() => draft.restore((v) => { setS(v.s); setPay(v.pay); })} />}
       <section className={'card pad row status-' + status.c} aria-label="Belge durumu" style={{ alignItems: 'center' }}>
         <span className="stack grow" style={{ gap: 2 }}><b style={{ fontSize: 17 }}>{status.t}</b><span className="muted small">{status.d}</span></span>
         {edit && <button className="btn-pri small-btn" type="button" disabled={!!blocked} onClick={generate}>{current ? 'Yeniden oluştur' : 'Teklif belgesini oluştur'}</button>}

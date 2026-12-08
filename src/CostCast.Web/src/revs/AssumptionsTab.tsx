@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLeaveGuard } from '../useLeaveGuard';
+import { useDraft } from '../useDraft';
+import { DraftBanner } from '../components/DraftBanner';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { dateTr, parseTr, shortUsd, usd, tlOf } from '../format';
@@ -33,6 +35,7 @@ export function AssumptionsTab() {
   useEffect(() => setF(initial()), [rev]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(f) !== JSON.stringify(initial());
   useLeaveGuard(dirty && edit);
+  const draft = useDraft(`rev${rev.id}:varsayimlar`, rev.version, f, dirty && edit);
   const [sens, setSens] = useState<Sensitivity | null>(null);
   const [slip, setSlip] = useState(2);
   useEffect(() => { api<Sensitivity>(`${base}/sensitivity`).then(setSens).catch(() => setSens(null)); }, [base, rev]);
@@ -82,6 +85,7 @@ export function AssumptionsTab() {
   return (
     <div className="cols">
       <section className="card pad stack" aria-label="Varsayımlar" style={{ flex: '1 1 340px', gap: 18 }}>
+        {edit && <DraftBanner at={draft.pendingAt} onDrop={draft.drop} onRestore={() => draft.restore(setF)} />}
         <h2 className="h side-title" style={{ fontSize: 19 }}>Varsayımlar
           <InfoTip label="Varsayımlar ne işe yarar?" help="varsayimlar">
             <p>Teklif tutarındaki tüm artışlar bu değerlerden gelir. Bu Rev'e kaydedilir ve Rev gönderilince unvan maliyetleriyle birlikte dondurulur.</p>
