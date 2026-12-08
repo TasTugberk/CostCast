@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
 import { initials, useAuth, type Me } from '../auth/AuthContext';
 import { Logo } from '../components/Logo';
+import { Req } from '../components/Req';
 
 interface WindowsIdentity {
   account: string;
@@ -115,11 +116,11 @@ export function LoginPage() {
                 <p className="muted small">Windows hesabınız ({windows.account}) CostCast'te tanımlı değil.</p>
               )}
               <label className="field">
-                Kullanıcı adı
+                <Req>Kullanıcı adı</Req>
                 <input autoComplete="username" placeholder="ör. ekaya" value={userName} onChange={(e) => setUserName(e.target.value)} />
               </label>
               <label className="field">
-                Parola
+                <Req>Parola</Req>
                 <span className="pw">
                   <input type={showPw ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
                   <button className="lnk" type="button" onClick={() => setShowPw(!showPw)} aria-label={showPw ? 'Parolayı gizle' : 'Parolayı göster'}>

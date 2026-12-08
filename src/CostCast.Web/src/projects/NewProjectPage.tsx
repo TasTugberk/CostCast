@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthContext';
 import { dateTr } from '../format';
 import { period, type AzureProject, type PersonRef } from './types';
 import { InfoTip } from '../components/InfoTip';
+import { Req, ReqNote } from '../components/Req';
 
 interface Unit { id: number; name: string }
 
@@ -90,6 +91,7 @@ export function NewProjectPage() {
 
       <form className="cols" onSubmit={submit} noValidate>
         <section className="card pad stack" style={{ flex: '999 1 560px', gap: 22 }} aria-label="Proje bilgileri">
+          <ReqNote />
           {azureOn && <fieldset className="plain stack" style={{ gap: 10 }}>
             <legend className="lbl">Azure DevOps projesi
               <InfoTip label="Azure DevOps bağlantısı ne işe yarar?" help="proje-sayfasi">
@@ -112,11 +114,11 @@ export function NewProjectPage() {
           </fieldset>}
 
           <div className="row">
-            <label className="field grow">Proje adı<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Saha İzleme Sistemi" /></label>
-            <label className="field grow">Müşteri<input value={client} onChange={(e) => setClient(e.target.value)} placeholder="Kurum adı" /></label>
+            <label className="field grow"><Req>Proje adı</Req><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Saha İzleme Sistemi" /></label>
+            <label className="field grow"><Req>Müşteri</Req><input value={client} onChange={(e) => setClient(e.target.value)} placeholder="Kurum adı" /></label>
           </div>
           <div className="row">
-            <label className="field grow">Proje yöneticisi
+            <label className="field grow"><Req>Proje yöneticisi</Req>
               <select value={pm1} onChange={(e) => setPm1(e.target.value)}>
                 <option value="">Seçin</option>
                 {pms.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -130,13 +132,13 @@ export function NewProjectPage() {
             </label>
           </div>
           <div className="row">
-            <label className="field">Planlanan başlangıç<MonthInput value={start} onChange={setStart} /></label>
-            <label className="field" style={{ width: 120 }}>Süre (ay)<input className="num" type="number" min={1} max={120} value={months} onChange={(e) => setMonths(e.target.value)} /></label>
+            <label className="field"><Req>Planlanan başlangıç</Req><MonthInput value={start} onChange={setStart} /></label>
+            <label className="field" style={{ width: 120 }}><Req>Süre (ay)</Req><input className="num" type="number" min={1} max={120} value={months} onChange={(e) => setMonths(e.target.value)} /></label>
             <label className="field">Son yanıt tarihi<DateInput value={due} onChange={setDue} clearable /></label>
           </div>
 
           <fieldset className="plain stack" style={{ gap: 8 }}>
-            <legend className="lbl">Birimler</legend>
+            <legend className="lbl">Birimler<Req /> <span style={{ fontWeight: 400 }}>(en az biri)</span></legend>
             <span className="chips">
               {units.map((u) => {
                 const on = unitIds.includes(u.id);
@@ -149,7 +151,7 @@ export function NewProjectPage() {
           </fieldset>
 
           <fieldset className="plain stack" style={{ gap: 8 }}>
-            <legend className="lbl">Müşteriden ne geldi?</legend>
+            <legend className="lbl">Müşteriden ne geldi?<Req /></legend>
             <label className={'opt' + (kind === 'Contract' ? ' on' : '')}>
               <input type="radio" name="kind" checked={kind === 'Contract'} onChange={() => setKind('Contract')} />
               <span className="stack" style={{ gap: 1 }}><b>Sözleşme taslağı (Word)</b><span className="muted small">Maddeler Rev sayfasında listelenir.</span></span>

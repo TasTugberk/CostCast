@@ -3,6 +3,7 @@ import { api, ApiError } from '../../api';
 import { BackLink } from '../../BackLink';
 import { categoryColor, type Category } from '../../revs/categories';
 import { InfoTip } from '../../components/InfoTip';
+import { Req } from '../../components/Req';
 
 /** Yönetim › Gider kategorileri: only admins. The categories PMs choose for each other cost line (Seyahat, Demirbaş …). */
 export function CategoriesPage() {
@@ -53,7 +54,7 @@ export function CategoriesPage() {
 
       <form className="card form-row" onSubmit={add} aria-label="Kategori ekle">
         <label className="field grow">
-          Yeni kategori
+          <Req>Yeni kategori</Req>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="ör. Eğitim ve sertifika" maxLength={120} />
         </label>
         <button className="btn-pri small-btn" type="submit" disabled={!name.trim()}>Ekle</button>

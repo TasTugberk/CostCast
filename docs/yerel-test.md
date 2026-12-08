@@ -116,12 +116,13 @@ Yine de denemek için:
 
 0. **Kendinize proje yöneticisi rolü verin:** ilk girişte yalnızca **Yönetici**siniz; proje açmak için proje yöneticisi gerekir. **Kullanıcılar** sayfasında kendi satırınızda **Proje yöneticisi** kutusunu işaretleyin. Bu yapılmadan **Yeni proje** sayfası sizi buraya yönlendirir.
 1. **Unvanlar ve Maliyetler:**
+   - sayfanın bugün geçerli tabloyla (**şu an geçerli**) açıldığını görün; ileri tarihli tablolar **ileri tarihli** yazar. Dörtten fazla tablo olduğunda eskiler **Daha eski tablolar** listesine geçer;
    - unvan tutarlarına bakın: USD, altında küçük puntoyla TL karşılığı;
    - unvanların altındaki **Varsayılan maaş güncellemeleri**'nde oranları aylara göre değiştirin (örneğin Ocak %10, Temmuz %8; boş ay artışsızdır) ve **Kaydet**;
    - bir **birim** ekleyin;
    - bir tutara tıklayın (ya da **Yeni tutarlar gir**): yeni tablo son kayıttan hazırlanır; bir tutarı değiştirip kaydedin.
    - **Gider kategorileri** (yönetici menüsü): bir kategori ekleyin, adını ve sırasını değiştirin, birini pasif yapın. Kullanılan bir kategorinin silinemediğini görün.
-2. **Projeler › + Yeni proje:** ad, müşteri, başlangıç, süre, proje yöneticisi ve birim seçip oluşturun.
+2. **Projeler › + Yeni proje:** ad, müşteri, başlangıç, süre, proje yöneticisi ve birim seçip oluşturun. Zorunlu alanların kırmızı `*` ile işaretli olduğunu, isteğe bağlı alanların (ikinci proje yöneticisi, son yanıt tarihi) işaretsiz olduğunu kontrol edin.
 3. **Rev.0 › Maliyet hesabı:** birkaç personel satırı ve diğer gider ekleyip kaydedin. Diğer giderlerde kategori seçin (açıklama isteğe bağlı); fiyatlar USD girilir. Grafiğin **Yıllık** açıldığını, **Altı aylık**'a geçtiğini ve kategorilerin ayrı renklerle göründüğünü kontrol edin. Teklif tutarı USD, altında TL karşılığı görünmeli.
 4. **Varsayımlar ve dönemler:** bir ayın maaş artışı oranını değiştirin, bir aya da yeni oran yazın. Teklif tutarının değiştiğini ve **"Varsayımlar ne kadar etkili?"** bölümünü kontrol edin.
 5. **Rev özeti:**

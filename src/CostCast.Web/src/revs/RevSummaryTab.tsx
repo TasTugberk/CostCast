@@ -10,6 +10,7 @@ import { ARTICLE_KIND, shownKind } from './ComparePage';
 import { fileSize, type ContractChange, type Doc, type DocumentKind } from './types';
 import { IMPACT_OPTIONS, IMPACT_STATUS, impactDecided } from './impact';
 import { InfoTip } from '../components/InfoTip';
+import { Req, ReqNote } from '../components/Req';
 
 /** Rev özeti (design/Rev.dc.html). */
 export function RevSummaryTab() {
@@ -138,7 +139,7 @@ function Readiness() {
         {rev.isLatest && rev.projectOpen && !unlock && <button className="btn-sec" type="button" onClick={() => setUnlock(true)}>Kilidi aç</button>}
         {unlock && (
           <div className="stack">
-            <label className="field">Kilidi neden açıyorsunuz? (notlara eklenir)<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Örn. yanlış teklif belgesi işaretlendi" /></label>
+            <label className="field"><Req>Kilidi neden açıyorsunuz? (notlara eklenir)</Req><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Örn. yanlış teklif belgesi işaretlendi" /></label>
             <span className="row">
               <button className="btn-pri small-btn" type="button" disabled={!reason.trim()} onClick={async () => { if (await run(() => api(`${base}/unlock`, { method: 'POST', body: JSON.stringify({ reason }) }), 'Kilit açıldı; Rev yeniden taslak.')) { setUnlock(false); setReason(''); } }}>Kilidi aç</button>
               <button className="btn-sec" type="button" onClick={() => setUnlock(false)}>Vazgeç</button>
@@ -172,7 +173,7 @@ function Readiness() {
         <div role="alertdialog" aria-labelledby="cf-h" className="confirm">
           <b id="cf-h">Rev.{rev.number} gönderildi olarak işaretlensin mi?</b>
           <span>Rev dondurulur: sözleşme, maliyet, unvan maliyetleri ve varsayımlar değiştirilemez. Toplantı notları ve açık konular eklenmeye devam eder. Daha yeni bir Rev açılmadıkça kilidi açabilirsiniz.</span>
-          <label className="field">Gönderim tarihi<DateInput value={date} onChange={setDate} /></label>
+          <label className="field"><Req>Gönderim tarihi</Req><DateInput value={date} onChange={setDate} /></label>
           <span className="row">
             <button className="btn-pri small-btn" type="button" onClick={async () => { if (await run(() => api(`${base}/send`, { method: 'POST', body: JSON.stringify({ sentOn: date, version: rev.version }) }), `Rev.${rev.number} gönderildi olarak işaretlendi ve donduruldu.`)) setConfirm(false); }}>İşaretle ve dondur</button>
             <button className="btn-sec" type="button" onClick={() => setConfirm(false)}>Vazgeç</button>
@@ -213,12 +214,13 @@ function Changes() {
       {rev.editable && !form && <button className="btn-ghost" type="button" onClick={() => setForm(true)}>+ Maddeyi elle ekle</button>}
       {form && (
         <form className="stack card pad" onSubmit={add} aria-label="Maddeyi elle ekle" style={{ background: 'var(--ground)' }}>
+          <ReqNote />
           <div className="row">
-            <label className="field" style={{ width: 120 }}>Madde no<input value={f.articleNo} onChange={(e) => setF({ ...f, articleNo: e.target.value })} placeholder="ör. 8.1" /></label>
+            <label className="field" style={{ width: 120 }}><Req>Madde no</Req><input value={f.articleNo} onChange={(e) => setF({ ...f, articleNo: e.target.value })} placeholder="ör. 8.1" /></label>
             <label className="field grow">Başlık<input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="ör. Ödeme koşulları" /></label>
           </div>
           <label className="field">Önceki metin (isteğe bağlı)<textarea rows={2} value={f.before} onChange={(e) => setF({ ...f, before: e.target.value })} /></label>
-          <label className="field">Müşterinin yeni metni<textarea rows={2} value={f.after} onChange={(e) => setF({ ...f, after: e.target.value })} /></label>
+          <label className="field"><Req>Müşterinin yeni metni</Req><textarea rows={2} value={f.after} onChange={(e) => setF({ ...f, after: e.target.value })} /></label>
           <label className="field">Müşterinin yorumu (isteğe bağlı)<input value={f.clientComment} onChange={(e) => setF({ ...f, clientComment: e.target.value })} /></label>
           <span className="row"><button className="btn-pri small-btn" type="submit" disabled={!f.articleNo.trim() || !f.after.trim()}>Listeye ekle</button><button className="btn-sec" type="button" onClick={() => setForm(false)}>Vazgeç</button></span>
         </form>
@@ -282,7 +284,7 @@ function Notes() {
         ))}
       </ul>
       <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (await run(() => api(`${base}/notes`, { method: 'POST', body: JSON.stringify({ text, publish: publish && !!azureOn }) }), 'Not eklendi.')) setText(''); }}>
-        <label className="field">Yeni not<textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Toplantıda ne konuşuldu, ne kararlaştırıldı?" /></label>
+        <label className="field"><Req>Yeni not</Req><textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Toplantıda ne konuşuldu, ne kararlaştırıldı?" /></label>
         <span className="row" style={{ alignItems: 'center', justifyContent: 'flex-end' }}>
           {azureOn && <label className="chk grow"><input type="checkbox" checked={publish} onChange={() => setPublish(!publish)} />
             <span className="stack" style={{ gap: 0 }}><span>Azure DevOps'a toplantı görevi olarak yayımla</span><span className="muted small">{rev.azureDevOpsProject ? rev.azureDevOpsProject : 'Proje henüz bağlı değil; bağlanınca yayımlanır'}</span></span>

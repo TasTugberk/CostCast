@@ -13,6 +13,7 @@ import { revWith } from '../projects/types';
 import { useRev } from './RevLayout';
 import { WORK_RATIOS, type Cost, type OtherLine, type PersonnelLine } from './types';
 import { InfoTip } from '../components/InfoTip';
+import { Req } from '../components/Req';
 
 interface Catalog { titles: { id: number; name: string; sortOrder: number }[]; units: { id: number; name: string }[]; categories: Category[] }
 
@@ -197,14 +198,14 @@ export function EstimateTab() {
                     <input className="input" value={o.name} disabled={!edit} maxLength={200} placeholder="ör. Ankara saha ziyaretleri" onChange={(e) => changeOther(i, { name: e.target.value })} />
                   </label>
                   <div className="other-price">
-                    <label className="field grow">Fiyat
+                    <label className="field grow"><Req when={edit}>Fiyat</Req>
                       <span className="money" style={{ maxWidth: 'none', background: edit ? '#fff' : 'var(--ground)' }}>
                         <AmountInput className="num" disabled={!edit} value={o.price} placeholder="0" onChange={(n) => changeOther(i, { price: n })} />
                         <span aria-hidden="true">$</span>
                       </span>
                       <span className="muted num" style={{ fontSize: 13, fontWeight: 400, minHeight: '1.4em' }}>{o.price > 0 ? tlOf(o.price, rev.assumptions.usdRate) : ''}</span>
                     </label>
-                    <label className="field" style={{ width: 116 }}>Alım ayı<select value={o.purchaseMonth} disabled={!edit} onChange={(e) => changeOther(i, { purchaseMonth: Number(e.target.value) })}>{Array.from({ length: dur }, (_, k) => <option key={k} value={k}>{monthLabel(k)}</option>)}</select></label>
+                    <label className="field" style={{ width: 116 }}><Req when={edit}>Alım ayı</Req><select value={o.purchaseMonth} disabled={!edit} onChange={(e) => changeOther(i, { purchaseMonth: Number(e.target.value) })}>{Array.from({ length: dur }, (_, k) => <option key={k} value={k}>{monthLabel(k)}</option>)}</select></label>
                   </div>
                   <div className="other-foot">
                     <span className="stack" style={{ gap: 0 }}>

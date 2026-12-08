@@ -7,6 +7,7 @@ import { dateTr, num, parseTr, usd } from '../format';
 import { useRev } from './RevLayout';
 import { Trash } from '../components/Trash';
 import type { OfferLetterSettings } from './types';
+import { Req } from '../components/Req';
 
 interface Preview {
   number: string; date: string; subject: string; addressee: string; intro: string;
@@ -76,10 +77,10 @@ export function OfferTab() {
             <h2 className="h side-title">Belge ayarları</h2>
             <div className="row">
               <label className="field grow">Teklif no<input className="input num" value={pv?.number ?? ''} readOnly style={{ background: 'var(--ground)' }} /></label>
-              <label className="field" style={{ width: 120 }}>Geçerlilik<select value={s.validityDays} disabled={!edit} onChange={(e) => setS({ ...s, validityDays: Number(e.target.value) })}>{[30, 60, 90].map((d) => <option key={d} value={d}>{d} gün</option>)}</select></label>
+              <label className="field" style={{ width: 120 }}><Req when={edit}>Geçerlilik</Req><select value={s.validityDays} disabled={!edit} onChange={(e) => setS({ ...s, validityDays: Number(e.target.value) })}>{[30, 60, 90].map((d) => <option key={d} value={d}>{d} gün</option>)}</select></label>
             </div>
             <label className="field">İmzalayacak kişi<input className="input" value={s.signer} disabled={!edit} onChange={(e) => setS({ ...s, signer: e.target.value })} placeholder="Ad Soyad, unvan" /></label>
-            <label className="field">Giriş paragrafı
+            <label className="field"><Req when={edit}>Giriş paragrafı</Req>
               <select value={s.intro} disabled={!edit} onChange={(e) => setS({ ...s, intro: e.target.value as OfferLetterSettings['intro'] })}>
                 <option value="contract">Müşterinin sözleşmesine yanıt</option><option value="price">Sözleşme değişmeden yeni fiyat</option><option value="spec">Şartnameye göre ilk teklif</option>
               </select>

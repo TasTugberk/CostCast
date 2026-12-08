@@ -17,6 +17,7 @@ const SECTIONS: Section[] = [
     body: <>
       <p>CostCast, müşteriye verilen teklifin maliyetini hesaplar ve müşteriyle yapılan her tur yazışmayı bir <b>Rev</b> olarak saklar. İlk teklif <b>Rev.0</b>'dır; müşteri yeni bir sözleşme ya da yeni bir fiyat istediğinde Rev.1, Rev.2… açılır. Her Rev'de müşteriden gelen belge, maliyet hesabı, varsayımlar ve bizim teklif belgemiz bir arada durur.</p>
       <p>Tüm tutarlar <b>USD</b> girilir ve gösterilir. Altında küçük puntoyla yazan TL karşılığı, o Rev'in kuruyla hesaplanır ve yalnızca bilgi içindir.</p>
+      <p>Formlarda kırmızı <b>*</b> ile işaretli alanlar zorunludur; işaretsiz alanlar boş bırakılabilir.</p>
       <h3>Roller</h3>
       <table className="tbl help-tbl">
         <thead><tr><th>Rol</th><th>Ne yapar?</th></tr></thead>
@@ -180,6 +181,7 @@ const SECTIONS: Section[] = [
     body: <>
       <p>Her unvanın kişi başı aylık maliyeti (brüt maaş, işveren SGK ve işsizlik sigortası payı, yemek ve ulaşım gibi yan ödemeler) tablolar hâlinde tutulur; her tablo bir aydan itibaren geçerlidir. Kayıtlı tablo değiştirilemez; yeni tutarlar yeni bir tablo olarak kaydedilir.</p>
       <ul>
+        <li>Sayfa bugün geçerli olan tabloyla açılır (<b>şu an geçerli</b>). Ondan önceki tablo ve ileri tarihli tablolar yanında düğme olarak durur; daha eskiler <b>Daha eski tablolar</b> listesindedir.</li>
         <li>Bir tutara tıklayın ya da <b>Yeni tutarlar gir</b>'e basın: son kayıttan yeni tablo hazırlanır. Değiştirdiğiniz tutarlar sarı görünür; <b>geçerlilik başlangıcını</b> seçip <b>Kaydet</b>'e basın ve açılan soruyu onaylayın.</li>
         <li><b>Dikkat, maaş güncellemesi ayları:</b> yeni tablo, geçerli olduğu ayda maaş güncellemesinin yerine geçer. Örneğin Temmuz'da %12 artış varken 1 Temmuz'dan geçerli bir tablo girerseniz Rev'lerde Temmuz artışı uygulanmaz, tablodaki tutarlar kullanılır. Yalnızca bir unvanı değiştirip diğerlerini olduğu gibi bırakırsanız, o unvanlar Temmuz artışını kaybeder ve teklifler düşer. Tabloyu o ayın artışını içeren tutarlarla girin. Ekran bu durumda uyarır.</li>
         <li>Yeni tablo kaydedilince taslak Rev'lerde uyarı çıkar; teklif ekibi yeni tutarları kullanıp kullanmamaya karar verir. Gönderilmiş Rev'ler değişmez.</li>

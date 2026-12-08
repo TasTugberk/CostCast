@@ -5,6 +5,7 @@ import { DateInput } from '../DateInput';
 import { dateTr, usd } from '../format';
 import { numSuffix, revWith, type ProjectDetail } from '../projects/types';
 import type { RevDetail } from './types';
+import { Req, ReqNote } from '../components/Req';
 
 interface Catalog { tables: { id: number; effectiveFrom: string }[] }
 
@@ -83,19 +84,20 @@ export function NewRevPage() {
       )}
       <form className="cols" onSubmit={submit}>
         <section className="card pad stack" style={{ flex: '999 1 560px', gap: 20 }}>
+          <ReqNote />
           <fieldset className="plain stack" style={{ gap: 8 }}>
-            <legend className="lbl">Neden yeni Rev açıyorsunuz?</legend>
+            <legend className="lbl">Neden yeni Rev açıyorsunuz?<Req /></legend>
             <label className={'opt' + (kind === 'Contract' ? ' on' : '')}><input type="radio" checked={kind === 'Contract'} onChange={() => setKind('Contract')} />
               <span className="stack" style={{ gap: 1 }}><b>Müşteriden yeni sözleşme geldi</b><span className="muted small">Word dosyasını Rev sayfasında yüklersiniz; değişen maddeleri değerlendirirsiniz.</span></span></label>
             <label className={'opt' + (kind === 'PriceOnly' ? ' on' : '')}><input type="radio" checked={kind === 'PriceOnly'} onChange={() => setKind('PriceOnly')} />
               <span className="stack" style={{ gap: 1 }}><b>Sözleşme değişmedi</b><span className="muted small">Toplantıda indirim, süre ya da kapsam değişikliği istendi; yalnızca teklif güncellenecek.</span></span></label>
           </fieldset>
           {kind === 'PriceOnly' && (
-            <label className="field">Müşteri ne istedi?<textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Örn. 10 Ara toplantısında %8 indirim ve 20 ay süre istendi." />
-              <span className="muted small" style={{ fontWeight: 400 }}>Rev geçmişinde "Gelen" yerine bu yazı görünür. Zorunludur.</span></label>
+            <label className="field"><Req>Müşteri ne istedi?</Req><textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Örn. 10 Ara toplantısında %8 indirim ve 20 ay süre istendi." />
+              <span className="muted small" style={{ fontWeight: 400 }}>Rev geçmişinde "Gelen" yerine bu yazı görünür.</span></label>
           )}
           <div className="row">
-            <label className="field grow">Hangi Rev'den kopyalansın?
+            <label className="field grow"><Req>Hangi Rev'den kopyalansın?</Req>
               <select value={baseNo ?? ''} onChange={(e) => setBaseNo(Number(e.target.value))}>
                 {p.revs.filter((r) => r.status === 'Sent').map((r) => <option key={r.id} value={r.number}>Rev.{r.number} · {r.offer > 0 ? usd(r.offer) : 'maliyet yok'}</option>)}
               </select>
@@ -104,7 +106,7 @@ export function NewRevPage() {
           </div>
           {hasNewer && (
             <fieldset className="plain stack" style={{ gap: 8 }}>
-              <legend className="lbl">Unvan maliyetleri</legend>
+              <legend className="lbl">Unvan maliyetleri<Req /></legend>
               <span className="muted small">Rev.{baseNo} dondurulmuş unvan maliyetleriyle gönderildi; o tarihten sonra kurum {dateTr(newest!.effectiveFrom)}'{numSuffix(Number(newest!.effectiveFrom.slice(0, 4)), 'abl')} geçerli yeni tutarlar kaydetti. Rev.{next} hangisini kullansın?</span>
               <label className={'opt' + (useNew ? ' on' : '')}><input type="radio" checked={useNew} onChange={() => setUseNew(true)} />
                 <span className="stack" style={{ gap: 1 }}><b>Güncel unvan maliyetleri (önerilen)</b><span className="muted small">Fark, karşılaştırmada "Unvan maliyetleri ve varsayımlar" olarak ayrı görünür.</span></span></label>

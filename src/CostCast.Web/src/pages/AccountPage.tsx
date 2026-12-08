@@ -5,6 +5,7 @@ import { DateInput } from '../DateInput';
 import { initials, roleLabel, useAuth } from '../auth/AuthContext';
 import { dateTr } from '../format';
 import { daysUntil } from '../projects/types';
+import { Req } from '../components/Req';
 
 export interface AzureTokenStatus {
   enabled: boolean; perUser: boolean; hasToken: boolean; setAt: string | null; expiresOn: string | null;
@@ -109,7 +110,7 @@ export function AccountPage() {
               </ol>
 
               <form className="stack" onSubmit={save} style={{ gap: 12, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
-                <label className="field">{s.hasToken ? 'Yeni anahtar' : 'Anahtar'}
+                <label className="field"><Req>{s.hasToken ? 'Yeni anahtar' : 'Anahtar'}</Req>
                   <span className="pw">
                     <input type={show ? 'text' : 'password'} autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} placeholder="Kopyaladığınız anahtar" />
                     <button className="lnk" type="button" onClick={() => setShow(!show)} aria-label={show ? 'Anahtarı gizle' : 'Anahtarı göster'}>{show ? 'Gizle' : 'Göster'}</button>

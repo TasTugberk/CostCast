@@ -11,6 +11,7 @@ import { RaiseEditor, raiseError, raisesFromInputs, toRaiseInputs } from '../Rai
 import { DateInput, DateNote, MonthInput } from '../DateInput';
 import { useRev } from './RevLayout';
 import { InfoTip } from '../components/InfoTip';
+import { Req } from '../components/Req';
 import type { RevDetail } from './types';
 
 interface Sensitivity { salaryRaisePlus1: number; priceIncreasePlus5: number; laterStart: { month: string; difference: number }[] }
@@ -46,6 +47,9 @@ export function AssumptionsTab() {
     api<{ rates: { salaryRaises: number[] }; categories: Category[] }>('/api/catalog').then((c) => { setDefaults(c.rates.salaryRaises); setCats(c.categories); }).catch(() => {});
   }, []);
   const raisesBad = raiseError(f.raises) !== null;
+  // Every field here is required (a raise month may be empty: no raise that month).
+  const blank = (k: Exclude<keyof typeof f, 'raises'>) => (['start', 'priceDate', 'usdDate'].includes(k) ? !f[k] : !Number.isFinite(parseTr(f[k])));
+  const anyBlank = (['infl', 'priceDate', 'start', 'duration', 'kp', 'tol', 'usd', 'usdDate'] as const).some(blank);
   // A shorter duration: rows that start or are bought after the new end block saving; rows running past it are cut.
   const newDur = Number(f.duration);
   const shorter = edit && Number.isInteger(newDur) && newDur > 0 && newDur < a.durationMonths;
@@ -71,14 +75,16 @@ export function AssumptionsTab() {
 
   const field = (k: Exclude<keyof typeof f, 'raises'>, label: string, hint: string, opts: { pct?: boolean; type?: string; width?: number } = {}) => (
     <label className="field">
-      <span className="kv"><span>{label}</span></span>
+      <span className="kv"><Req when={edit}>{label}</Req></span>
       <span className="row" style={{ alignItems: 'center', gap: 6 }}>
         {opts.pct && <span className="muted">%</span>}
         {opts.type === 'month' ? <MonthInput value={f[k]} disabled={!edit} onChange={(v) => setF({ ...f, [k]: v })} width={opts.width} />
           : opts.type === 'date' ? <DateInput value={f[k]} disabled={!edit} onChange={(v) => setF({ ...f, [k]: v })} width={opts.width} />
           : <input className="input num" type={opts.type ?? 'text'} inputMode={opts.type ? undefined : 'decimal'} disabled={!edit} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} style={{ width: opts.width ?? 120 }} />}
       </span>
-      <span className="muted small" style={{ fontWeight: 400 }}>{hint}</span>
+      {edit && blank(k)
+        ? <span className="small" style={{ color: '#991b1b', fontWeight: 600 }}>Boş bırakılamaz.</span>
+        : <span className="muted small" style={{ fontWeight: 400 }}>{hint}</span>}
     </label>
   );
 
@@ -93,11 +99,11 @@ export function AssumptionsTab() {
           </InfoTip>
         </h2>
         <fieldset className="plain stack" style={{ gap: 8 }}>
-          <legend className="field" style={{ marginBottom: 6, padding: 0 }}>Maaş güncellemeleri
+          <legend className="field" style={{ marginBottom: 6, padding: 0 }}><span>Maaş güncellemeleri
             <InfoTip label="Maaş güncellemeleri nasıl uygulanır?" help="maliyet">
               <p>Artış olan aya oranı yazın; boş bırakılan ayda artış olmaz. Oran o ay tüm unvanlara uygulanır.</p>
               <p>Takvim ayıdır, projenin başlangıç ayından bağımsızdır: başlangıç değişse de artışlar aynı aylarda olur.</p>
-            </InfoTip>
+            </InfoTip></span>
           </legend>
           <RaiseEditor value={f.raises} disabled={!edit} defaults={defaults} onChange={(r) => setF({ ...f, raises: r })} />
         </fieldset>
@@ -120,11 +126,12 @@ export function AssumptionsTab() {
           {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir.', { pct: true, width: 90 })}          {field('tol', 'Tolerans', 'Öngörülemeyen giderler için.', { pct: true, width: 90 })}
         </div>
         <div className="stack" style={{ gap: 8, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
-          <span><label htmlFor="as-usd"><b>Döviz kuru</b></label><InfoTip label="Kur neyi etkiler?" help="maliyet" width={300}><p>Tutarlar USD'dir; bu kur yalnızca TL karşılıklarını gösterir.</p></InfoTip></span>
+          <span><label htmlFor="as-usd"><b><Req when={edit}>Döviz kuru</Req></b></label><InfoTip label="Kur neyi etkiler?" help="maliyet" width={300}><p>Tutarlar USD'dir; bu kur yalnızca TL karşılıklarını gösterir.</p></InfoTip></span>
           <span className="row" style={{ alignItems: 'center', gap: 8 }}>
             <span className="muted">1 USD =</span>
             <input id="as-usd" className="input num" inputMode="decimal" disabled={!edit} value={f.usd} onChange={(e) => setF({ ...f, usd: e.target.value })} style={{ width: 110 }} />
             <span className="muted">₺</span>
+            {edit && blank('usd') && <span className="small" style={{ color: '#991b1b', fontWeight: 600 }}>Boş bırakılamaz.</span>}
           </span>
           <DateNote label="Kur tarihi" value={f.usdDate} editable={edit} onChange={(v) => setF({ ...f, usdDate: v })} />
           {a.titleCostTableCurrency === 'TRY' && <span className="small" style={{ color: 'var(--gold-ink)' }}>Bu Rev'in unvan maliyetleri TL girilmiş bir tablodan geldiği için personel giderleri de bu kurla USD'ye çevrilir: kur değişirse personel gideri de değişir.</span>}
@@ -133,7 +140,7 @@ export function AssumptionsTab() {
         {edit && (
           // While there are unsaved changes the buttons stay at the bottom of the screen: the raises at the top are far from here.
           <span className={'row' + (dirty ? ' save-bar' : '')}>
-            <button className="btn-pri small-btn" type="button" disabled={!dirty || raisesBad || outside > 0} onClick={save}>{dirty ? 'Varsayımları kaydet' : 'Kaydedildi'}</button>
+            <button className="btn-pri small-btn" type="button" disabled={!dirty || raisesBad || anyBlank || outside > 0} onClick={save}>{dirty ? 'Varsayımları kaydet' : 'Kaydedildi'}</button>
             {dirty && <button className="btn-sec" type="button" onClick={() => setF(initial())}>Vazgeç</button>}
             {dirty && <span className="small" style={{ color: 'var(--gold-ink)' }}>Kaydedilmemiş değişiklikler var.</span>}
           </span>

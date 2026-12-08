@@ -3,6 +3,7 @@ import { api, ApiError } from '../../api';
 import { BackLink } from '../../BackLink';
 import { useAuth, type Role } from '../../auth/AuthContext';
 import { InfoTip } from '../../components/InfoTip';
+import { Req } from '../../components/Req';
 
 interface UserDto {
   id: number;
@@ -82,7 +83,7 @@ export function UsersPage() {
 
       <form className="card form-row" onSubmit={add} aria-label="Kullanıcı ekle">
         <label className="field grow">
-          Kurum kullanıcı adı
+          <Req>Kurum kullanıcı adı</Req>
           <input value={account} onChange={(e) => setAccount(e.target.value)} placeholder="ör. ekaya ya da KURUM\ekaya" autoComplete="off" />
         </label>
         <label className="field grow">
@@ -90,7 +91,7 @@ export function UsersPage() {
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="İlk girişte dizinden gelir" />
         </label>
         <fieldset className="roles">
-          <legend>Roller</legend>
+          <legend>Roller<Req /> <span style={{ fontWeight: 400 }}>(en az biri)</span></legend>
           {ROLES.map((r) => (
             <label key={r.v} className="chk">
               <input type="checkbox" checked={roles.includes(r.v)} onChange={() => setRoles(toggle(roles, r.v))} />

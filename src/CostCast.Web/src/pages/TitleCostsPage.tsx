@@ -8,6 +8,7 @@ import { InfoTip } from '../components/InfoTip';
 import { dateTr, MONTH_NAMES, num, parseTr, pct } from '../format';
 import { RaiseEditor, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
 import { DateNote, MonthInput } from '../DateInput';
+import { Req } from '../components/Req';
 
 interface Title { id: number; name: string; predefined: boolean; sortOrder: number }
 interface Unit { id: number; name: string }
@@ -18,6 +19,22 @@ interface Catalog { titles: Title[]; units: Unit[]; tables: Table[]; rates: Rate
 
 /** An amount as the field shows it: thousands with dots, cents only when there are any (4.500 or 4.500,5). */
 const money = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+
+/** Today as yyyy-mm-dd in local time. */
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** The table in effect today: the last one that has started (the first one when all start later). */
+export function currentTable<T extends { effectiveFrom: string }>(tables: T[], today = todayIso()): T | undefined {
+  return [...tables].reverse().find((t) => t.effectiveFrom.slice(0, 10) <= today) ?? tables[0];
+}
+/**
+ * Tables shown as buttons: the one before the current table, the current one and the later ones (at least the last
+ * `max`). The rest go into a "Daha eski tablolar" list, so the bar does not grow year after year.
+ */
+export function splitTables<T extends { effectiveFrom: string }>(tables: T[], current: T | undefined, max = 4): { recent: T[]; older: T[] } {
+  const ci = current ? tables.indexOf(current) : tables.length - 1;
+  const from = Math.max(0, Math.min(ci - 1, tables.length - max));
+  return { recent: tables.slice(from), older: tables.slice(0, from) };
+}
 
 const PAL = [['#1E3A8A', '#FFFFFF', '#1E3A8A'], ['#1D4ED8', '#FFFFFF', '#1D4ED8'], ['#DBEAFE', '#1E3A8A', '#3B82F6'], ['#EFF6FF', '#1E3A8A', '#60A5FA'], ['#F1F5F9', '#334155', '#93C5FD']];
 
@@ -33,11 +50,14 @@ export function TitleCostsPage() {
   const [draftDate, setDraftDate] = useState('');
   const [confirm, setConfirm] = useState(false);
 
-  const load = () => api<Catalog>('/api/catalog').then((c) => { setCat(c); setViewId((v) => v ?? c.tables[c.tables.length - 1]?.id ?? null); });
+  const load = () => api<Catalog>('/api/catalog').then((c) => { setCat(c); setViewId((v) => v ?? currentTable(c.tables)?.id ?? null); });
   useEffect(() => { load().catch((e) => setError(e.message)); }, []);
 
   const tables = cat?.tables ?? [];
   const latest = tables[tables.length - 1];
+  const current = currentTable(tables);
+  const { recent, older } = splitTables(tables, current);
+  const today = todayIso();
   const shown = tables.find((t) => t.id === viewId) ?? latest;
   const prev = shown ? tables[tables.indexOf(shown) - 1] : undefined;
   const costOf = (t: Table | undefined, titleId: number) => t?.entries.find((e) => e.titleId === titleId)?.monthlyCost;
@@ -145,13 +165,20 @@ export function TitleCostsPage() {
           <>
             <span className="lbl">Gösterilen tablo</span>
             <span role="group" aria-label="Gösterilen tablo" className="segs">
-              {tables.map((t) => (
+              {older.length > 0 && (
+                <select className={'older-tables' + (shown && older.includes(shown) ? ' on' : '')} aria-label="Daha eski tablolar" value={shown && older.includes(shown) ? shown.id : ''} onChange={(e) => e.target.value && setViewId(Number(e.target.value))}>
+                  <option value="">Daha eski tablolar ({older.length})</option>
+                  {[...older].reverse().map((t) => <option key={t.id} value={t.id}>{dateTr(t.effectiveFrom, true)}{t.currency === 'TRY' ? ' · TL' : ''}</option>)}
+                </select>
+              )}
+              {recent.map((t) => (
                 <button key={t.id} type="button" className={'seg' + (t.id === shown?.id ? ' on' : '')} aria-pressed={t.id === shown?.id} onClick={() => setViewId(t.id)}>
-                  {dateTr(t.effectiveFrom, true)}{t.currency === 'TRY' ? ' · TL' : ''}{t.id === latest?.id ? ' · son kayıt' : ''}
+                  {dateTr(t.effectiveFrom, true)}{t.currency === 'TRY' ? ' · TL' : ''}{t.id === current?.id ? ' · şu an geçerli' : t.effectiveFrom.slice(0, 10) > today ? ' · ileri tarihli' : ''}
                 </button>
               ))}
             </span>
             <span className="muted small grow">
+              {shown && shown.effectiveFrom.slice(0, 10) > today && <>Henüz başlamadı. </>}
               {shown && (shown.savedBy ? dateTr(shown.savedAt) + ' tarihinde ' + shown.savedBy + ' kaydetti.' : 'Kurulumla gelen tablo.')}
             </span>
             {canEdit && <button className="btn-pri small-btn" type="button" onClick={startNew}>Yeni tutarlar gir</button>}
@@ -165,7 +192,7 @@ export function TitleCostsPage() {
                 : <>Son kayıttan ({dateTr(latest!.effectiveFrom)}) kopyalandı. Tutarlar USD. Değiştirdiğiniz tutarlar sarı görünür.</>}</span>
             </span>
             <label className="field">
-              Geçerlilik başlangıcı
+              <Req>Geçerlilik başlangıcı</Req>
               <MonthInput value={draftDate} onChange={setDraftDate} />
             </label>
             {missing > 0 && <span className="small" role="status" style={{ color: '#991b1b', fontWeight: 600 }}>{missing} unvanın tutarı eksik</span>}
@@ -186,7 +213,7 @@ export function TitleCostsPage() {
       <div className="cols">
         <div className="stack" style={{ flex: '999 1 620px', minWidth: 0, gap: 16 }}>
         <section className="card" aria-label="Unvanlar" style={{ minWidth: 0, overflow: 'hidden' }}>
-          <div className="list-head"><span>Unvan</span><span className="row" style={{ gap: 0, alignItems: 'center' }}>Aylık maliyet (kişi başı){!canEdit && <span aria-hidden="true">*</span>}
+          <div className="list-head"><span>Unvan</span><span className="row" style={{ gap: 0, alignItems: 'center' }}><Req when={!!draft}>Aylık maliyet (kişi başı)</Req>
             <InfoTip label="Aylık maliyete neler dahil?" help="unvanlar" width={300}>
               <p><b>Aylık maliyete neler dahil?</b></p>
               <ul><li>Brüt maaş</li><li>İşveren SGK ve işsizlik sigortası payı</li><li>Yemek, ulaşım gibi yan ödemeler</li></ul>
@@ -233,7 +260,7 @@ export function TitleCostsPage() {
           {canEdit && !draft && <AddTitle rate={rate} onAdded={async (m) => { await load(); setMsg(m); }} onError={setError} />}
           {!canEdit && (
             <div className="list-foot">
-              <p className="muted" style={{ margin: 0, fontSize: 12, textAlign: 'right' }}>* Tutarları takım liderleri ve yöneticiler değiştirir.</p>
+              <p className="muted" style={{ margin: 0, fontSize: 12, textAlign: 'right' }}>Tutarları takım liderleri ve yöneticiler değiştirir.</p>
             </div>
           )}
         </section>
@@ -263,8 +290,8 @@ function AddTitle({ rate, onAdded, onError }: { rate: number; onAdded: (msg: str
   }
   return (
     <form className="add-row" onSubmit={submit} aria-label="Yeni unvan ekle">
-      <label className="field grow">Yeni unvan adı<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Proje Asistanı" /></label>
-      <label className="field" style={{ width: 200 }}>Aylık maliyet (USD)<input className="num" inputMode="numeric" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" style={{ textAlign: 'right' }} />
+      <label className="field grow"><Req>Yeni unvan adı</Req><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Proje Asistanı" /></label>
+      <label className="field" style={{ width: 200 }}><Req>Aylık maliyet (USD)</Req><input className="num" inputMode="numeric" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" style={{ textAlign: 'right' }} />
         <span className="muted small num" style={{ fontWeight: 400, minHeight: '1.4em' }}>{parseTr(cost) > 0 ? '≈ ' + num(parseTr(cost) * rate) + ' ₺' : ''}</span>
       </label>
       <button className="btn-pri small-btn" type="submit" disabled={!name.trim() || !(parseTr(cost) > 0)}>Unvan ekle</button>
@@ -316,6 +343,8 @@ function Raises({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: b
 function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: boolean; onSaved: (m: string) => void; onError: (e: string) => void }) {
   const fmt = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 4 });
   const [f, setF] = useState({ infl: fmt(rates.priceIncreasePercent), kp: fmt(rates.kurumPayiPercent), tol: fmt(rates.tolerancePercent), usd: rates.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }), date: rates.usdRateDate.slice(0, 10) });
+  const blank = (k: keyof typeof f) => (k === 'date' ? !f.date : !Number.isFinite(parseTr(f[k])));
+  const anyBlank = (Object.keys(f) as (keyof typeof f)[]).some(blank);
   const dirty = parseTr(f.infl) !== rates.priceIncreasePercent || parseTr(f.kp) !== rates.kurumPayiPercent || parseTr(f.tol) !== rates.tolerancePercent || parseTr(f.usd) !== rates.usdRate || f.date !== rates.usdRateDate.slice(0, 10);
   useLeaveGuard(canEdit && dirty);
   const store = useDraft('unvanlar:oranlar', JSON.stringify(rates), f, canEdit && dirty);
@@ -327,7 +356,7 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
   }
   const field = (k: keyof typeof f, label: string, hint: string, unit: string) => (
     <div className="rate">
-      <label htmlFor={'r-' + k}><b>{label}</b><span className="muted small">{hint}</span></label>
+      <label htmlFor={'r-' + k}><b><Req when={canEdit}>{label}</Req></b>{canEdit && blank(k) ? <span className="small" style={{ color: '#991b1b', fontWeight: 600 }}>Boş bırakılamaz.</span> : <span className="muted small">{hint}</span>}</label>
       <span className="money small-money">{unit === '%' && <span>%</span>}<input id={'r-' + k} className="num" inputMode="decimal" readOnly={!canEdit} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />{unit === '₺' && <span>₺</span>}</span>
     </div>
   );
@@ -346,7 +375,7 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
         {field('usd', 'Döviz kuru (1 USD)', 'TL karşılıkları bu kurla gösterilir', '₺')}
         <DateNote label="Kur tarihi" value={f.date} editable={canEdit} onChange={(v) => setF({ ...f, date: v })} />
       </div>
-      {canEdit && <button className="btn-pri small-btn" type="button" disabled={!dirty} onClick={save}>Oranları kaydet</button>}
+      {canEdit && <button className="btn-pri small-btn" type="button" disabled={!dirty || anyBlank} onClick={save}>Oranları kaydet</button>}
     </section>
   );
 }
@@ -368,7 +397,7 @@ function Units({ units, canEdit, onAdded, onError }: { units: Unit[]; canEdit: b
       {canEdit && !open && <button className="btn-ghost" type="button" onClick={() => setOpen(true)}>+ Birim ekle</button>}
       {canEdit && open && (
         <div className="row">
-          <label className="field grow">Birim adı<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Sistem Mühendisliği" /></label>
+          <label className="field grow"><Req>Birim adı</Req><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Sistem Mühendisliği" /></label>
           <button className="btn-pri small-btn" type="button" disabled={!name.trim()} onClick={add}>Ekle</button>
           <button className="btn-sec" type="button" onClick={() => setOpen(false)}>Vazgeç</button>
         </div>

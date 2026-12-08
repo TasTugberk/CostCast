@@ -8,6 +8,7 @@ import { usd, tlOf } from '../format';
 import { PmChip } from './ProjectsPage';
 import { period, revLine, revWith, shortDate, STATE, type AzureProject, type PersonRef, type ProjectDetail, type RevSummary } from './types';
 import { InfoTip } from '../components/InfoTip';
+import { Req } from '../components/Req';
 
 const OUTCOMES = [
   { v: 'Won', label: 'Kabul edildi', bg: '#DCFCE7', fg: '#166534', bd: '#16A34A' },
@@ -183,7 +184,7 @@ function CloseProject({ p, onDone, onError }: { p: ProjectDetail; onDone: (m: st
       )}
       {(pick === 'Lost' || pick === 'Cancelled') && (
         <>
-          <label className="field">Neden<select value={why} onChange={(e) => setWhy(e.target.value)}>{WHY.map((w) => <option key={w}>{w}</option>)}</select></label>
+          <label className="field"><Req>Neden</Req><select value={why} onChange={(e) => setWhy(e.target.value)}>{WHY.map((w) => <option key={w}>{w}</option>)}</select></label>
           <label className="field">Kısa açıklama<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Örn. rakip teklif %18 daha düşüktü" /></label>
         </>
       )}
