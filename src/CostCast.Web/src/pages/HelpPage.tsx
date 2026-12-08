@@ -44,7 +44,7 @@ const SECTIONS: Section[] = [
         <li><b>Gönderildi olarak işaretleyin.</b> Belgeleri müşteriye her zamanki yoldan gönderin. Rev özetinde <b>Gönderildi olarak işaretle</b>'ye basın, <b>gönderim tarihini</b> seçin ve <b>İşaretle ve dondur</b> ile onaylayın. Rev dondurulur.</li>
         <li><b>Müşterinin yanıtı.</b> Yeni sözleşme ya da yeni fiyat isteği gelirse proje sayfasında ya da Rev özetinde <a href="#revler">Yeni Rev aç</a>'a basın; proje bitince <a href="#sonuc">sonuçlandırın</a>.</li>
       </ol>
-      <p className="muted small">Ekranlarda değiştirdikleriniz kaydet düğmesine basana kadar kaydedilmez. Maliyet hesabında değişiklik yapınca ekranın altında kaydet çubuğu çıkar; değişikliğin teklife etkisini de gösterir. Kaydetmeden başka bir sekmeye ya da sayfaya geçmek isterseniz uygulama önce sorar (Pazarlık'ta kaydedilmemiş senaryo için de). Sayfa yenilenir ya da kapanırsa değişiklikler bu tarayıcıda saklanır; sayfayı yeniden açtığınızda <b>Geri yükle</b> ya da <b>Yok say</b> seçersiniz.</p>
+      <p className="muted small">Ekranlarda değiştirdikleriniz kaydet düğmesine basana kadar kaydedilmez. Maliyet hesabında değişiklik yapınca ekranın altında kaydet çubuğu çıkar; değişikliğin teklife etkisini de gösterir. Kaydetmeden başka bir sekmeye ya da sayfaya geçmek isterseniz, tarayıcının <b>Geri</b> düğmesine bassanız da uygulama önce sorar (Pazarlık'ta kaydedilmemiş senaryo için de). Sayfa yenilenir ya da kapanırsa değişiklikler bu tarayıcıda saklanır; sayfayı yeniden açtığınızda <b>Geri yükle</b> ya da <b>Yok say</b> seçersiniz.</p>
     </>
   },
   {
@@ -183,7 +183,7 @@ const SECTIONS: Section[] = [
       <ul>
         <li>Sayfa bugün geçerli olan tabloyla açılır (<b>şu an geçerli</b>). Ondan önceki tablo ve ileri tarihli tablolar yanında düğme olarak durur; daha eskiler <b>Daha eski tablolar</b> listesindedir.</li>
         <li>Bir tutara tıklayın ya da <b>Yeni tutarlar gir</b>'e basın: son kayıttan yeni tablo hazırlanır. Değiştirdiğiniz tutarlar sarı görünür; <b>geçerlilik başlangıcını</b> seçip <b>Kaydet</b>'e basın ve açılan soruyu onaylayın.</li>
-        <li><b>Dikkat, maaş güncellemesi ayları:</b> yeni tablo, geçerli olduğu ayda maaş güncellemesinin yerine geçer. Örneğin Temmuz'da %12 artış varken 1 Temmuz'dan geçerli bir tablo girerseniz Rev'lerde Temmuz artışı uygulanmaz, tablodaki tutarlar kullanılır. Yalnızca bir unvanı değiştirip diğerlerini olduğu gibi bırakırsanız, o unvanlar Temmuz artışını kaybeder ve teklifler düşer. Tabloyu o ayın artışını içeren tutarlarla girin. Ekran bu durumda uyarır.</li>
+        <li><b>Dikkat, maaş güncellemesi ayları:</b> yeni tablo, geçerli olduğu ayda maaş güncellemesinin yerine geçer. Örneğin Temmuz'da %12 artış varken 1 Temmuz'dan geçerli bir tablo girerseniz Rev'lerde Temmuz artışı uygulanmaz, tablodaki tutarlar kullanılır. Yalnızca bir unvanı değiştirip diğerlerini olduğu gibi bırakırsanız, o unvanlar Temmuz artışını kaybeder ve teklifler düşer. Tabloyu o ayın artışını içeren tutarlarla girin. Ekran bu durumda uyarır; <b>Kaydet</b>'e basınca da her taslak Rev'in teklifinin yeni tutarlarla ne olacağını (düşenler önce) gösterir.</li>
         <li>Yeni tablo kaydedilince taslak Rev'lerde uyarı çıkar; teklif ekibi yeni tutarları kullanıp kullanmamaya karar verir. Gönderilmiş Rev'ler değişmez.</li>
         <li><b>Yeni unvan</b> eklendiğinde tutarı son tabloya eklenir ve tüm projelerde seçilebilir.</li>
         <li><b>Birimler</b> projelerde seçilebilen birimlerdir.</li>

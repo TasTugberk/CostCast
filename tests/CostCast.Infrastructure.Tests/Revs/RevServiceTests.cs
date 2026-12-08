@@ -98,6 +98,28 @@ public class RevServiceTests
         Assert.True(r.Checklist.Single(s => s.Key == "title-costs").Done);
     }
 
+    [Theory]
+    [InlineData("Rev.0: 20 ay · Yazılım 5 → 4 kişi · 900.000 $ → 850.000 $", "20 ay · Yazılım 5 → 4 kişi")]
+    [InlineData("Rev.1: Rev.1 ile aynı · 37.722.355 ₺ → 34.342.617 ₺", "Teklif 37.722.355 ₺ → 34.342.617 ₺")] // written before the fix
+    [InlineData("bozuk", null)]
+    public void An_old_scenario_is_named_from_the_change_log(string details, string? name) =>
+        Assert.Equal(name, RevService.NameFromLog(details));
+
+    [Fact]
+    public async Task A_new_table_shows_its_effect_on_draft_revs_before_it_is_saved()
+    {
+        await _revs.SaveCostAsync(_kaya, _pid, 0, DesignRev3((await Rev0()).Version));
+        var entries = new[] { (1, 95_000m), (2, 118_000m), (3, 142_000m), (4, 168_000m), (5, 196_000m) }
+            .Select(x => new CostCast.Infrastructure.Catalog.TitleCostEntryRow(x.Item1, x.Item2 * 1.15m)).ToList();
+
+        var impact = Assert.Single(await _revs.TitleCostImpactAsync(new DateOnly(2027, 1, 1), entries));
+        // The same numbers as moving the Rev to that table once it is saved (Newer_title_costs_need_a_decision_before_sending).
+        Assert.Equal((_pid, 0, 36_879_866m, 37_722_355m), (impact.ProjectId, impact.RevNumber, impact.OfferNow, impact.OfferWithNew));
+        Assert.Single(_db.TitleCostTables); // nothing saved
+        // A date not after the latest table has no effect to show (saving it is refused).
+        Assert.Empty(await _revs.TitleCostImpactAsync(_db.TitleCostTables.Single().EffectiveFrom, entries));
+    }
+
     [Fact]
     public async Task Compare_follows_lines_through_the_revs_in_between_and_adds_up()
     {
@@ -215,6 +237,16 @@ public class RevServiceTests
         var listed = Assert.Single((await _revs.GetNegotiationAsync(_kaya, _pid, 0)).Scenarios);
         Assert.True(listed.Applied);
         Assert.Equal(preview.Name, listed.Name);
+
+        // A scenario applied before names were kept gets its name and "applied" from the change log, once.
+        var row = _db.Set<Scenario>().Single(s => s.Id == sid);
+        (row.Name, row.AppliedAt) = (null, null);
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+        listed = Assert.Single((await _revs.GetNegotiationAsync(_kaya, _pid, 0)).Scenarios);
+        Assert.True(listed.Applied);
+        Assert.Equal(preview.Name, listed.Name);
+        Assert.Equal(_db.AuditEntries.Single(a => a.Action == "rev.scenario").At, _db.Set<Scenario>().AsNoTracking().Single(s => s.Id == sid).AppliedAt);
 
         await _revs.DeleteScenarioAsync(_kaya, _pid, 0, sid);
         Assert.Empty((await _revs.GetNegotiationAsync(_kaya, _pid, 0)).Scenarios);

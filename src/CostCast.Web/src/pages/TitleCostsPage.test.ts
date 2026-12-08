@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentTable, splitTables } from './TitleCostsPage';
+import { currentTable, impactCounts, splitTables } from './TitleCostsPage';
 
 // One table every six months from Jan 2024 to Jul 2027 (8 tables).
 const tables = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, effectiveFrom: `${2024 + Math.floor(i / 2)}-${i % 2 ? '07' : '01'}-01` }));
@@ -30,5 +30,11 @@ describe('splitTables', () => {
   });
   it('shows everything when there are only a few tables', () => {
     expect(splitTables(tables.slice(0, 3), tables[2])).toEqual({ recent: tables.slice(0, 3), older: [] });
+  });
+});
+
+describe('impactCounts', () => {
+  it('counts drops, rises and unchanged offers in whole dollars', () => {
+    expect(impactCounts([{ offerNow: 100, offerWithNew: 90 }, { offerNow: 100, offerWithNew: 100.4 }, { offerNow: 100, offerWithNew: 120 }])).toEqual({ down: 1, up: 1, same: 1 });
   });
 });

@@ -1,27 +1,32 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { setLeaveAsk } from '../useLeaveGuard';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useBlocker } from 'react-router-dom';
+import { hasUnsavedChanges } from '../useLeaveGuard';
 
 /**
- * "Değişiklikleriniz henüz kaydedilmedi" dialog, opened by useLeaveGuard when a link would leave a form with unsaved
- * changes. Staying is the default (focused, Esc, a click outside); leaving goes where the link pointed.
+ * "Değişiklikleriniz henüz kaydedilmedi" dialog. The router asks it before every navigation while a form has unsaved
+ * changes (useLeaveGuard): links, tabs and the browser's Back and Forward buttons. Staying is the default (focused,
+ * Esc, a click outside); leaving goes on to where the user was going.
  */
 export function LeaveConfirm() {
-  const [to, setTo] = useState<string | null>(null);
-  const navigate = useNavigate();
+  const blocker = useBlocker(({ currentLocation: from, nextLocation: to }) =>
+    hasUnsavedChanges()
+    && !(to.state as { skipLeaveGuard?: boolean } | null)?.skipLeaveGuard
+    // A link within the same page (#anchor) doesn't leave it.
+    && (from.pathname !== to.pathname || from.search !== to.search));
+  const open = blocker.state === 'blocked';
   const stayBtn = useRef<HTMLButtonElement>(null);
   const leaveBtn = useRef<HTMLButtonElement>(null);
   const back = useRef<Element | null>(null);
 
   useEffect(() => {
-    setLeaveAsk((t) => { back.current = document.activeElement; setTo(t); });
-    return () => setLeaveAsk(null);
-  }, []);
-  useEffect(() => { if (to) stayBtn.current?.focus(); }, [to]);
+    if (!open) return;
+    back.current = document.activeElement;
+    stayBtn.current?.focus();
+  }, [open]);
 
-  if (!to) return null;
-  const stay = () => { setTo(null); (back.current as HTMLElement | null)?.focus?.(); };
-  const leave = () => { setTo(null); navigate(to); };
+  if (!open) return null;
+  const stay = () => { blocker.reset?.(); (back.current as HTMLElement | null)?.focus?.(); };
+  const leave = () => blocker.proceed?.();
   const keys = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); stay(); }
     if (e.key === 'Tab') {

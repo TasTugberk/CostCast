@@ -7,7 +7,7 @@ import { revWith, shortDate } from '../projects/types';
 import { useRev } from './RevLayout';
 import { InfoTip } from '../components/InfoTip';
 import { WORK_RATIOS } from './types';
-import { useLeaveGuard } from '../useLeaveGuard';
+import { SKIP_LEAVE_GUARD, useLeaveGuard } from '../useLeaveGuard';
 import { useDraft } from '../useDraft';
 import { DraftBanner } from '../components/DraftBanner';
 
@@ -169,7 +169,8 @@ export function NegotiateTab() {
       if (!r) return;
       sid = r.id;
     }
-    navigate(`/projeler/${rev.projectId}/rev/yeni?senaryo=${sid}&taban=${n}`);
+    // The changes are saved as a scenario: the new Rev page opens without asking about them.
+    navigate(`/projeler/${rev.projectId}/rev/yeni?senaryo=${sid}&taban=${n}`, { state: SKIP_LEAVE_GUARD });
   }
   const remove = (s: Saved) => act(async () => { await api(`${base}/scenarios/${s.id}`, { method: 'DELETE' }); await load(); if (loaded === s.id) setLoaded(null); }, `"${s.name}" silindi.`);
   const open = (s: Saved) => { setCh({ durationMonths: s.changes.durationMonths, people: { ...s.changes.people }, prices: { ...s.changes.prices }, ratios: { ...(s.changes.ratios ?? {}) } }); setLoaded(s.id); setMsg(''); window.scrollTo({ top: 0, behavior: 'smooth' }); };

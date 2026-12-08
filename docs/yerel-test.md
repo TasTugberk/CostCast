@@ -120,7 +120,7 @@ Yine de denemek için:
    - unvan tutarlarına bakın: USD, altında küçük puntoyla TL karşılığı;
    - unvanların altındaki **Varsayılan maaş güncellemeleri**'nde oranları aylara göre değiştirin (örneğin Ocak %10, Temmuz %8; boş ay artışsızdır) ve **Kaydet**;
    - bir **birim** ekleyin;
-   - bir tutara tıklayın (ya da **Yeni tutarlar gir**): yeni tablo son kayıttan hazırlanır; bir tutarı değiştirip kaydedin.
+   - bir tutara tıklayın (ya da **Yeni tutarlar gir**): yeni tablo son kayıttan hazırlanır; bir tutarı değiştirip **Kaydet**'e basın. Açılan soruda taslak Rev'lerin teklifinin yeni tutarlarla nasıl değişeceği listelenmeli (geçerlilik ayı Temmuz gibi bir maaş güncellemesi ayıysa çoğu düşer); sonra kaydedin.
    - **Gider kategorileri** (yönetici menüsü): bir kategori ekleyin, adını ve sırasını değiştirin, birini pasif yapın. Kullanılan bir kategorinin silinemediğini görün.
 2. **Projeler › + Yeni proje:** ad, müşteri, başlangıç, süre, proje yöneticisi ve birim seçip oluşturun. Zorunlu alanların kırmızı `*` ile işaretli olduğunu, isteğe bağlı alanların (ikinci proje yöneticisi, son yanıt tarihi) işaretsiz olduğunu kontrol edin.
 3. **Rev.0 › Maliyet hesabı:** birkaç personel satırı ve diğer gider ekleyip kaydedin. Diğer giderlerde kategori seçin (açıklama isteğe bağlı); fiyatlar USD girilir. Grafiğin **Yıllık** açıldığını, **Altı aylık**'a geçtiğini ve kategorilerin ayrı renklerle göründüğünü kontrol edin. Teklif tutarı USD, altında TL karşılığı görünmeli.
@@ -152,7 +152,7 @@ Yine de denemek için:
     - adres çubuğuna `…/yardim#maliyet` yazın: sayfa doğrudan o bölümde açılmalı.
 18. **Unvan tablosu ve maaş güncellemesi ayı** (takım lideri): **Yeni tutarlar gir**'e basın ve geçerlilik başlangıcını Ocak ya da Temmuz yapın; o ayın artışının uygulanmayacağını söyleyen uyarı çıkmalı. Vazgeç'e basın.
 19. **Pazarlık hedefi:** hedef tutar alanına teklif tutarından büyük bir sayı yazın; kaydedilmemeli ve uyarı çıkmalı.
-20. **Kaydetmeden çıkmak:** Maliyet hesabında bir sayıyı değiştirin; ekranın altında kaydet çubuğu ve teklife etkisi görünmeli. Kaydetmeden başka bir sekmeye ya da menüye tıklayın; "Değişiklikleriniz henüz kaydedilmedi" penceresi çıkmalı. **Sayfada kal** sayfada bırakmalı, **Kaydetmeden ayrıl** değişikliği kaydetmeden geçmeli. Aynısını Pazarlık'ta kaydedilmemiş bir senaryoyla deneyin.
+20. **Kaydetmeden çıkmak:** Maliyet hesabında bir sayıyı değiştirin; ekranın altında kaydet çubuğu ve teklife etkisi görünmeli. Kaydetmeden başka bir sekmeye ya da menüye tıklayın; "Değişiklikleriniz henüz kaydedilmedi" penceresi çıkmalı. **Sayfada kal** sayfada bırakmalı, **Kaydetmeden ayrıl** değişikliği kaydetmeden geçmeli. Tarayıcının **Geri** düğmesine basınca da aynı pencere çıkmalı. Aynısını Pazarlık'ta kaydedilmemiş bir senaryoyla deneyin.
 21. **Yenileme sonrası geri yükleme:** Maliyet hesabında bir değişiklik yapıp sayfayı yenileyin (tarayıcı sorarsa ayrılın). Sayfa açılınca "Kaydedilmemiş değişiklikleriniz kaldı" şeridi çıkmalı; **Geri yükle** değişikliği geri getirmeli, **Yok say** silmeli.
 22. **Uygulanan senaryo:** Pazarlık'ta bir senaryoyu kaydedip taslak Rev'e uygulayın; listede adıyla ve "Rev'e uygulandı" etiketiyle görünmeli. Satırlardaki çalışma oranını (%) değiştirince teklif ve efor değişmeli.
 23. **Raporlarda filtre:** Raporlar'daki Projeler tablosunda arama, durum ve proje yöneticisi filtrelerini deneyin; **CSV indir** yalnızca süzülen projeleri indirmeli.

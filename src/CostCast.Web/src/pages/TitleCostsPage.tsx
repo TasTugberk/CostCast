@@ -5,7 +5,7 @@ import { DraftBanner } from '../components/DraftBanner';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { InfoTip } from '../components/InfoTip';
-import { dateTr, MONTH_NAMES, num, parseTr, pct } from '../format';
+import { dateTr, MONTH_NAMES, num, parseTr, pct, signedPct, usd } from '../format';
 import { RaiseEditor, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
 import { DateNote, MonthInput } from '../DateInput';
 import { Req } from '../components/Req';
@@ -16,6 +16,8 @@ interface Unit { id: number; name: string }
 interface Table { id: number; effectiveFrom: string; savedAt: string; savedBy: string | null; entries: { titleId: number; monthlyCost: number }[]; currency: 'USD' | 'TRY' }
 interface Rates { salaryRaises: number[]; priceIncreasePercent: number; kurumPayiPercent: number; tolerancePercent: number; usdRate: number; usdRateDate: string }
 interface Catalog { titles: Title[]; units: Unit[]; tables: Table[]; rates: Rates }
+/** A draft Rev's offer today and if it moved to the new amounts (POST /api/catalog/title-costs/impact). */
+interface Impact { projectId: number; projectName: string; revNumber: number; offerNow: number; offerWithNew: number }
 
 /** An amount as the field shows it: thousands with dots, cents only when there are any (4.500 or 4.500,5). */
 const money = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
@@ -49,6 +51,7 @@ export function TitleCostsPage() {
   const [draft, setDraft] = useState<Record<number, string> | null>(null); // edit mode when not null
   const [draftDate, setDraftDate] = useState('');
   const [confirm, setConfirm] = useState(false);
+  const [impact, setImpact] = useState<Impact[] | 'error' | null>(null);
 
   const load = () => api<Catalog>('/api/catalog').then((c) => { setCat(c); setViewId((v) => v ?? currentTable(c.tables)?.id ?? null); });
   useEffect(() => { load().catch((e) => setError(e.message)); }, []);
@@ -125,14 +128,20 @@ export function TitleCostsPage() {
     ? `Geçerlilik ayı (${MONTH_NAMES[draftMonth]}) bir maaş güncellemesi ayı: Rev'lerde o ayın artışı (varsayılan ${pct(raiseThen)}) yerine bu tablodaki tutarlar kullanılır. Tutarları artışı içerecek şekilde girin.`
     : '';
 
+  const tableBody = () => JSON.stringify({ effectiveFrom: draftDate + '-01', entries: cat!.titles.map((x) => ({ titleId: x.id, monthlyCost: parseTr(draft![x.id] ?? '') })) });
+  // Kaydet first asks, showing what the new amounts would do to the offer of every draft Rev.
+  async function askSave() {
+    setConfirm(true);
+    setImpact(null);
+    try { setImpact(await api<Impact[]>('/api/catalog/title-costs/impact', { method: 'POST', body: tableBody() })); }
+    catch { setImpact('error'); }
+  }
+
   async function save() {
     if (!draft || !cat) return;
     setError('');
     try {
-      const t = await api<Table>('/api/catalog/title-costs', {
-        method: 'POST',
-        body: JSON.stringify({ effectiveFrom: draftDate + '-01', entries: cat.titles.map((x) => ({ titleId: x.id, monthlyCost: parseTr(draft[x.id] ?? '') })) })
-      });
+      const t = await api<Table>('/api/catalog/title-costs', { method: 'POST', body: tableBody() });
       setDraft(null);
       setConfirm(false);
       await load();
@@ -197,12 +206,13 @@ export function TitleCostsPage() {
             </label>
             {missing > 0 && <span className="small" role="status" style={{ color: '#991b1b', fontWeight: 600 }}>{missing} unvanın tutarı eksik</span>}
             {raiseNote && <span className="small" role="status" style={{ flexBasis: '100%', color: 'var(--gold-ink)', fontWeight: 600 }}>{raiseNote}</span>}
-            <button className="btn-pri small-btn" type="button" disabled={missing > 0 || (changed.length === 0 && !firstUsd)} onClick={() => setConfirm(true)}>Kaydet</button>
+            <button className="btn-pri small-btn" type="button" disabled={missing > 0 || (changed.length === 0 && !firstUsd)} onClick={askSave}>Kaydet</button>
             <button className="btn-sec" type="button" onClick={() => { setDraft(null); setConfirm(false); }}>Vazgeç</button>
             {confirm && (
               <div role="alertdialog" aria-labelledby="sv-h" className="confirm">
                 <b id="sv-h">{dateTr(draftDate + '-01')} tablosu kaydedilsin mi?</b>
                 <span>{firstUsd ? 'İlk USD tablosu. ' : ''}{changed.length} unvanın tutarı {firstUsd ? 'çevrilen tutardan farklı' : 'değişti'}. Kaydedilen tablo sonradan değiştirilemez; gerekirse daha ileri tarihli yeni bir tablo girilir. Gönderilmiş Rev'ler değişmez.{raiseThen > 0 && ` ${MONTH_NAMES[draftMonth]} artışı (${pct(raiseThen)}) bu ayda uygulanmaz.`}</span>
+                <ImpactList impact={impact} />
                 <span className="row"><button className="btn-pri small-btn" type="button" onClick={save}>Kaydet</button><button className="btn-sec" type="button" onClick={() => setConfirm(false)}>Vazgeç</button></span>
               </div>
             )}
@@ -273,6 +283,42 @@ export function TitleCostsPage() {
         </aside>
       </div>
     </main>
+  );
+}
+
+/** How many draft Revs a new table would lower, raise or leave as they are (whole dollars). */
+export function impactCounts(list: { offerNow: number; offerWithNew: number }[]) {
+  const d = list.map((x) => Math.round(x.offerWithNew) - Math.round(x.offerNow));
+  return { down: d.filter((x) => x < 0).length, up: d.filter((x) => x > 0).length, same: d.filter((x) => x === 0).length };
+}
+
+const IMPACT_ROWS = 6;
+
+/** In the save question: what the new amounts would do to each draft Rev's offer, the drops first. */
+function ImpactList({ impact }: { impact: Impact[] | 'error' | null }) {
+  if (impact === null) return <span className="muted small" role="status">Taslak Rev'lere etkisi hesaplanıyor…</span>;
+  if (impact === 'error') return <span className="small" role="status">Taslak Rev'lere etkisi hesaplanamadı; yine de kaydedebilirsiniz.</span>;
+  if (impact.length === 0) return <span className="small" role="status">Açık projelerde maliyeti girilmiş taslak Rev yok; şu an hiçbir teklif değişmez.</span>;
+  const { down } = impactCounts(impact);
+  return (
+    <div className="stack" role="status" style={{ gap: 6 }}>
+      <b>Taslak Rev'ler bu tutarlara geçerse teklifleri:</b>
+      {down > 0 && <span className="small" style={{ color: '#991b1b', fontWeight: 600 }}>{down} Rev'in teklifi düşer. Tutarları yükseltmek isterken düşüş görüyorsanız kaydetmeden önce kontrol edin.</span>}
+      <ul className="impact-list">
+        {impact.slice(0, IMPACT_ROWS).map((x) => {
+          const d = Math.round(x.offerWithNew) - Math.round(x.offerNow);
+          return (
+            <li key={x.projectId + '-' + x.revNumber}>
+              <span>{x.projectName} · Rev.{x.revNumber}</span>
+              <span className="num">{usd(x.offerNow)} → {usd(x.offerWithNew)}{' '}
+                <b style={{ color: d < 0 ? '#991b1b' : undefined }}>{d === 0 ? '(değişmez)' : `(${signedPct((d / x.offerNow) * 100)})`}</b></span>
+            </li>
+          );
+        })}
+      </ul>
+      {impact.length > IMPACT_ROWS && <span className="muted small">ve {impact.length - IMPACT_ROWS} taslak Rev daha.</span>}
+      <span className="muted small">Kaydedince her taslak Rev'de uyarı çıkar; yeni tutarlara geçip geçmemeye o Rev'in sayfasında karar verilir.</span>
+    </div>
   );
 }
 
