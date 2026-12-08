@@ -228,9 +228,12 @@ export function NegotiateTab() {
             <InfoTip label="Senaryolar nasıl hesaplanır?" help="pazarlik">
               <p>Tüm tutarlara maaş güncellemeleri ve fiyat artışları, kurum payı ve tolerans dahildir.</p>
               <p>Senaryolar her açılışta güncel unvan maliyetleri ve varsayımlarla yeniden hesaplanır.</p>
+              <p>Senaryolar Rev'i değiştirmez. Uygun olanı kaydedin; beğendiğinizi {neg.editable ? `taslak ${revWith(n, 'dat')} uygulayın` : `Rev.${n} gönderildiği için onunla Rev.${n + 1} açın`}.</p>
+              <p><b>Proje süresi:</b> aynı ekip daha kısa ya da uzun sürede çalışır; herkesin başlangıç ayı ve süresi orantılı kayar.</p>
+              <p><b>Kişi sayıları:</b> 0 kişi, o satırın çıkarılması demektir. Birim tutarları kurum payı ve tolerans dahildir; Maliyet hesabındakinden bu yüzden yüksektir.</p>
+              <p><b>Diğer giderler:</b> fiyat tarihindeki fiyatı değiştirin; 0 kalemi çıkarır.</p>
             </InfoTip>
           </h2>
-          <span className="muted">Senaryolar Rev'i değiştirmez. Uygun olanı kaydedin; beğendiğinizi {neg.editable ? `taslak ${revWith(n, 'dat')} uygulayın` : `Rev.${n} gönderildiği için onunla Rev.${n + 1} açın`}.</span>
         </div>
 
         <div className="row" style={{ gap: 24, alignItems: 'flex-start' }}>
@@ -238,12 +241,11 @@ export function NegotiateTab() {
             <div className="stack" style={{ gap: 6 }}>
               <div className="kv"><label htmlFor="dur" style={{ fontWeight: 600 }}>Proje süresi</label><span className="h num" style={{ fontWeight: 600, fontSize: 17, color: dur !== neg.durationMonths ? 'var(--gold-ink)' : undefined }}>{dur} ay</span></div>
               <input id="dur" className="range" type="range" min={minDur} max={maxDur} step={1} value={dur} onChange={(e) => { setMsg(''); setCh({ ...ch, durationMonths: Number(e.target.value) }); }} />
-              <span className="small muted">Aynı ekip, daha kısa ya da uzun sürede çalışır; herkesin başlangıç ayı ve süresi orantılı kayar. Rev.{n}: {neg.durationMonths} ay.</span>
+              <span className="small muted">Rev.{n}: {neg.durationMonths} ay</span>
             </div>
 
             <fieldset className="plain stack" style={{ gap: 10 }}>
               <legend style={{ fontWeight: 600, paddingBottom: 4 }}>Birimler ve kişi sayıları</legend>
-              <span className="small muted" style={{ marginTop: -6 }}>Her unvanda kaç kişi çalışacağını değiştirin. 0 kişi, o satırın çıkarılması demektir. Birim tutarları kurum payı ve tolerans dahildir; Maliyet hesabındakinden bu yüzden yüksektir.</span>
               {units.map((u) => {
                 const ur = res.units.find((x) => x.unitId === u)!;
                 const changed = ur.people !== ur.basePeople;
@@ -281,7 +283,6 @@ export function NegotiateTab() {
 
             <fieldset className="plain stack" style={{ gap: 0 }}>
               <legend style={{ fontWeight: 600, paddingBottom: 4 }}>Diğer giderler</legend>
-              <span className="small muted" style={{ marginBottom: 6 }}>Fiyatı değiştirin (fiyat tarihindeki fiyat); 0 kalemi çıkarır. Sağda teklife etkisi.</span>
               {neg.others.map((o) => {
                 const v = price(o), rr = res.others.find((x) => x.id === o.id)!;
                 return <OtherRow key={o.id + ':' + v} o={o} value={v} offer={rr.offer} month={rr.month} onChange={(x) => setPrice(o, x)} />;
@@ -344,7 +345,7 @@ export function NegotiateTab() {
 
         <div className="stack" style={{ gap: 8 }}>
           <h3 className="h" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Kayıtlı senaryolar</h3>
-          {neg.scenarios.length === 0 ? <span className="muted">Henüz kayıtlı senaryo yok. Bir değişiklik deneyip "Senaryoyu kaydet" deyin; karşılaştırmak için burada listelenir.</span> : (
+          {neg.scenarios.length === 0 ? <span className="muted">Henüz kayıtlı senaryo yok.</span> : (
             <div style={{ overflowX: 'auto', border: '1px solid var(--line)', borderRadius: 10 }}>
               <table className="tbl">
                 <thead><tr><th scope="col">Senaryo</th><th scope="col" className="r">Teklif tutarı</th><th scope="col" className="r">{revWith(n, 'dat')} göre</th><th scope="col" className="r">Efor</th><th scope="col">Hedefe göre</th><th scope="col">Not</th><th scope="col"><span className="sr-only">İşlemler</span></th></tr></thead>

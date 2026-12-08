@@ -70,9 +70,9 @@ export function ReportsPage() {
             <InfoTip label="Raporlar nasıl hesaplanır?" help="raporlar">
               <p>Dönem içinde gönderilen teklifler ve sonuçlanan projeler.</p>
               <p>Tutarlar USD teklif tutarıdır (kurum payı ve tolerans dahil); bir projenin değeri son gönderilen teklifidir.</p>
+              {r && !r.seesAll && <p>Yalnızca yönettiğiniz projeler görünür.</p>}
             </InfoTip>
           </h1>
-          {r && !r.seesAll && <p className="muted small">Yalnızca yönettiğiniz projeler.</p>}
         </div>
         <a className="btn-sec link-btn" href={'/api/reports/projects/csv?' + csvQs} download>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: 8 }}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M7 10l5 5 5-5" /><path d="M12 15V3" /></svg>
@@ -105,7 +105,7 @@ export function ReportsPage() {
             </div>
             <div className="sec-body">
               {r.months.every((m) => !m.sentCount && !m.wonCount && !m.lostCount)
-                ? <p className="muted" style={{ margin: 0 }}>Bu dönemde gönderilen teklif ya da sonuçlanan proje yok. Dönemi genişletin.</p>
+                ? <p className="muted" style={{ margin: 0 }}>Bu dönemde gönderilen teklif ya da sonuçlanan proje yok.</p>
                 : (
                   <div className="months" role="img" aria-label={r.months.map((m) => `${monthLabel(m.month)}: ${m.sentCount} teklif ${mn(m.sentValue)}, ${m.wonCount} kabul`).join('; ')}>
                     {r.months.map((m) => (
@@ -161,8 +161,10 @@ export function ReportsPage() {
 
           <section className="card" aria-labelledby="pr-h" style={{ overflow: 'hidden' }}>
             <div className="sec-head">
-              <h2 id="pr-h" className="h side-title" style={{ fontSize: 19 }}>Projeler</h2>
-              <span className="muted small">Dönem içinde açık olan, açılan ya da sonuçlanan projeler{filtered ? ` · ${shown.length} / ${r.projects.length} proje` : ''}</span>
+              <h2 id="pr-h" className="h side-title" style={{ fontSize: 19 }}>Projeler
+                <InfoTip label="Hangi projeler listelenir?" help="raporlar" width={300}><p>Dönem içinde açık olan, açılan ya da sonuçlanan projeler. Hiç gönderilmemiş projelerde taslak tutar "taslak" notuyla görünür ve toplamlara girmez.</p></InfoTip>
+              </h2>
+              {filtered && <span className="muted small">{shown.length} / {r.projects.length} proje</span>}
             </div>
             <div className="row report-filters" role="search" aria-label="Projeleri filtrele">
               <label className="field grow" style={{ minWidth: 220 }}>Proje ya da müşteri<input className="input" type="search" value={fq} placeholder="Ara…" onChange={(e) => setFilter('ara', e.target.value)} /></label>
@@ -174,8 +176,8 @@ export function ReportsPage() {
               <table className="tbl">
                 <thead><tr><th scope="col">Proje</th><th scope="col">Proje yöneticileri</th><th scope="col">Durum</th><th scope="col" className="r">Rev</th><th scope="col" className="r">İlk teklif</th><th scope="col" className="r">Son teklif</th><th scope="col" className="r">Değişim</th></tr></thead>
                 <tbody>
-                  {r.projects.length === 0 && <tr><td colSpan={7}><div className="stack" style={{ gap: 4, padding: '12px 0' }}><b>Bu dönemde proje yok.</b><span className="muted small">Dönemi genişletin ya da yeni proje açın.</span></div></td></tr>}
-                  {r.projects.length > 0 && shown.length === 0 && <tr><td colSpan={7}><div className="stack" style={{ gap: 4, padding: '12px 0' }}><b>Filtreye uyan proje yok.</b><span className="muted small">Arama ya da seçimleri değiştirin.</span></div></td></tr>}
+                  {r.projects.length === 0 && <tr><td colSpan={7}><div className="stack" style={{ gap: 4, padding: '12px 0' }}><b>Bu dönemde proje yok.</b></div></td></tr>}
+                  {r.projects.length > 0 && shown.length === 0 && <tr><td colSpan={7}><div className="stack" style={{ gap: 4, padding: '12px 0' }}><b>Filtreye uyan proje yok.</b></div></td></tr>}
                   {shown.map((p) => {
                     const s = STATE[STATUS_KEY[p.status] ?? 'us'];
                     return (

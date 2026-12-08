@@ -156,24 +156,25 @@ export function EstimateTab() {
             </section>
           );
         })}
-        {sections.length === 0 && <p className="card pad muted" style={{ margin: 0 }}>Henüz personel yok. Aşağıdan bir birim ekleyip personel girin.</p>}
+        {sections.length === 0 && <p className="card pad muted" style={{ margin: 0 }}>Henüz personel yok.</p>}
         {edit && cat && cat.units.some((u) => !sections.includes(u.id)) && (
           <div className="row card pad" style={{ alignItems: 'flex-end' }}>
-            <label className="field grow">Başka bir birim ekle
+            <label className="field grow">
+              <span>Başka bir birim ekle<InfoTip label="Birim eklemek" help="maliyet" width={300}><p>Projenin birimleri yukarıda hazır. Buradan eklenen birim, kaydedince projenin birimlerine de eklenir.</p></InfoTip></span>
               <select value={addUnit} onChange={(e) => setAddUnit(e.target.value)}>
                 <option value="">Seçin</option>
                 {cat.units.filter((u) => !sections.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
               </select>
             </label>
             <button className="btn-sec" type="button" disabled={!addUnit} onClick={() => { addRow(Number(addUnit)); setAddUnit(''); }}>Birimi ekle</button>
-            {/* Under the whole row, so the list and the button stay on one line. */}
-            <span className="muted small" style={{ flexBasis: '100%' }}>Projenin birimleri yukarıda hazır. Buradan eklenen birim, kaydedince projenin birimlerine de eklenir.</span>
           </div>
         )}
 
         <section className="card" aria-label="Diğer giderler">
           <div className="sec-head">
-            <span className="stack" style={{ gap: 2 }}><h2 className="h side-title" style={{ fontSize: 19 }}>Diğer giderler</h2><span className="muted small">Fiyat tarihindeki ({new Date(rev.assumptions.priceDate).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })}) fiyatı ve alım ayını girin; alım ayına kadarki fiyat artışı eklenir.</span></span>
+            <h2 className="h side-title" style={{ fontSize: 19 }}>Diğer giderler
+              <InfoTip label="Diğer giderler nasıl girilir?" help="maliyet" width={320}><p>Fiyat tarihindeki ({new Date(rev.assumptions.priceDate).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })}) fiyatı ve alım ayını girin; alım ayına kadarki fiyat artışı teklife eklenir.</p></InfoTip>
+            </h2>
             <b className="h num" style={{ fontSize: 19 }}>{usd(preview.other)}</b>
           </div>
           <div className="sec-body other-grid">

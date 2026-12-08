@@ -73,7 +73,9 @@ export function ProjectPage() {
       )}
       {open && latest && latest.status === 'Draft' && (
         <div className="banner gold">
-          <span className="grow">{revLine(latest)}. Yeni Rev, Rev.{latest.number} gönderildi olarak işaretlenince açılır; müşteri düzeltilmiş dosya gönderdiyse {revWith(latest.number, 'loc')} dosyayı değiştirin.</span>
+          <span className="grow">{revLine(latest)}.
+            <InfoTip label="Yeni Rev ne zaman açılır?" help="revler" width={320}><p>Yeni Rev, Rev.{latest.number} gönderildi olarak işaretlenince açılır. Müşteri düzeltilmiş bir dosya gönderdiyse {revWith(latest.number, 'loc')} dosyayı değiştirin.</p></InfoTip>
+          </span>
         </div>
       )}
 
@@ -253,16 +255,17 @@ function AzureLink({ p, act }: { p: ProjectDetail; act: (fn: () => Promise<unkno
   const set = (v: string | null, ok: string) => act(() => api(`/api/projects/${p.id}/azure`, { method: 'PUT', body: JSON.stringify({ project: v }) }), ok);
   return (
     <section className="card pad stack">
-      <h2 className="h side-title">Azure DevOps projesi</h2>
+      <h2 className="h side-title">Azure DevOps projesi
+        <InfoTip label="Azure DevOps bağlantısı ne işe yarar?" help="proje-sayfasi" width={300}><p>Bağlı projede toplantı notları Azure DevOps'a görev olarak da yayımlanır. Bağlı değilse notlar yalnızca CostCast'te kalır; bağlanınca yayımlanır.</p></InfoTip>
+      </h2>
       {p.azureDevOpsProject ? (
         <>
           <span className="row" style={{ alignItems: 'center' }}><b>{p.azureDevOpsProject}</b><span className="pill" style={{ background: 'var(--tone-green-bg)', color: 'var(--tone-green-fg)' }}>Bağlı</span></span>
-          <span className="muted small">Toplantı notları bu projeye görev olarak yayımlanır.</span>
           <button className="btn-sec" type="button" onClick={() => set(null, 'Azure DevOps bağlantısı kaldırıldı.')}>Bağlantıyı kaldır</button>
         </>
       ) : (
         <>
-          <span className="muted small">Bağlı değil. Notlar yalnızca CostCast'te kalır.</span>
+          <span className="muted small">Bağlı değil.</span>
           {listError && <span className="alert-warn small">{listError} {listError.includes('Hesabım') ? <Link to="/hesabim" state={backTo(`/projeler/${p.id}`, 'Proje sayfasına dön')}>Hesabım'a git</Link> : "Bağlamayı daha sonra tekrar deneyin; notlar bu arada CostCast'te kalır."}</span>}
           {!listError && <span className="row">
             <select aria-label="Azure DevOps projesi" className="grow" value={pick} onChange={(e) => setPick(e.target.value)}>{list.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}</select>
@@ -284,7 +287,9 @@ function Pms({ p, act }: { p: ProjectDetail; act: (fn: () => Promise<unknown>, o
   const save = (ids: number[], ok: string) => act(() => api(`/api/projects/${p.id}/pms`, { method: 'PUT', body: JSON.stringify({ pmIds: ids }) }), ok);
   return (
     <section className="card pad stack">
-      <h2 className="h side-title">Proje yöneticileri <span className="muted small" style={{ display: 'inline' }}>(en fazla 2)</span></h2>
+      <h2 className="h side-title">Proje yöneticileri <span className="muted small" style={{ display: 'inline' }}>(en fazla 2)</span>
+        <InfoTip label="İki proje yöneticisi ne yapabilir?" help="proje-sayfasi" width={300}><p>İki PM de Rev açabilir, not ekleyebilir ve gönderildi olarak işaretleyebilir. Her işlem yapanın adıyla kaydedilir.</p></InfoTip>
+      </h2>
       {p.pms.map((m) => (
         <span key={m.id} className="row" style={{ alignItems: 'center' }}>
           <span className="grow"><PmChip p={m} /></span>
@@ -300,7 +305,6 @@ function Pms({ p, act }: { p: ProjectDetail; act: (fn: () => Promise<unknown>, o
           <button className="btn-sec" type="button" disabled={!pick} onClick={() => save([...p.pms.map((x) => x.id), Number(pick)], 'Proje yöneticisi eklendi.')}>PM ekle</button>
         </span>
       )}
-      <span className="muted small">İki PM de Rev açabilir, not ekleyebilir ve gönderildi olarak işaretleyebilir. Her işlem yapanın adıyla kaydedilir.</span>
     </section>
   );
 }

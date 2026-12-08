@@ -130,8 +130,9 @@ export function ComparePage() {
           </div>
           <div className="head-row">
             <div className="stack" style={{ gap: 6 }}>
-              <h1 className="h page-title" style={{ fontSize: 30 }}>Rev karşılaştırması</h1>
-              <span className="muted">İki Rev arasında sözleşmede ve maliyette neyin değiştiğini yan yana görün.</span>
+              <h1 className="h page-title" style={{ fontSize: 30 }}>Rev karşılaştırması
+                <InfoTip label="Karşılaştırma ne gösterir?" help="revler" width={320}><p>İki Rev arasında sözleşmede ve maliyette neyin değiştiğini yan yana gösterir: teklif farkının hangi kalemlerden geldiğini, değişen maliyet kalemlerini ve sözleşme farklarını.</p></InfoTip>
+              </h1>
             </div>
             <div className="cmp-pick">
               <label><span className="lbl">Önceki</span>

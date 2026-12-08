@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
 import { initials, useAuth, type Me } from '../auth/AuthContext';
 import { Logo } from '../components/Logo';
+import { InfoTip } from '../components/InfoTip';
 import { Req } from '../components/Req';
 
 interface WindowsIdentity {
@@ -74,7 +75,12 @@ export function LoginPage() {
         </div>
 
         <section className="login-card" aria-labelledby="lg-h">
-          <h1 id="lg-h" className="h">Giriş yapın</h1>
+          <h1 id="lg-h" className="h">Giriş yapın
+            <InfoTip label="Nasıl giriş yapılır?" width={320}>
+              <p>Kurum kullanıcı adınız ve parolanızla (bilgisayarınıza girerken kullandığınız) giriş yapın.</p>
+              <p>Hesabınız yoksa ya da rolünüz yanlışsa (proje yöneticisi, takım lideri, yönetici) sistem yöneticinize başvurun. Parolanız CostCast'te saklanmaz; kurum dizininde doğrulanır.</p>
+            </InfoTip>
+          </h1>
 
           {sessionEnded && (
             <div role="status" className="login-expired">
@@ -111,7 +117,6 @@ export function LoginPage() {
 
           {mode === 'form' && (
             <form className="stack" onSubmit={submit} noValidate>
-              <p className="muted">Kurum kullanıcı adınız ve parolanızla (bilgisayarınıza girerken kullandığınız) giriş yapın.</p>
               {windows && !windows.registered && (
                 <p className="muted small">Windows hesabınız ({windows.account}) CostCast'te tanımlı değil.</p>
               )}
@@ -144,9 +149,6 @@ export function LoginPage() {
             </form>
           )}
 
-          <p className="login-note">
-            Hesabınız yoksa ya da rolünüz yanlışsa (proje yöneticisi, takım lideri, yönetici) sistem yöneticinize başvurun. Parolanız CostCast'te saklanmaz; kurum dizininde doğrulanır.
-          </p>
         </section>
       </main>
     </div>

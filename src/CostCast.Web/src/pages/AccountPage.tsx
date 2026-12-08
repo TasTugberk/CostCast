@@ -6,6 +6,7 @@ import { initials, roleLabel, useAuth } from '../auth/AuthContext';
 import { dateTr } from '../format';
 import { daysUntil } from '../projects/types';
 import { Req } from '../components/Req';
+import { InfoTip } from '../components/InfoTip';
 import { setThemeChoice, useTheme, type ThemeChoice } from '../theme';
 
 export interface AzureTokenStatus {
@@ -24,10 +25,10 @@ export function tokenState(s: AzureTokenStatus) {
   return { kind: 'ok' as const, label: 'Kayıtlı', bg: 'var(--tone-green-bg)', fg: 'var(--tone-green-fg)' };
 }
 
-const THEMES: { v: ThemeChoice; label: string; hint: string }[] = [
-  { v: 'system', label: 'Bilgisayarın ayarı', hint: 'Windows açık ya da koyu ise CostCast da öyle görünür.' },
-  { v: 'light', label: 'Açık', hint: 'Her zaman açık renkler.' },
-  { v: 'dark', label: 'Koyu', hint: 'Her zaman koyu renkler.' }
+const THEMES: { v: ThemeChoice; label: string }[] = [
+  { v: 'system', label: 'Bilgisayarın ayarı' },
+  { v: 'light', label: 'Açık' },
+  { v: 'dark', label: 'Koyu' }
 ];
 
 /** Görünüm: light, dark or the computer's setting; kept in this browser (theme.ts). */
@@ -35,17 +36,21 @@ function Appearance() {
   const { choice } = useTheme();
   return (
     <section className="card pad stack" aria-labelledby="th-h" style={{ gap: 12 }}>
-      <h2 id="th-h" className="h side-title">Görünüm</h2>
+      <h2 id="th-h" className="h side-title">Görünüm
+        <InfoTip label="Görünüm seçenekleri" width={300}>
+          <p><b>Bilgisayarın ayarı:</b> Windows açık ya da koyu ise CostCast da öyle görünür.</p>
+          <p>Seçim bu tarayıcıda saklanır. Üst çubuktaki ay/güneş düğmesiyle de değiştirebilirsiniz.</p>
+        </InfoTip>
+      </h2>
       <fieldset className="plain theme-opts">
         <legend className="sr">Tema</legend>
         {THEMES.map((t) => (
           <label key={t.v} className={'opt' + (choice === t.v ? ' on' : '')}>
             <input type="radio" name="theme" checked={choice === t.v} onChange={() => setThemeChoice(t.v)} />
-            <span className="stack" style={{ gap: 1 }}><b>{t.label}</b><span className="muted small">{t.hint}</span></span>
+            <b>{t.label}</b>
           </label>
         ))}
       </fieldset>
-      <p className="muted small" style={{ margin: 0 }}>Seçim bu tarayıcıda saklanır. Üst çubuktaki ay/güneş düğmesiyle de değiştirebilirsiniz.</p>
     </section>
   );
 }
@@ -86,7 +91,6 @@ export function AccountPage() {
       <BackLink />
       <div className="stack" style={{ gap: 6 }}>
         <h1 className="h page-title">Hesabım</h1>
-        <p className="muted">Kimliğiniz ve size özel bağlantılar.</p>
       </div>
       {error && <div role="alert" className="alert-error">{error}</div>}
       {msg && <div role="status" className="alert-ok">{msg}</div>}
@@ -94,7 +98,11 @@ export function AccountPage() {
       <div className="cols">
         <div className="stack" style={{ flex: '1 1 300px', gap: 20 }}>
         <section className="card pad stack" aria-labelledby="me-h" style={{ gap: 14 }}>
-          <h2 id="me-h" className="h side-title">Kimlik</h2>
+          <h2 id="me-h" className="h side-title">Kimlik
+            <InfoTip label="Rolümü kim değiştirir?" help="baslarken" width={300}>
+              <p>Rolleri yönetici değiştirir. Parolanız CostCast'te saklanmaz; kurum dizini kontrol eder.</p>
+            </InfoTip>
+          </h2>
           <span className="row" style={{ alignItems: 'center' }}>
             <span className="avatar" aria-hidden="true">{initials(me.displayName)}</span>
             <span className="stack" style={{ gap: 0 }}><b className="h">{me.displayName}</b><span className="muted small">{me.account}</span></span>
@@ -104,24 +112,24 @@ export function AccountPage() {
             <span className="muted">Yetkiler</span>
             <span className="chips">{me.roles.map((r) => <span key={r} className="chip sm">{ROLE_TEXT[r] ?? r}</span>)}</span>
           </div>
-          <p className="muted small" style={{ margin: 0 }}>Rolleri yönetici değiştirir. Parolanız CostCast'te saklanmaz; kurum dizini kontrol eder.</p>
         </section>
         <Appearance />
         </div>
 
         <section className="card pad stack" aria-labelledby="az-h" style={{ flex: '999 1 560px', gap: 16 }}>
           <div className="kv" style={{ alignItems: 'center' }}>
-            <h2 id="az-h" className="h side-title">Azure DevOps anahtarı</h2>
+            <h2 id="az-h" className="h side-title">Azure DevOps anahtarı
+              <InfoTip label="Anahtar ne işe yarar?" help="proje-sayfasi" width={340}>
+                <p>Projeyi Azure DevOps projenize bağlamak ve toplantı notlarını görev olarak yayımlamak için kendi kişisel erişim anahtarınız (PAT) kullanılır.</p>
+                <p>Böylece yalnızca sizin görebildiğiniz projeler listelenir ve görevleri Azure'da siz açmış görünürsünüz.</p>
+              </InfoTip>
+            </h2>
             {st && <span className="pill lg" style={{ background: st.bg, color: st.fg }}>{st.label}</span>}
           </div>
           {!s ? <p className="muted">Yükleniyor…</p> : !s.perUser ? (
             <p className="muted" style={{ margin: 0 }}>CostCast Azure DevOps'a kurumun ortak hesabıyla bağlanıyor; sizin anahtar girmeniz gerekmez.</p>
           ) : (
             <>
-              <p className="muted" style={{ margin: 0 }}>
-                Projeyi Azure DevOps projenize bağlamak ve toplantı notlarını görev olarak yayımlamak için kendi kişisel erişim anahtarınız (PAT) kullanılır.
-                Böylece yalnızca sizin görebildiğiniz projeler listelenir ve görevleri Azure'da siz açmış görünürsünüz.
-              </p>
               {!s.enabled && <div className="banner blue small">Azure DevOps bağlantısı henüz açılmadı. Anahtarınızı şimdiden girebilirsiniz; bağlantı açılınca kullanılır (doğrulama o zaman yapılır).</div>}
               {s.error && <div role="alert" className="alert-warn">{s.error}</div>}
               {st?.kind === 'soon' && !s.error && <div className="alert-warn">Anahtarınızın süresi {dateTr(s.expiresOn!)} tarihinde {daysUntil(s.expiresOn!) < 0 ? 'doldu' : 'doluyor'}. Azure DevOps'ta yenisini oluşturup buraya girin.</div>}
@@ -133,11 +141,15 @@ export function AccountPage() {
                 </dl>
               )}
 
+              {/* The steps stay one click away: they are needed while working in Azure DevOps in another tab. */}
+              <details className="howto-box">
+                <summary>Anahtar nasıl alınır?</summary>
               <ol className="howto">
                 <li>Azure DevOps'ta <a href={s.tokensPageUrl} target="_blank" rel="noreferrer">Kişisel erişim anahtarları</a> sayfasını açın ve <b>New Token</b> deyin.</li>
                 <li>Kapsamlar: <b>Work Items: Read &amp; write</b> ve <b>Project and Team: Read</b>. Süreyi kurumun izin verdiği en uzun süre seçin.</li>
                 <li>Oluşan anahtarı kopyalayıp aşağıya yapıştırın; Azure DevOps onu yalnızca bir kez gösterir.</li>
               </ol>
+              </details>
 
               <form className="stack" onSubmit={save} style={{ gap: 12, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
                 <label className="field"><Req>{s.hasToken ? 'Yeni anahtar' : 'Anahtar'}</Req>
@@ -146,9 +158,9 @@ export function AccountPage() {
                     <button className="lnk" type="button" onClick={() => setShow(!show)} aria-label={show ? 'Anahtarı gizle' : 'Anahtarı göster'}>{show ? 'Gizle' : 'Göster'}</button>
                   </span>
                 </label>
-                <label className="field" style={{ maxWidth: 260 }}>Son kullanma tarihi
+                <label className="field" style={{ maxWidth: 260 }}>
+                  <span>Son kullanma tarihi<InfoTip label="Son kullanma tarihi neden sorulur?" width={280}><p>İsteğe bağlı. Girerseniz süresi dolmadan iki hafta önce hatırlatılır.</p></InfoTip></span>
                   <DateInput value={expires} onChange={setExpires} clearable />
-                  <span className="muted small" style={{ fontWeight: 400 }}>İsteğe bağlı; süresi dolmadan iki hafta önce hatırlatılır.</span>
                 </label>
                 <span className="row">
                   <button className="btn-pri small-btn" type="submit" disabled={busy || token.trim().length === 0}>{busy ? 'Doğrulanıyor…' : s.enabled ? 'Doğrula ve kaydet' : 'Kaydet'}</button>

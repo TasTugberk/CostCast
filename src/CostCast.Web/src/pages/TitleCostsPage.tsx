@@ -178,6 +178,7 @@ export function TitleCostsPage() {
           <p>Her unvanın aylık maliyeti tablolar hâlinde tutulur; her tablo bir tarihten itibaren geçerlidir. Yeni tablo, o ay için varsayılan maaş artışının yerine geçer.</p>
           <p>Tutarlar USD girilir ve gösterilir; altındaki TL karşılığı varsayılan kurla (1 USD = {rate.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺) hesaplanır.</p>
           <p>Yeni bir tablo kaydedildiğinde taslak Rev'lerde uyarı çıkar; teklif ekibi yeni tutarları kullanıp kullanmamaya karar verir. Gönderilmiş Rev'ler ve kabul edilen projeler etkilenmez; o tutarlar dondurulmuştur.</p>
+          {!canEdit && <p>Tutarları takım liderleri ve yöneticiler değiştirir.</p>}
           <p>Unvanlar aylık maliyete göre sıralanır. Yeni unvan tüm projelerde seçilebilir hale gelir; tutarı tüm tablolara eklenir. Unvanın adını düzeltebilir, kullanılmayan unvanı silebilirsiniz.</p>
         </InfoTip>
       </h1>
@@ -212,10 +213,14 @@ export function TitleCostsPage() {
         ) : (
           <>
             <span className="grow stack" style={{ gap: 2 }}>
-              <b>Yeni tablo hazırlanıyor</b>
-              <span className="muted small">{firstUsd
-                ? <>Son kayıt ({dateTr(latest!.effectiveFrom)}) TL; tutarlar varsayılan kurla (1 USD = {rate.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺) USD'ye çevrilerek önerildi. Yeni tablo USD kaydedilir; kontrol edip düzeltin.</>
-                : <>Son kayıttan ({dateTr(latest!.effectiveFrom)}) kopyalandı. Tutarlar USD. Değiştirdiğiniz tutarlar sarı görünür.</>}</span>
+              <b>Yeni tablo hazırlanıyor
+                <InfoTip label="Yeni tablo nasıl hazırlanır?" help="unvanlar" width={320}>
+                  {firstUsd
+                    ? <p>Son kayıt TL; tutarlar varsayılan kurla (1 USD = {rate.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺) USD'ye çevrilerek önerildi. Yeni tablo USD kaydedilir; kontrol edip düzeltin.</p>
+                    : <p>Tutarlar son kayıttan kopyalandı ve USD'dir. Değiştirdiğiniz tutarlar sarı görünür. Geçerlilik başlangıcını seçip Kaydet'e basın.</p>}
+                </InfoTip>
+              </b>
+              <span className="muted small">{firstUsd ? <>Son kayıt ({dateTr(latest!.effectiveFrom)}) TL; USD'ye çevrildi.</> : <>Son kayıttan ({dateTr(latest!.effectiveFrom)}) kopyalandı.</>}</span>
             </span>
             <label className="field">
               <Req>Geçerlilik başlangıcı</Req>
@@ -286,11 +291,6 @@ export function TitleCostsPage() {
             );
           })}
           {canEdit && !draft && <AddTitle rate={rate} onAdded={async (m) => { await load(); setMsg(m); }} onError={setError} />}
-          {!canEdit && (
-            <div className="list-foot">
-              <p className="muted" style={{ margin: 0, fontSize: 12, textAlign: 'right' }}>Tutarları takım liderleri ve yöneticiler değiştirir.</p>
-            </div>
-          )}
         </section>
         <Raises rates={cat.rates} canEdit={canEdit} onSaved={async (m) => { await load(); setMsg(m); }} onError={setError} />
         </div>
@@ -419,9 +419,9 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
       onSaved('Varsayılan oranlar kaydedildi. Yeni açılan Rev\'ler bu değerlerle başlar.');
     } catch (err) { onError(err instanceof ApiError ? err.message : 'Kaydedilemedi.'); }
   }
-  const field = (k: keyof typeof f, label: string, hint: string, unit: string) => (
+  const field = (k: keyof typeof f, label: string, unit: string) => (
     <div className="rate">
-      <label htmlFor={'r-' + k}><b><Req when={canEdit}>{label}</Req></b>{canEdit && blank(k) ? <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>Boş bırakılamaz.</span> : <span className="muted small">{hint}</span>}</label>
+      <label htmlFor={'r-' + k}><b><Req when={canEdit}>{label}</Req></b>{canEdit && blank(k) && <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>Boş bırakılamaz.</span>}</label>
       <span className="money small-money">{unit === '%' && <span>%</span>}<input id={'r-' + k} className="num" inputMode="decimal" readOnly={!canEdit} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />{unit === '₺' && <span>₺</span>}</span>
     </div>
   );
@@ -431,13 +431,14 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
       <h2 id="rt-h" className="h side-title">Varsayılan oranlar
         <InfoTip label="Varsayılan oranlar nerede kullanılır?" help="unvanlar" width={300}>
           <p>Yeni açılan Rev'ler bu oranlarla başlar. Bir Rev'in kendi oranları o Rev'in "Varsayımlar ve dönemler" sekmesinden değiştirilir; Rev gönderilince dondurulur.</p>
+          <ul><li><b>Fiyat artışı:</b> diğer giderlere alım ayına kadar eklenir.</li><li><b>Kurum payı:</b> maliyetin üzerine eklenir.</li><li><b>Tolerans:</b> öngörülemeyen giderler için eklenir.</li><li><b>Döviz kuru:</b> TL karşılıkları bu kurla gösterilir.</li></ul>
         </InfoTip>
       </h2>
-      {field('infl', 'Fiyat artışı (yıllık)', 'Diğer giderler, alım ayına kadar', '%')}
-      {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir', '%')}
-      {field('tol', 'Tolerans', 'Öngörülemeyen giderler için', '%')}
+      {field('infl', 'Fiyat artışı (yıllık)', '%')}
+      {field('kp', 'Kurum payı', '%')}
+      {field('tol', 'Tolerans', '%')}
       <div className="stack" style={{ gap: 0 }}>
-        {field('usd', 'Döviz kuru (1 USD)', 'TL karşılıkları bu kurla gösterilir', '₺')}
+        {field('usd', 'Döviz kuru (1 USD)', '₺')}
         <DateNote label="Kur tarihi" value={f.date} editable={canEdit} onChange={(v) => setF({ ...f, date: v })} />
       </div>
       {canEdit && <button className="btn-pri small-btn" type="button" disabled={!dirty || anyBlank} onClick={save}>Oranları kaydet</button>}
