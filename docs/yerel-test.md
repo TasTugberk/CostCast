@@ -157,6 +157,7 @@ Yine de denemek için:
 22. **Uygulanan senaryo:** Pazarlık'ta bir senaryoyu kaydedip taslak Rev'e uygulayın; listede adıyla ve "Rev'e uygulandı" etiketiyle görünmeli. Satırlardaki çalışma oranını (%) değiştirince teklif ve efor değişmeli.
 23. **Raporlarda filtre:** Raporlar'daki Projeler tablosunda arama, durum ve proje yöneticisi filtrelerini deneyin; **CSV indir** yalnızca süzülen projeleri indirmeli.
 24. **Oturumun sona ermesi:** Bir sekmede çıkış yapın, diğer sekmede bir işlem yapın; giriş sayfası "Oturumunuz sona erdi" notuyla açılmalı ve giriş yapınca aynı sayfaya dönülmeli.
+25. **Koyu tema:** Üst çubukta, adınızın yanındaki ay düğmesine basın; tüm ekranlar koyu renklere geçmeli, sayfayı yenileyince koyu kalmalı. Rev'lerde, Unvanlar'da, Pazarlık'ta ve Raporlar'da yazıların, durum etiketlerinin ve grafiklerin okunabildiğini kontrol edin; teklif belgesi önizlemesi beyaz kâğıt olarak kalmalı. **Hesabım › Görünüm**'de "Bilgisayarın ayarı"nı seçince Windows'un açık/koyu ayarına uymalı.
 
 Bulduğunuz her sorunu şunlarla not edin:
 - hangi sayfa ve hangi adım;

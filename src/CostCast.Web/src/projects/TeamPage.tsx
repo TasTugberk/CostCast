@@ -52,7 +52,7 @@ export function TeamPage() {
                 <span className="pill" style={{ background: STATE.won.bg, color: STATE.won.fg }}>Kabul: {m.won}</span>
                 <span className="pill" style={{ background: STATE.lost.bg, color: STATE.lost.fg }}>Kayıp/iptal: {m.lost}</span>
               </span>
-              <span className="kv" style={{ paddingTop: 10, borderTop: '1px solid #f1f5f9' }}><span className="muted">Açık teklifler</span><span className="num right stack" style={{ gap: 0 }}><b>{usd(m.openTotal)}</b><span className="muted small">{tlN(m.openTl)}</span></span></span>
+              <span className="kv" style={{ paddingTop: 10, borderTop: '1px solid var(--line-soft)' }}><span className="muted">Açık teklifler</span><span className="num right stack" style={{ gap: 0 }}><b>{usd(m.openTotal)}</b><span className="muted small">{tlN(m.openTl)}</span></span></span>
               <span className="muted small">Sıradaki son yanıt tarihi: <b className="ink">{m.next ? `${m.next.name} · ${shortDate(m.next.due)}` : 'Sırada teklif yok'}</b></span>
               <Link className="btn-sec link-btn" to={`/?pm=${m.id}`} style={{ alignSelf: 'flex-start' }}>Projelerini gör</Link>
             </div>

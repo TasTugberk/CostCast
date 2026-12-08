@@ -58,7 +58,7 @@ export function RaiseEditor({ value, onChange, disabled, columns = 4, defaults }
           );
         })}
       </div>
-      {error && <span role="alert" className="small" style={{ color: '#b91c1c', fontWeight: 600 }}>{error}</span>}
+      {error && <span role="alert" className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>{error}</span>}
       {valid && (count === 0
         ? <div className="raise-sum none"><span><b>Maaş artışı yok</b>: hiçbir aya oran yazılmadı.</span></div>
         : <div className="raise-sum">

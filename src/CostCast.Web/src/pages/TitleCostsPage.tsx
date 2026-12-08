@@ -53,7 +53,7 @@ export function splitTables<T extends { effectiveFrom: string }>(tables: T[], cu
   return { recent: tables.slice(from), older: tables.slice(0, from) };
 }
 
-const PAL = [['#1E3A8A', '#FFFFFF', '#1E3A8A'], ['#1D4ED8', '#FFFFFF', '#1D4ED8'], ['#DBEAFE', '#1E3A8A', '#3B82F6'], ['#EFF6FF', '#1E3A8A', '#60A5FA'], ['#F1F5F9', '#334155', '#93C5FD']];
+const PAL = [1, 2, 3, 4, 5].map((n) => [`var(--lvl${n}-bg)`, `var(--lvl${n}-fg)`, `var(--lvl${n}-bar)`]);
 
 /** Unvanlar ve Maliyetler (design/Roles.dc.html). Saved tables are read-only; new amounts become a new table. */
 export function TitleCostsPage() {
@@ -219,7 +219,7 @@ export function TitleCostsPage() {
               <Req>Geçerlilik başlangıcı</Req>
               <MonthInput value={draftDate} onChange={setDraftDate} />
             </label>
-            {missing > 0 && <span className="small" role="status" style={{ color: '#991b1b', fontWeight: 600 }}>{missing} unvanın tutarı eksik</span>}
+            {missing > 0 && <span className="small" role="status" style={{ color: 'var(--danger)', fontWeight: 600 }}>{missing} unvanın tutarı eksik</span>}
             {raiseNote && <span className="small" role="status" style={{ flexBasis: '100%', color: 'var(--gold-ink)', fontWeight: 600 }}>{raiseNote}</span>}
             <button className="btn-pri small-btn" type="button" disabled={missing > 0 || (changed.length === 0 && !firstUsd)} onClick={askSave}>Kaydet</button>
             <button className="btn-sec" type="button" onClick={() => { setDraft(null); setConfirm(false); }}>Vazgeç</button>
@@ -259,7 +259,7 @@ export function TitleCostsPage() {
                 </div>
                 <div className="lvl-cost">
                   <label className="money" title={!draft && canEdit ? 'Değiştirmek için tıklayın: son kayıttan yeni bir tablo hazırlanır' : undefined}
-                    style={{ borderColor: empty ? '#dc2626' : isChanged ? 'var(--gold)' : !draft && !canEdit ? 'transparent' : undefined, background: empty ? '#FEF2F2' : isChanged ? '#FFFBEB' : draft ? '#fff' : 'var(--ground)', cursor: !draft && canEdit ? 'pointer' : undefined }}>
+                    style={{ borderColor: empty ? 'var(--danger-strong)' : isChanged ? 'var(--gold)' : !draft && !canEdit ? 'transparent' : undefined, background: empty ? 'var(--danger-soft)' : isChanged ? 'var(--gold-soft)' : draft ? 'var(--surface)' : 'var(--ground)', cursor: !draft && canEdit ? 'pointer' : undefined }}>
                     <span className="sr">{t.name} aylık maliyeti</span>
                     {/* Only a draft is edited. In view mode a click (by someone who may edit) starts a new table from the latest one. */}
                     <input className="num" inputMode="decimal" readOnly={!draft} tabIndex={draft ? undefined : -1} placeholder="0" aria-invalid={empty || undefined} value={draft ? draft[t.id] ?? '' : num(v)}
@@ -270,7 +270,7 @@ export function TitleCostsPage() {
                     <span>$</span>
                   </label>
                   {empty
-                    ? <span className="small" style={{ color: '#991b1b', fontWeight: 600 }}>Tutar girin</span>
+                    ? <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>Tutar girin</span>
                     : <span className="muted small num" style={{ fontSize: 13 }}>{enteredTl !== undefined ? num(enteredTl) + ' ₺ girildi' : v > 0 ? tlText(v) : ''}</span>}
                   <span className="muted small num">{t.name === 'Araştırmacı' ? 'Başlangıç seviyesi' : ratio !== null ? 'Araştırmacının ' + ratio.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' katı' : ''}</span>
                   {base !== undefined && base !== v && v > 0 && !empty && (
@@ -318,7 +318,7 @@ function ImpactList({ impact }: { impact: Impact[] | 'error' | null }) {
   return (
     <div className="stack" role="status" style={{ gap: 6 }}>
       <b>Taslak Rev'ler bu tutarlara geçerse teklifleri:</b>
-      {down > 0 && <span className="small" style={{ color: '#991b1b', fontWeight: 600 }}>{down} Rev'in teklifi düşer. Tutarları yükseltmek isterken düşüş görüyorsanız kaydetmeden önce kontrol edin.</span>}
+      {down > 0 && <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>{down} Rev'in teklifi düşer. Tutarları yükseltmek isterken düşüş görüyorsanız kaydetmeden önce kontrol edin.</span>}
       <ul className="impact-list">
         {impact.slice(0, IMPACT_ROWS).map((x) => {
           const d = Math.round(x.offerWithNew) - Math.round(x.offerNow);
@@ -326,7 +326,7 @@ function ImpactList({ impact }: { impact: Impact[] | 'error' | null }) {
             <li key={x.projectId + '-' + x.revNumber}>
               <span>{x.projectName} · Rev.{x.revNumber}</span>
               <span className="num">{usd(x.offerNow)} → {usd(x.offerWithNew)}{' '}
-                <b style={{ color: d < 0 ? '#991b1b' : undefined }}>{d === 0 ? '(değişmez)' : `(${signedPct((d / x.offerNow) * 100)})`}</b></span>
+                <b style={{ color: d < 0 ? 'var(--danger)' : undefined }}>{d === 0 ? '(değişmez)' : `(${signedPct((d / x.offerNow) * 100)})`}</b></span>
             </li>
           );
         })}
@@ -417,7 +417,7 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
   }
   const field = (k: keyof typeof f, label: string, hint: string, unit: string) => (
     <div className="rate">
-      <label htmlFor={'r-' + k}><b><Req when={canEdit}>{label}</Req></b>{canEdit && blank(k) ? <span className="small" style={{ color: '#991b1b', fontWeight: 600 }}>Boş bırakılamaz.</span> : <span className="muted small">{hint}</span>}</label>
+      <label htmlFor={'r-' + k}><b><Req when={canEdit}>{label}</Req></b>{canEdit && blank(k) ? <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>Boş bırakılamaz.</span> : <span className="muted small">{hint}</span>}</label>
       <span className="money small-money">{unit === '%' && <span>%</span>}<input id={'r-' + k} className="num" inputMode="decimal" readOnly={!canEdit} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />{unit === '₺' && <span>₺</span>}</span>
     </div>
   );

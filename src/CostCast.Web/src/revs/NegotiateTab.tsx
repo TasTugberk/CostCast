@@ -248,7 +248,7 @@ export function NegotiateTab() {
                 const ur = res.units.find((x) => x.unitId === u)!;
                 const changed = ur.people !== ur.basePeople;
                 return (
-                  <div key={u} className="neg-unit" style={{ borderColor: changed ? '#FCD34D' : undefined, background: ur.people === 0 ? 'var(--ground)' : undefined }}>
+                  <div key={u} className="neg-unit" style={{ borderColor: changed ? 'var(--gold-line-strong)' : undefined, background: ur.people === 0 ? 'var(--ground)' : undefined }}>
                     <div className="kv" style={{ flexWrap: 'wrap' }}>
                       <b>{ur.unit}</b>
                       <span className="num small"><b style={{ color: changed ? 'var(--gold-ink)' : undefined }}>{ur.people === 0 ? 'Birim yok' : changed ? `${ur.basePeople} → ${ur.people} kişi` : `${ur.people} kişi`}</b> <span className="muted">· {am(ur.personMonths)} · {usd(ur.offer)}</span></span>
@@ -258,7 +258,7 @@ export function NegotiateTab() {
                       return (
                         <div key={l.id} className="neg-line">
                           <span className="stack" style={{ flex: 1, minWidth: 0, gap: 1 }}>
-                            <span style={{ color: p ? undefined : '#64748B' }}>{l.title}</span>
+                            <span style={{ color: p ? undefined : 'var(--tone-gray-bd)' }}>{l.title}</span>
                             <span className="num small muted">{rr.first ? `${rr.first} – ${rr.last}` : 'Senaryoda çıkarıldı'}</span>
                           </span>
                           <select aria-label={`${l.unit} · ${l.title} çalışma oranı`} className="neg-ratio" value={w} disabled={p === 0} onChange={(e) => setRatio(l, Number(e.target.value))}
@@ -352,8 +352,8 @@ export function NegotiateTab() {
                   {neg.scenarios.map((s) => {
                     const dd = s.offer - offer, g = goalOf(s.offer, target);
                     return (
-                      <tr key={s.id} style={s.id === loaded ? { background: '#FFFBEB' } : undefined}>
-                        <td><b>{s.name}</b>{s.applied && <span className="pill" style={{ marginLeft: 8, background: '#DCFCE7', color: '#166534' }}>{revWith(n, 'dat')} uygulandı</span>}{s.staleLines > 0 && <div className="small muted">{s.staleLines} satır Rev'den silinmiş; hesaba katılmıyor</div>}</td>
+                      <tr key={s.id} style={s.id === loaded ? { background: 'var(--gold-soft)' } : undefined}>
+                        <td><b>{s.name}</b>{s.applied && <span className="pill" style={{ marginLeft: 8, background: 'var(--tone-green-bg)', color: 'var(--tone-green-fg)' }}>{revWith(n, 'dat')} uygulandı</span>}{s.staleLines > 0 && <div className="small muted">{s.staleLines} satır Rev'den silinmiş; hesaba katılmıyor</div>}</td>
                         <td className="r num"><b>{usd(s.offer)}</b></td>
                         <td className={'r num ' + (dd > 0 ? 'up' : dd < 0 ? 'down' : 'muted')} style={{ fontWeight: 600 }}>{sg(dd)}</td>
                         <td className="r num small muted" style={{ whiteSpace: 'nowrap' }}>{am(s.personMonths)}</td>

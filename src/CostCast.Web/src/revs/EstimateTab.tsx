@@ -18,7 +18,7 @@ import { Req } from '../components/Req';
 interface Catalog { titles: { id: number; name: string; sortOrder: number }[]; units: { id: number; name: string }[]; categories: Category[] }
 
 const MN = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-const UNIT_COLORS = ['#1E3A8A', '#3B82F6', '#0E7490', '#93C5FD', '#67E8F9', '#7C3AED'];
+const UNIT_COLORS = ['var(--chart-personnel)', '#3B82F6', '#0E7490', '#93C5FD', '#67E8F9', 'var(--tone-violet-bd)'];
 
 /** Maliyet hesabı (design/Estimate.dc.html). Edits are calculated live and saved with one button. */
 export function EstimateTab() {
@@ -123,7 +123,7 @@ export function EstimateTab() {
                       const changed = diffs.length > 0;
                       const end = Math.min(dur, l.startMonth + l.months) - 1;
                       return (
-                        <tr key={i} style={{ background: changed ? '#FFFBEB' : undefined }}>
+                        <tr key={i} style={{ background: changed ? 'var(--gold-soft)' : undefined }}>
                           <td style={{ minWidth: 210 }}>
                             <select aria-label="Unvan" value={l.titleId} disabled={!edit} onChange={(e) => change(i, { titleId: Number(e.target.value) })} style={{ width: '100%' }}>
                               {cat?.titles.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -199,7 +199,7 @@ export function EstimateTab() {
                   </label>
                   <div className="other-price">
                     <label className="field grow"><Req when={edit}>Fiyat</Req>
-                      <span className="money" style={{ maxWidth: 'none', background: edit ? '#fff' : 'var(--ground)' }}>
+                      <span className="money" style={{ maxWidth: 'none', background: edit ? 'var(--surface)' : 'var(--ground)' }}>
                         <AmountInput className="num" disabled={!edit} value={o.price} placeholder="0" onChange={(n) => changeOther(i, { price: n })} />
                         <span aria-hidden="true">$</span>
                       </span>

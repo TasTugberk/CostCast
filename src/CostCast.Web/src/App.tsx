@@ -22,6 +22,7 @@ import { EstimateTab } from './revs/EstimateTab';
 import { AssumptionsTab } from './revs/AssumptionsTab';
 import { OfferTab } from './revs/OfferTab';
 import { LeaveConfirm } from './components/LeaveConfirm';
+import { ThemeToggle } from './components/ThemeToggle';
 
 export function App() {
   const { me, loading, logout } = useAuth();
@@ -54,6 +55,7 @@ export function App() {
           <span className="avatar sm" aria-hidden="true">{initials(me.displayName)}</span>
           <span className="me-name"><b>{me.displayName}</b> · {roleLabel(me.roles)}</span>
         </NavLink>
+        <ThemeToggle />
         <button className="tnav" type="button" onClick={logout}>Çıkış</button>
       </header>
       <Routes>

@@ -27,9 +27,9 @@ export const signed = (v: number) => (v > 0 ? '+' : v < 0 ? MINUS : '') + usd(Ma
 const tlN = (v: number, rate: number) => Math.round(v * rate).toLocaleString('tr-TR');
 type Shown = 'Changed' | 'Added' | 'Removed';
 export const ARTICLE_KIND: Record<Shown, { label: string; bg: string; fg: string }> = {
-  Changed: { label: 'Değişti', bg: '#DBEAFE', fg: '#1E40AF' },
-  Added: { label: 'Yeni madde', bg: '#DCFCE7', fg: '#166534' },
-  Removed: { label: 'Çıkarıldı', bg: '#FEE2E2', fg: '#991B1B' }
+  Changed: { label: 'Değişti', bg: 'var(--tone-blue-bg)', fg: 'var(--tone-blue-fg)' },
+  Added: { label: 'Yeni madde', bg: 'var(--tone-green-bg)', fg: 'var(--tone-green-fg)' },
+  Removed: { label: 'Çıkarıldı', bg: 'var(--tone-red-bg)', fg: 'var(--tone-red-fg)' }
 };
 /** Articles entered by hand say what happened through their texts: no old text = new, no new text = removed. */
 export const shownKind = (x: { kind: ArticleKind; before: string | null; after: string | null }): Shown =>
@@ -65,8 +65,8 @@ function ArticleRow({ x, before, after }: { x: Article; before: string; after: s
         {x.kind === 'AddedManually' && <span className="muted small">elle girildi</span>}
         {(x.impact === 'Cost' || x.impact === 'Time' || x.impact === 'CostAndTime') && <span className="pill" style={{ background: IMPACT_STATUS[x.impact][1], color: IMPACT_STATUS[x.impact][2] }}>{IMPACT_STATUS[x.impact][0]}</span>}
       </span>
-      {x.before && <div className="diff-before"><span className="diff-tag" style={{ color: '#991B1B' }}>{before}</span>{x.before}</div>}
-      {x.after && <div className="diff-after"><span className="diff-tag" style={{ color: '#166534' }}>{after}</span>{x.after}</div>}
+      {x.before && <div className="diff-before"><span className="diff-tag" style={{ color: 'var(--tone-red-fg)' }}>{before}</span>{x.before}</div>}
+      {x.after && <div className="diff-after"><span className="diff-tag" style={{ color: 'var(--tone-green-fg)' }}>{after}</span>{x.after}</div>}
       {(x.costLink || x.clientComment) && <span className="muted small">{x.costLink && <>Maliyette: <b className="ink">{x.costLink}</b></>}{x.costLink && x.clientComment && ' · '}{x.clientComment && <>Müşteri notu: {x.clientComment}</>}</span>}
     </div>
   );
@@ -139,7 +139,7 @@ export function ComparePage() {
                   {nums.filter((n) => n < nums[nums.length - 1]).map((n) => <option key={n} value={n}>{label(n)}</option>)}
                 </select>
               </label>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#475569" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginBottom: 11 }}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginBottom: 11 }}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
               <label><span className="lbl">Sonraki</span>
                 <select className="input" value={b.number} onChange={(e) => pickB(Number(e.target.value))}>
                   {nums.filter((n) => n > nums[0]).map((n) => <option key={n} value={n}>{label(n)}</option>)}
@@ -156,7 +156,7 @@ export function ComparePage() {
             <span className="lbl">Teklif tutarı</span>
             <span className="row" style={{ alignItems: 'baseline', gap: '8px 14px' }}>
               <span className="h num" style={{ fontSize: 22, fontWeight: 600, color: 'var(--muted)' }}>{usd(a.offer)}</span>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="sonra"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="sonra"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
               <span className="h num kpi-v gold">{usd(b.offer)}</span>
             </span>
             <span className={'num ' + (d > 0 ? 'up' : d < 0 ? 'down' : 'muted')} style={{ fontSize: 16, fontWeight: 600 }}>
@@ -183,8 +183,8 @@ export function ComparePage() {
           <div className="sec-head">
             <h2 id="wf-h" className="h side-title" style={{ fontSize: 19 }}>Fark nereden geliyor?</h2>
             <span className="row small muted" style={{ gap: '6px 16px' }}>
-              <span><i className="key" style={{ background: '#EA580C' }} />Artış</span>
-              <span><i className="key" style={{ background: '#16A34A' }} />Azalış</span>
+              <span><i className="key" style={{ background: 'var(--tone-orange-bd)' }} />Artış</span>
+              <span><i className="key" style={{ background: 'var(--tone-green-bd)' }} />Azalış</span>
               <span>Eksen {(layout.min / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} milyon $'dan başlar · etkiler kurum payı ve tolerans dahil</span>
             </span>
           </div>
@@ -193,7 +193,7 @@ export function ComparePage() {
             <div className="bridge" role="table" aria-label={`Rev.${a.number} teklifinden Rev.${b.number} teklifine adım adım değişim`}>
               {steps.map((s, i) => {
                 const v = s.to - s.from, bar = layout.bars[i];
-                const color = s.total ? (i === 0 ? '#1E3A8A' : '#CA8A04') : v > 0 ? '#EA580C' : '#16A34A';
+                const color = s.total ? (i === 0 ? 'var(--chart-personnel)' : 'var(--gold)') : v > 0 ? 'var(--tone-orange-bd)' : 'var(--tone-green-bd)';
                 return (
                   <div key={i} role="row" className={'bridge-row' + (s.total && i > 0 ? ' total' : '')}>
                     <span role="cell" className="bridge-label"><span style={{ fontWeight: s.total ? 600 : 400 }}>{s.label}</span><span className="muted small">{s.why}</span></span>

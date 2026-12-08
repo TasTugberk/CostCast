@@ -69,7 +69,7 @@ export function AssumptionsTab() {
   const share = rev.cost.cost ? (rev.cost.kurumPayi + rev.cost.tolerance) / rev.cost.cost : 0;
   // Personel, each other cost category separately, then kurum payı + tolerans.
   const cs = costSeries(cats, rev.cost, rev.others);
-  const series: Series[] = [...cs.series, { label: 'Kurum payı + tolerans', color: '#475569' }];
+  const series: Series[] = [...cs.series, { label: 'Kurum payı + tolerans', color: 'var(--chart-overhead)' }];
   const rows = groupByPeriod(cs.months.map((m) => ({ month: m.month, values: [...m.values, m.values.reduce((a, b) => a + b, 0) * share] })), mode);
   const totals = [...cs.totals, rev.cost.kurumPayi + rev.cost.tolerance];
 
@@ -83,7 +83,7 @@ export function AssumptionsTab() {
           : <input className="input num" type={opts.type ?? 'text'} inputMode={opts.type ? undefined : 'decimal'} disabled={!edit} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} style={{ width: opts.width ?? 120 }} />}
       </span>
       {edit && blank(k)
-        ? <span className="small" style={{ color: '#991b1b', fontWeight: 600 }}>Boş bırakılamaz.</span>
+        ? <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>Boş bırakılamaz.</span>
         : <span className="muted small" style={{ fontWeight: 400 }}>{hint}</span>}
     </label>
   );
@@ -131,7 +131,7 @@ export function AssumptionsTab() {
             <span className="muted">1 USD =</span>
             <input id="as-usd" className="input num" inputMode="decimal" disabled={!edit} value={f.usd} onChange={(e) => setF({ ...f, usd: e.target.value })} style={{ width: 110 }} />
             <span className="muted">₺</span>
-            {edit && blank('usd') && <span className="small" style={{ color: '#991b1b', fontWeight: 600 }}>Boş bırakılamaz.</span>}
+            {edit && blank('usd') && <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>Boş bırakılamaz.</span>}
           </span>
           <DateNote label="Kur tarihi" value={f.usdDate} editable={edit} onChange={(v) => setF({ ...f, usdDate: v })} />
           {a.titleCostTableCurrency === 'TRY' && <span className="small" style={{ color: 'var(--gold-ink)' }}>Bu Rev'in unvan maliyetleri TL girilmiş bir tablodan geldiği için personel giderleri de bu kurla USD'ye çevrilir: kur değişirse personel gideri de değişir.</span>}
@@ -166,7 +166,7 @@ export function AssumptionsTab() {
             <thead><tr><th>{mode === 'year' ? 'Yıl' : 'Dönem'}</th>{series.map((s, i) => <th key={i} className="r">{s.label}</th>)}<th className="r">Toplam</th></tr></thead>
             <tbody>
               {rows.map((r) => <tr key={r.label}><td><b>{r.label}</b>{r.part && <span className="muted small"> · {r.part}</span>}</td>{r.values.map((v, i) => <td key={i} className="r num">{usd(v)}</td>)}<td className="r num"><b>{usd(r.total)}</b></td></tr>)}
-              <tr style={{ background: 'var(--ink)', color: '#fff' }}><td><b>Teklif tutarı</b></td>{totals.map((v, i) => <td key={i} className="r num">{usd(v)}</td>)}<td className="r num"><b>{usd(rev.cost.offer)}</b></td></tr>
+              <tr style={{ background: 'var(--strong)', color: 'var(--on-strong)' }}><td><b>Teklif tutarı</b></td>{totals.map((v, i) => <td key={i} className="r num">{usd(v)}</td>)}<td className="r num"><b>{usd(rev.cost.offer)}</b></td></tr>
             </tbody>
           </table>
         </section>

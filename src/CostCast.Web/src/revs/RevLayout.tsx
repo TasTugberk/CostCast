@@ -51,7 +51,7 @@ export function RevLayout() {
             <div className="stack" style={{ gap: 6 }}>
               <span className="row" style={{ alignItems: 'center' }}>
                 <h1 className="h page-title" style={{ fontSize: 30 }}>{rev.projectName} — Rev.{rev.number}</h1>
-                <span className="pill lg" style={sent ? { background: '#DBEAFE', color: '#1E40AF' } : { background: '#FEF3C7', color: '#854D0E' }}>
+                <span className="pill lg" style={sent ? { background: 'var(--tone-blue-bg)', color: 'var(--tone-blue-fg)' } : { background: 'var(--tone-gold-bg)', color: 'var(--tone-gold-fg)' }}>
                   {sent ? `Gönderildi · ${shortDate(rev.sentOn!)}` : 'Taslak'}
                 </span>
               </span>

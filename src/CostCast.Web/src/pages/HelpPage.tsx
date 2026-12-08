@@ -18,6 +18,7 @@ const SECTIONS: Section[] = [
       <p>CostCast, müşteriye verilen teklifin maliyetini hesaplar ve müşteriyle yapılan her tur yazışmayı bir <b>Rev</b> olarak saklar. İlk teklif <b>Rev.0</b>'dır; müşteri yeni bir sözleşme ya da yeni bir fiyat istediğinde Rev.1, Rev.2… açılır. Her Rev'de müşteriden gelen belge, maliyet hesabı, varsayımlar ve bizim teklif belgemiz bir arada durur.</p>
       <p>Tüm tutarlar <b>USD</b> girilir ve gösterilir. Altında küçük puntoyla yazan TL karşılığı, o Rev'in kuruyla hesaplanır ve yalnızca bilgi içindir.</p>
       <p>Formlarda kırmızı <b>*</b> ile işaretli alanlar zorunludur; işaretsiz alanlar boş bırakılabilir.</p>
+      <p><b>Koyu tema:</b> CostCast bilgisayarınızın açık ya da koyu ayarına uyar. Üst çubuktaki ay/güneş düğmesiyle değiştirebilir, <Link to="/hesabim">Hesabım › Görünüm</Link>'den yeniden bilgisayarın ayarına bağlayabilirsiniz. Seçim o tarayıcıda saklanır.</p>
       <h3>Roller</h3>
       <table className="tbl help-tbl">
         <thead><tr><th>Rol</th><th>Ne yapar?</th></tr></thead>

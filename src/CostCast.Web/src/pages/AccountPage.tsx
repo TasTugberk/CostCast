@@ -6,6 +6,7 @@ import { initials, roleLabel, useAuth } from '../auth/AuthContext';
 import { dateTr } from '../format';
 import { daysUntil } from '../projects/types';
 import { Req } from '../components/Req';
+import { setThemeChoice, useTheme, type ThemeChoice } from '../theme';
 
 export interface AzureTokenStatus {
   enabled: boolean; perUser: boolean; hasToken: boolean; setAt: string | null; expiresOn: string | null;
@@ -16,11 +17,37 @@ const ROLE_TEXT: Record<string, string> = { ProjectManager: 'Proje yöneticisi',
 
 /** Token state in words and colours; also used for reminders elsewhere. */
 export function tokenState(s: AzureTokenStatus) {
-  if (!s.hasToken) return { kind: 'none' as const, label: 'Girilmedi', bg: '#F1F5F9', fg: '#334155' };
-  if (s.error) return { kind: 'bad' as const, label: 'Geçersiz', bg: '#FEE2E2', fg: '#991B1B' };
+  if (!s.hasToken) return { kind: 'none' as const, label: 'Girilmedi', bg: 'var(--tone-gray-bg)', fg: 'var(--tone-gray-fg)' };
+  if (s.error) return { kind: 'bad' as const, label: 'Geçersiz', bg: 'var(--tone-red-bg)', fg: 'var(--tone-red-fg)' };
   const left = s.expiresOn ? daysUntil(s.expiresOn) : null;
-  if (left !== null && left <= 14) return { kind: 'soon' as const, label: left < 0 ? 'Süresi doldu' : `${left} gün kaldı`, bg: '#FEF3C7', fg: '#854D0E' };
-  return { kind: 'ok' as const, label: 'Kayıtlı', bg: '#DCFCE7', fg: '#166534' };
+  if (left !== null && left <= 14) return { kind: 'soon' as const, label: left < 0 ? 'Süresi doldu' : `${left} gün kaldı`, bg: 'var(--tone-gold-bg)', fg: 'var(--tone-gold-fg)' };
+  return { kind: 'ok' as const, label: 'Kayıtlı', bg: 'var(--tone-green-bg)', fg: 'var(--tone-green-fg)' };
+}
+
+const THEMES: { v: ThemeChoice; label: string; hint: string }[] = [
+  { v: 'system', label: 'Bilgisayarın ayarı', hint: 'Windows açık ya da koyu ise CostCast da öyle görünür.' },
+  { v: 'light', label: 'Açık', hint: 'Her zaman açık renkler.' },
+  { v: 'dark', label: 'Koyu', hint: 'Her zaman koyu renkler.' }
+];
+
+/** Görünüm: light, dark or the computer's setting; kept in this browser (theme.ts). */
+function Appearance() {
+  const { choice } = useTheme();
+  return (
+    <section className="card pad stack" aria-labelledby="th-h" style={{ gap: 12 }}>
+      <h2 id="th-h" className="h side-title">Görünüm</h2>
+      <fieldset className="plain theme-opts">
+        <legend className="sr">Tema</legend>
+        {THEMES.map((t) => (
+          <label key={t.v} className={'opt' + (choice === t.v ? ' on' : '')}>
+            <input type="radio" name="theme" checked={choice === t.v} onChange={() => setThemeChoice(t.v)} />
+            <span className="stack" style={{ gap: 1 }}><b>{t.label}</b><span className="muted small">{t.hint}</span></span>
+          </label>
+        ))}
+      </fieldset>
+      <p className="muted small" style={{ margin: 0 }}>Seçim bu tarayıcıda saklanır. Üst çubuktaki ay/güneş düğmesiyle de değiştirebilirsiniz.</p>
+    </section>
+  );
 }
 
 /** Hesabım: who I am, and my own Azure DevOps token. */
@@ -65,7 +92,8 @@ export function AccountPage() {
       {msg && <div role="status" className="alert-ok">{msg}</div>}
 
       <div className="cols">
-        <section className="card pad stack" aria-labelledby="me-h" style={{ flex: '1 1 300px', gap: 14 }}>
+        <div className="stack" style={{ flex: '1 1 300px', gap: 20 }}>
+        <section className="card pad stack" aria-labelledby="me-h" style={{ gap: 14 }}>
           <h2 id="me-h" className="h side-title">Kimlik</h2>
           <span className="row" style={{ alignItems: 'center' }}>
             <span className="avatar" aria-hidden="true">{initials(me.displayName)}</span>
@@ -78,6 +106,8 @@ export function AccountPage() {
           </div>
           <p className="muted small" style={{ margin: 0 }}>Rolleri yönetici değiştirir. Parolanız CostCast'te saklanmaz; kurum dizini kontrol eder.</p>
         </section>
+        <Appearance />
+        </div>
 
         <section className="card pad stack" aria-labelledby="az-h" style={{ flex: '999 1 560px', gap: 16 }}>
           <div className="kv" style={{ alignItems: 'center' }}>

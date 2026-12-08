@@ -5,7 +5,7 @@ import type { Cost, OtherLine } from './types';
 export interface Category { id: number; name: string; active: boolean; lines: number }
 
 /** Personnel is navy in every chart; categories take these in their admin order. */
-export const PERSONNEL_COLOR = '#1E3A8A';
+export const PERSONNEL_COLOR = 'var(--chart-personnel)';
 const COLORS = ['#60A5FA', '#F59E0B', '#10B981', '#A855F7', '#EF4444', '#14B8A6', '#EC4899', '#84CC16', '#94A3B8', '#0EA5E9'];
 
 /** The same category always has the same color: its place in the admin's order. */

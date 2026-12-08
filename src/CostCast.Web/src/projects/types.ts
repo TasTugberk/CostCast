@@ -56,11 +56,11 @@ export interface ProjectDetail {
 export interface AzureProject { name: string; description: string | null; lastUpdated: string | null; url: string; linked: boolean }
 
 export const STATE: Record<ProjectState, { label: string; bg: string; fg: string; icon: string }> = {
-  us: { label: 'Sıra bizde', bg: '#FEF3C7', fg: '#854D0E', icon: 'M12 3v12M7 10l5 5 5-5M5 21h14' },
-  them: { label: 'Müşteride', bg: '#DBEAFE', fg: '#1E40AF', icon: 'M22 2L11 13M22 2l-7 20-4-9-9-4z' },
-  won: { label: 'Kabul edildi', bg: '#DCFCE7', fg: '#166534', icon: 'M20 6L9 17l-5-5' },
-  lost: { label: 'Kaybedildi', bg: '#FEE2E2', fg: '#991B1B', icon: 'M18 6L6 18M6 6l12 12' },
-  cancelled: { label: 'İptal edildi', bg: '#F1F5F9', fg: '#334155', icon: 'M5 12h14' }
+  us: { label: 'Sıra bizde', bg: 'var(--tone-gold-bg)', fg: 'var(--tone-gold-fg)', icon: 'M12 3v12M7 10l5 5 5-5M5 21h14' },
+  them: { label: 'Müşteride', bg: 'var(--tone-blue-bg)', fg: 'var(--tone-blue-fg)', icon: 'M22 2L11 13M22 2l-7 20-4-9-9-4z' },
+  won: { label: 'Kabul edildi', bg: 'var(--tone-green-bg)', fg: 'var(--tone-green-fg)', icon: 'M20 6L9 17l-5-5' },
+  lost: { label: 'Kaybedildi', bg: 'var(--tone-red-bg)', fg: 'var(--tone-red-fg)', icon: 'M18 6L6 18M6 6l12 12' },
+  cancelled: { label: 'İptal edildi', bg: 'var(--tone-gray-bg)', fg: 'var(--tone-gray-fg)', icon: 'M5 12h14' }
 };
 
 const SHORT = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];

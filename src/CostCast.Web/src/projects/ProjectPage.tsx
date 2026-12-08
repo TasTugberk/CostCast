@@ -11,9 +11,9 @@ import { InfoTip } from '../components/InfoTip';
 import { Req } from '../components/Req';
 
 const OUTCOMES = [
-  { v: 'Won', label: 'Kabul edildi', bg: '#DCFCE7', fg: '#166534', bd: '#16A34A' },
-  { v: 'Lost', label: 'Kaybedildi', bg: '#FEE2E2', fg: '#991B1B', bd: '#DC2626' },
-  { v: 'Cancelled', label: 'İptal edildi', bg: '#F1F5F9', fg: '#334155', bd: '#64748B' }
+  { v: 'Won', label: 'Kabul edildi', bg: 'var(--tone-green-bg)', fg: 'var(--tone-green-fg)', bd: 'var(--tone-green-bd)' },
+  { v: 'Lost', label: 'Kaybedildi', bg: 'var(--tone-red-bg)', fg: 'var(--tone-red-fg)', bd: 'var(--tone-red-bd)' },
+  { v: 'Cancelled', label: 'İptal edildi', bg: 'var(--tone-gray-bg)', fg: 'var(--tone-gray-fg)', bd: 'var(--tone-gray-bd)' }
 ] as const;
 const WHY = ['Fiyat', 'Kapsam', 'Süre', 'Rakip kurum seçildi', 'Müşteri projeden vazgeçti', 'Diğer'];
 const KIND: Record<RevSummary['kind'], string> = { Contract: 'Müşterinin sözleşmesi', PriceOnly: 'Sözleşme değişmedi', Specification: 'Şartname' };
@@ -130,10 +130,10 @@ function RevCard({ r, projectId, current }: { r: RevSummary; projectId: number; 
   const sent = r.status === 'Sent';
   return (
     <article className="card rev-card" style={current ? { borderColor: 'var(--gold)', borderWidth: 2 } : undefined}>
-      <div className="rev-head" style={current ? { background: '#FFFBEB' } : undefined}>
+      <div className="rev-head" style={current ? { background: 'var(--gold-soft)' } : undefined}>
         <span className="row" style={{ alignItems: 'center' }}>
           <span className="h rev-no">Rev.{r.number}</span>
-          <span className="pill" style={sent ? { background: '#DBEAFE', color: '#1E40AF' } : { background: '#FEF3C7', color: '#854D0E' }}>{sent && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>}{sent ? 'Gönderildi' : 'Taslak'}</span>
+          <span className="pill" style={sent ? { background: 'var(--tone-blue-bg)', color: 'var(--tone-blue-fg)' } : { background: 'var(--tone-gold-bg)', color: 'var(--tone-gold-fg)' }}>{sent && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>}{sent ? 'Gönderildi' : 'Taslak'}</span>
           <span className="muted small">{KIND[r.kind]}</span>
         </span>
         <span className="row" style={{ alignItems: 'center', gap: '0 16px' }}>
@@ -207,7 +207,7 @@ function AzureLink({ p, act }: { p: ProjectDetail; act: (fn: () => Promise<unkno
       <h2 className="h side-title">Azure DevOps projesi</h2>
       {p.azureDevOpsProject ? (
         <>
-          <span className="row" style={{ alignItems: 'center' }}><b>{p.azureDevOpsProject}</b><span className="pill" style={{ background: '#DCFCE7', color: '#166534' }}>Bağlı</span></span>
+          <span className="row" style={{ alignItems: 'center' }}><b>{p.azureDevOpsProject}</b><span className="pill" style={{ background: 'var(--tone-green-bg)', color: 'var(--tone-green-fg)' }}>Bağlı</span></span>
           <span className="muted small">Toplantı notları bu projeye görev olarak yayımlanır.</span>
           <button className="btn-sec" type="button" onClick={() => set(null, 'Azure DevOps bağlantısı kaldırıldı.')}>Bağlantıyı kaldır</button>
         </>

@@ -101,7 +101,7 @@ export function ReportsPage() {
           <section className="card" aria-labelledby="mo-h">
             <div className="sec-head">
               <h2 id="mo-h" className="h side-title" style={{ fontSize: 19 }}>Aylara göre</h2>
-              <span className="row small muted" style={{ gap: 14 }}><span><i className="key" style={{ background: '#1E3A8A' }} />Gönderilen teklifler</span><span><i className="key" style={{ background: '#16A34A' }} />Kabul edilen</span></span>
+              <span className="row small muted" style={{ gap: 14 }}><span><i className="key" style={{ background: 'var(--chart-personnel)' }} />Gönderilen teklifler</span><span><i className="key" style={{ background: 'var(--tone-green-bd)' }} />Kabul edilen</span></span>
             </div>
             <div className="sec-body">
               {r.months.every((m) => !m.sentCount && !m.wonCount && !m.lostCount)
@@ -111,8 +111,8 @@ export function ReportsPage() {
                     {r.months.map((m) => (
                       <div key={m.month} className="month">
                         <div className="month-bars">
-                          <span title={`${m.sentCount} teklif · ${usd(m.sentValue)}`} style={{ height: `${(m.sentValue / max) * 100}%`, background: '#1E3A8A' }} />
-                          <span title={`${m.wonCount} kabul · ${usd(m.wonValue)}`} style={{ height: `${(m.wonValue / max) * 100}%`, background: '#16A34A' }} />
+                          <span title={`${m.sentCount} teklif · ${usd(m.sentValue)}`} style={{ height: `${(m.sentValue / max) * 100}%`, background: 'var(--chart-personnel)' }} />
+                          <span title={`${m.wonCount} kabul · ${usd(m.wonValue)}`} style={{ height: `${(m.wonValue / max) * 100}%`, background: 'var(--tone-green-bd)' }} />
                         </div>
                         <span className="muted small">{monthLabel(m.month)}</span>
                       </div>
