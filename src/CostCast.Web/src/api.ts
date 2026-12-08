@@ -5,6 +5,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Window event sent when the server says the user is no longer signed in. */
+export const SESSION_ENDED = 'costcast:oturum-bitti';
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(path, {
     credentials: 'same-origin',
@@ -12,6 +15,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers }
   });
   if (!res.ok) {
+    // The session ended (expired cookie, signed out in another tab): the app shows the login page (AuthProvider).
+    // Sign-in calls answer 401 for a wrong password; those stay on the login page as errors.
+    if (res.status === 401 && !path.startsWith('/api/auth/')) window.dispatchEvent(new Event(SESSION_ENDED));
     let detail = '';
     try {
       const body = await res.json();

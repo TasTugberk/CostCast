@@ -197,9 +197,10 @@ export function NegotiateTab() {
         <div className="row" style={{ gap: 24, alignItems: 'flex-end' }}>
           <div className="stack" style={{ flex: '1 1 360px', gap: 8 }}>
             <div className="kv"><label htmlFor="disc" style={{ fontWeight: 600 }}>İstenen indirim</label><span className="h num" style={{ fontSize: 20, fontWeight: 600 }}>{target ? pc1(discount) : '—'}</span></div>
-            <input id="disc" className="range" type="range" min={0} max={20} step={0.5} disabled={!canEdit} value={Math.min(20, Math.round(discount * 2) / 2)}
-              aria-valuetext={target ? pc1(discount) : 'Hedef yok'} onChange={(e) => { const v = Number(e.target.value); saveTarget(v ? offer * (1 - v / 100) : null); }} />
-            <span className="kv small muted"><span>%0</span><span>%20</span></span>
+            {/* Up to %100; the end of the scale stops at %99,5 because a target of 0 $ is not a target. */}
+            <input id="disc" className="range" type="range" min={0} max={100} step={0.5} disabled={!canEdit} value={Math.min(100, Math.round(discount * 2) / 2)}
+              aria-valuetext={target ? pc1(discount) : 'Hedef yok'} onChange={(e) => { const v = Math.min(99.5, Number(e.target.value)); saveTarget(v ? offer * (1 - v / 100) : null); }} />
+            <span className="kv small muted"><span>%0</span><span>%50</span><span>%100</span></span>
             <label className="row muted" style={{ alignItems: 'center', gap: 8 }}>ya da hedef tutarı yazın
               <span className="row" style={{ alignItems: 'center', gap: 4 }}>
                 <input className="input num" inputMode="numeric" disabled={!canEdit} value={targetText} placeholder="—" style={{ width: 160, textAlign: 'right' }}
