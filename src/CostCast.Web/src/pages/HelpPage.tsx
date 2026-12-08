@@ -43,7 +43,7 @@ const SECTIONS: Section[] = [
         <li><b>Gönderildi olarak işaretleyin.</b> Belgeleri müşteriye her zamanki yoldan gönderin. Rev özetinde <b>Gönderildi olarak işaretle</b>'ye basın, <b>gönderim tarihini</b> seçin ve <b>İşaretle ve dondur</b> ile onaylayın. Rev dondurulur.</li>
         <li><b>Müşterinin yanıtı.</b> Yeni sözleşme ya da yeni fiyat isteği gelirse proje sayfasında ya da Rev özetinde <a href="#revler">Yeni Rev aç</a>'a basın; proje bitince <a href="#sonuc">sonuçlandırın</a>.</li>
       </ol>
-      <p className="muted small">Ekranlarda değiştirdikleriniz kaydet düğmesine basana kadar kaydedilmez. Kaydedilecek bir şey yoksa düğmede <b>Kaydedildi</b> yazar. Kaydetmeden başka bir sekmeye ya da sayfaya geçmek isterseniz uygulama önce sorar.</p>
+      <p className="muted small">Ekranlarda değiştirdikleriniz kaydet düğmesine basana kadar kaydedilmez. Maliyet hesabında değişiklik yapınca ekranın altında kaydet çubuğu çıkar; değişikliğin teklife etkisini de gösterir. Kaydetmeden başka bir sekmeye ya da sayfaya geçmek isterseniz uygulama önce sorar.</p>
     </>
   },
   {
