@@ -10,6 +10,7 @@ using CostCast.Infrastructure.Projects;
 namespace CostCast.Api.Projects;
 
 public sealed record SetPmsRequest(List<int> PmIds);
+public sealed record ProjectInfoRequest(string Name, string Client);
 public sealed record SetAzureRequest(string? Project);
 public sealed record CloseRequest(ProjectStatus Outcome, string? Reason, string? Note);
 
@@ -31,6 +32,13 @@ public static class ProjectEndpoints
                 if (!az.Available && !string.IsNullOrWhiteSpace(req.AzureDevOpsProject)) return AzureOff();
                 return Results.Ok(new { id = await svc.CreateAsync(Actor(me), req, ct) });
             }));
+
+        // Only a project nothing was sent from (opened by mistake); the service checks.
+        g.MapDelete("/{id:int}", (int id, ClaimsPrincipal me, ProjectService svc, CancellationToken ct) =>
+            Run(async () => { await svc.DeleteAsync(Actor(me), id, ct); return Results.NoContent(); }));
+
+        g.MapPut("/{id:int}/info", (int id, ProjectInfoRequest req, ClaimsPrincipal me, ProjectService svc, CancellationToken ct) =>
+            Run(async () => { await svc.UpdateInfoAsync(Actor(me), id, req.Name, req.Client, ct); return Results.NoContent(); }));
 
         g.MapPut("/{id:int}/pms", (int id, SetPmsRequest req, ClaimsPrincipal me, ProjectService svc, CancellationToken ct) =>
             Run(async () => { await svc.SetPmsAsync(Actor(me), id, req.PmIds ?? [], ct); return Results.NoContent(); }));
@@ -116,7 +124,7 @@ public static class ProjectEndpoints
     }
 
     private static IResult AzureOff() =>
-        Results.Problem(detail: "Azure DevOps bağlantısı bu kurulumda kapalı; proje Azure DevOps'a bağlanamaz.", statusCode: 400);
+        Results.Problem(detail: "CostCast'te Azure DevOps bağlantısı açık değil; proje Azure DevOps'a bağlanamaz.", statusCode: 400);
 
     public static Actor Actor(ClaimsPrincipal me) => new(me.UserId(),
         me.FindAll(ClaimTypes.Role).Aggregate(UserRoles.None, (acc, c) => Enum.TryParse<UserRoles>(c.Value, out var r) ? acc | r : acc));

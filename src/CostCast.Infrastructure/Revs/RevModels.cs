@@ -29,7 +29,9 @@ public sealed record CostDto(decimal Personnel, decimal Other, decimal Cost, dec
 public sealed record TitleCostUpdateDto(int NewTableId, DateOnly NewTableDate, bool? Decided, decimal OfferWithCurrent, decimal OfferWithNew);
 
 public sealed record ContractChangeDto(int Id, string ArticleNo, string? Title, ContractChangeKind Kind, string? Before, string? After, string? ClientComment, ChangeImpact Impact, string? CostLink);
-public sealed record NoteDto(int Id, string Author, DateTimeOffset CreatedAt, string Text, PublishState PublishState, int? AzureWorkItemId, string? AzureUrl, string? PublishError);
+/// <param name="CanEdit">The viewer wrote it, or is a team lead or admin: may fix or delete it.</param>
+public sealed record NoteDto(int Id, string Author, DateTimeOffset CreatedAt, string Text, PublishState PublishState, int? AzureWorkItemId, string? AzureUrl, string? PublishError,
+    DateTimeOffset? EditedAt = null, bool CanEdit = false);
 public sealed record IssueDto(int Id, string Text, string? ArticleNo, int? RevNumber, bool Done);
 public sealed record DocumentDto(int Id, DocumentKind Kind, string FileName, long Size, DateTimeOffset UploadedAt, string UploadedBy, bool Replaced, decimal? OfferAmount, string? ComparisonNote);
 public sealed record PaymentItemDto(string Condition, decimal Percent);

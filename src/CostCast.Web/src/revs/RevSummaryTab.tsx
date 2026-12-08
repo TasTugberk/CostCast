@@ -1,5 +1,6 @@
-import { useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { SKIP_LEAVE_GUARD, useLeaveGuard } from '../useLeaveGuard';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAzureEnabled } from '../azure';
 import { DateInput } from '../DateInput';
@@ -7,9 +8,10 @@ import { usd, tlOf, signedPct } from '../format';
 import { numSuffix, revWith, shortDate } from '../projects/types';
 import { Section, useRev } from './RevLayout';
 import { ARTICLE_KIND, shownKind } from './ComparePage';
-import { fileSize, type ContractChange, type Doc, type DocumentKind } from './types';
+import { fileSize, type ContractChange, type Doc, type DocumentKind, type Issue, type Note } from './types';
 import { IMPACT_OPTIONS, IMPACT_STATUS, impactDecided } from './impact';
 import { InfoTip } from '../components/InfoTip';
+import { Req, ReqNote } from '../components/Req';
 
 /** Rev özeti (design/Rev.dc.html). */
 export function RevSummaryTab() {
@@ -26,6 +28,8 @@ export function RevSummaryTab() {
   const offerDoc = current('OfferLetter');
   const offerCurrent = rev.checklist.find((s) => s.key === 'offer-letter')?.done;
   const prevOffer = rev.previous?.offer;
+  const [reasonDraft, setReasonDraft] = useState<string | null>(null);
+  useLeaveGuard(reasonDraft !== null && reasonDraft.trim() !== (rev.reason ?? ''));
 
   return (
     <>
@@ -42,14 +46,23 @@ export function RevSummaryTab() {
       {edit && tu && tu.decided !== null && (
         <div role="status" className="banner">
           <span className="grow">{tu.decided ? `Bu Rev ${shortDate(tu.newTableDate)} ${tu.newTableDate.slice(0, 4)} unvan maliyetleriyle hesaplanıyor.` : 'Bu Rev önceki unvan maliyetleri ve varsayılan maaş artışıyla devam ediyor. Gönderilince bu değerler dondurulur.'}</span>
+          {/* The choice can be changed until the Rev is sent. */}
+          {tu.decided
+            ? <button className="btn-sec" type="button" onClick={() => run(() => api(`${base}/title-costs`, { method: 'POST', body: JSON.stringify({ useNew: false }) }), 'Önceki unvan maliyetlerine dönüldü.')}>Önceki tutarlara dön</button>
+            : <button className="btn-sec" type="button" onClick={() => run(() => api(`${base}/title-costs`, { method: 'POST', body: JSON.stringify({ useNew: true }) }), 'Rev yeni unvan maliyetleriyle güncellendi.')}>Yeni tutarlarla güncelle</button>}
         </div>
       )}
 
       <div className="cols">
         <div className="stack" style={{ flex: '999 1 640px', minWidth: 0, gap: 20 }}>
           {rev.kind === 'PriceOnly' ? (
-            <Section title="Müşterinin isteği" id="gelen">
-              <p style={{ margin: 0, lineHeight: 1.6 }}>{rev.reason}</p>
+            <Section title="Müşterinin isteği" id="gelen" aside={edit && reasonDraft === null && <button className="text-btn" type="button" onClick={() => setReasonDraft(rev.reason ?? '')}>Düzelt</button>}>
+              {reasonDraft === null ? <p style={{ margin: 0, lineHeight: 1.6 }}>{rev.reason}</p> : (
+                <form className="stack" style={{ gap: 8 }} onSubmit={async (e) => { e.preventDefault(); if (await run(() => api(`${base}/info`, { method: 'PUT', body: JSON.stringify({ reason: reasonDraft, responseDue: rev.responseDue }) }), 'Müşterinin isteği düzeltildi.')) setReasonDraft(null); }}>
+                  <label className="field"><Req>Müşteri ne istedi?</Req><textarea rows={3} value={reasonDraft} autoFocus onChange={(e) => setReasonDraft(e.target.value)} /></label>
+                  <span className="row"><button className="btn-pri small-btn" type="submit" disabled={!reasonDraft.trim()}>Kaydet</button><button className="btn-sec" type="button" onClick={() => setReasonDraft(null)}>Vazgeç</button></span>
+                </form>
+              )}
               <p className="muted small">Sözleşme değişmedi; {revWith(rev.copiedFromNumber ?? 0, 'loc')} gönderilen sözleşme geçerli.</p>
               <Files kind="BackingFile" docs={rev.documents.filter((d) => d.kind === 'BackingFile')} base={base} edit={edit} label="Dayanak (isteğe bağlı): e-posta, tutanak ya da yazı" onUpload={(f) => upload('BackingFile', f, 'Dosya eklendi.')} onRemove={(d) => run(() => api(`${base}/documents/${d.id}`, { method: 'DELETE' }), 'Dosya kaldırıldı.')} />
             </Section>
@@ -127,6 +140,13 @@ function Readiness() {
   const [reason, setReason] = useState('');
   const done = rev.checklist.filter((s) => s.done).length;
   const ready = done === rev.checklist.length;
+  // Open issues don't block sending, but are worth a look first.
+  const openIssues = rev.issues.filter((i) => !i.done);
+  const issuesNote = openIssues.length > 0 && (
+    <span className="alert-warn small">
+      {openIssues.length} açık konu var: {openIssues.slice(0, 3).map((i) => i.text).join('; ')}{openIssues.length > 3 ? '…' : ''}. Göndermeden önce <a href="#acik-konular">gözden geçirin</a>; göndermeyi engellemez.
+    </span>
+  );
   const href: Record<string, string> = { 'client-file': '#gelen', request: '#gelen', articles: '#maddeler', 'title-costs': '#unvan-uyari', 'our-contract': '#bizim-sozlesme', cost: 'maliyet', 'offer-letter': 'teklif' };
 
   if (rev.status === 'Sent') {
@@ -138,7 +158,7 @@ function Readiness() {
         {rev.isLatest && rev.projectOpen && !unlock && <button className="btn-sec" type="button" onClick={() => setUnlock(true)}>Kilidi aç</button>}
         {unlock && (
           <div className="stack">
-            <label className="field">Kilidi neden açıyorsunuz? (notlara eklenir)<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Örn. yanlış teklif belgesi işaretlendi" /></label>
+            <label className="field"><Req>Kilidi neden açıyorsunuz? (notlara eklenir)</Req><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Örn. yanlış teklif belgesi işaretlendi" /></label>
             <span className="row">
               <button className="btn-pri small-btn" type="button" disabled={!reason.trim()} onClick={async () => { if (await run(() => api(`${base}/unlock`, { method: 'POST', body: JSON.stringify({ reason }) }), 'Kilit açıldı; Rev yeniden taslak.')) { setUnlock(false); setReason(''); } }}>Kilidi aç</button>
               <button className="btn-sec" type="button" onClick={() => setUnlock(false)}>Vazgeç</button>
@@ -168,11 +188,14 @@ function Readiness() {
       </ul>
       {rev.editable && !confirm && <button className="btn-gold" type="button" disabled={!ready} onClick={() => setConfirm(true)}>Gönderildi olarak işaretle</button>}
       {rev.editable && !confirm && <span className="muted small">{ready ? 'İşaretleyince bu Rev dondurulur.' : `${rev.checklist.length - done} adım eksik. Eksik adımın adına tıklayarak tamamlayın.`}</span>}
+      {rev.editable && !confirm && ready && issuesNote}
+      {rev.editable && rev.isLatest && rev.number > 0 && !confirm && <DeleteRev />}
       {confirm && (
         <div role="alertdialog" aria-labelledby="cf-h" className="confirm">
           <b id="cf-h">Rev.{rev.number} gönderildi olarak işaretlensin mi?</b>
           <span>Rev dondurulur: sözleşme, maliyet, unvan maliyetleri ve varsayımlar değiştirilemez. Toplantı notları ve açık konular eklenmeye devam eder. Daha yeni bir Rev açılmadıkça kilidi açabilirsiniz.</span>
-          <label className="field">Gönderim tarihi<DateInput value={date} onChange={setDate} /></label>
+          {issuesNote}
+          <label className="field"><Req>Gönderim tarihi</Req><DateInput value={date} onChange={setDate} /></label>
           <span className="row">
             <button className="btn-pri small-btn" type="button" onClick={async () => { if (await run(() => api(`${base}/send`, { method: 'POST', body: JSON.stringify({ sentOn: date, version: rev.version }) }), `Rev.${rev.number} gönderildi olarak işaretlendi ve donduruldu.`)) setConfirm(false); }}>İşaretle ve dondur</button>
             <button className="btn-sec" type="button" onClick={() => setConfirm(false)}>Vazgeç</button>
@@ -180,6 +203,30 @@ function Readiness() {
         </div>
       )}
     </section>
+  );
+}
+
+/** The latest draft Rev, opened by mistake or no longer needed: the project goes back to the Rev before it. */
+function DeleteRev() {
+  const { rev, base } = useRev();
+  const [ask, setAsk] = useState(false);
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+  const before = rev.number - 1;
+  if (!ask) return <>{error && <span role="alert" className="alert-error small">{error}</span>}<button className="text-btn del" type="button" style={{ alignSelf: 'flex-start' }} onClick={() => setAsk(true)}>Bu Rev'i sil</button></>;
+  return (
+    <div role="alertdialog" aria-labelledby="rd-h" className="confirm">
+      <b id="rd-h">Rev.{rev.number} silinsin mi?</b>
+      <span>Yanlışlıkla açıldıysa ya da müşteri isteğinden vazgeçtiyse silin. Maliyet hesabı, dosyaları ve notlarıyla birlikte silinir; geri getirilemez. Proje, gönderilmiş {revWith(before, 'dat')} döner; bu Rev'de açılan açık konular {revWith(before, 'dat')} taşınır.</span>
+      <span className="row">
+        <button className="btn-pri small-btn" type="button" onClick={async () => {
+          // Not through run(): it would reload this Rev, which is gone.
+          try { await api(base, { method: 'DELETE' }); navigate(`/projeler/${rev.projectId}`, { state: SKIP_LEAVE_GUARD }); }
+          catch (e) { setAsk(false); setError(e instanceof ApiError ? e.message : 'Silinemedi.'); }
+        }}>Rev'i sil</button>
+        <button className="btn-sec" type="button" onClick={() => setAsk(false)}>Vazgeç</button>
+      </span>
+    </div>
   );
 }
 
@@ -213,12 +260,13 @@ function Changes() {
       {rev.editable && !form && <button className="btn-ghost" type="button" onClick={() => setForm(true)}>+ Maddeyi elle ekle</button>}
       {form && (
         <form className="stack card pad" onSubmit={add} aria-label="Maddeyi elle ekle" style={{ background: 'var(--ground)' }}>
+          <ReqNote />
           <div className="row">
-            <label className="field" style={{ width: 120 }}>Madde no<input value={f.articleNo} onChange={(e) => setF({ ...f, articleNo: e.target.value })} placeholder="ör. 8.1" /></label>
+            <label className="field" style={{ width: 120 }}><Req>Madde no</Req><input value={f.articleNo} onChange={(e) => setF({ ...f, articleNo: e.target.value })} placeholder="ör. 8.1" /></label>
             <label className="field grow">Başlık<input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="ör. Ödeme koşulları" /></label>
           </div>
           <label className="field">Önceki metin (isteğe bağlı)<textarea rows={2} value={f.before} onChange={(e) => setF({ ...f, before: e.target.value })} /></label>
-          <label className="field">Müşterinin yeni metni<textarea rows={2} value={f.after} onChange={(e) => setF({ ...f, after: e.target.value })} /></label>
+          <label className="field"><Req>Müşterinin yeni metni</Req><textarea rows={2} value={f.after} onChange={(e) => setF({ ...f, after: e.target.value })} /></label>
           <label className="field">Müşterinin yorumu (isteğe bağlı)<input value={f.clientComment} onChange={(e) => setF({ ...f, clientComment: e.target.value })} /></label>
           <span className="row"><button className="btn-pri small-btn" type="submit" disabled={!f.articleNo.trim() || !f.after.trim()}>Listeye ekle</button><button className="btn-sec" type="button" onClick={() => setForm(false)}>Vazgeç</button></span>
         </form>
@@ -231,7 +279,7 @@ function Article({ c, open, toggle }: { c: ContractChange; open: boolean; toggle
   const { rev, base, run } = useRev();
   const st = IMPACT_STATUS[c.impact];
   return (
-    <li className="art">
+    <li className="art" id={'madde-' + c.id} style={{ scrollMarginTop: 16 }}>
       <button className="art-hd" type="button" aria-expanded={open} onClick={toggle}>
         <span aria-hidden="true" style={{ transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .2s' }}>›</span>
         <b className="h">Madde {c.articleNo}</b><span>{c.title}</span>
@@ -255,6 +303,8 @@ function Article({ c, open, toggle }: { c: ContractChange; open: boolean; toggle
               })}
             </span>
             {c.kind === 'AddedManually' && rev.editable && <button className="lnk" type="button" onClick={() => run(() => api(`${base}/changes/${c.id}`, { method: 'DELETE' }), 'Madde silindi.')}>Sil</button>}
+            {/* Something to ask the client about this article: an open issue tied to it. */}
+            {rev.projectOpen && <button className="lnk" type="button" onClick={() => startIssueFor(c.articleNo)}>Açık konu ekle</button>}
           </div>
         </div>
       )}
@@ -268,21 +318,14 @@ function Notes() {
   const [text, setText] = useState('');
   const [publish, setPublish] = useState(true);
   return (
-    <Section title="Toplantı notları" aside={<span className="muted small">Proje yöneticisi tutar · serbest metin</span>}>
+    <Section title="Toplantı notları" id="notlar" aside={<span className="muted small">Proje yöneticisi tutar · serbest metin</span>}
+      info={<InfoTip label="Toplantı notları ne işe yarar?" help="notlar" width={320}><p>Müşteriyle her görüşmeden sonra ne konuşulduğunu ve ne kararlaştırıldığını yazın. Notlar Rev gönderildikten sonra da eklenebilir.</p><p>Notu yazan kişi ya da bir takım lideri düzeltip silebilir.</p></InfoTip>}>
       <ul className="notes">
         {rev.notes.length === 0 && <li className="muted">Henüz not yok.</li>}
-        {rev.notes.map((n) => (
-          <li key={n.id}>
-            <span className="muted small">{new Date(n.createdAt).toLocaleString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} · {n.author}</span>
-            <span style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>{n.text}</span>
-            {n.publishState === 'Published' && n.azureUrl && <a className="file" href={n.azureUrl} target="_blank" rel="noreferrer">Azure DevOps · Toplantı görevi #{n.azureWorkItemId}</a>}
-            {n.publishState === 'Failed' && <span className="alert-warn small">Azure DevOps'a yayımlanamadı: {n.publishError}</span>}
-            {n.publishState === 'Pending' && azureOn && <span className="muted small">{rev.azureDevOpsProject ? 'Azure DevOps\'a yayımlanıyor…' : 'Proje Azure DevOps\'a bağlanınca yayımlanacak.'}{n.publishError ? ' ' + n.publishError : ''}</span>}
-          </li>
-        ))}
+        {rev.notes.map((n) => <NoteItem key={n.id} n={n} />)}
       </ul>
       <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (await run(() => api(`${base}/notes`, { method: 'POST', body: JSON.stringify({ text, publish: publish && !!azureOn }) }), 'Not eklendi.')) setText(''); }}>
-        <label className="field">Yeni not<textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Toplantıda ne konuşuldu, ne kararlaştırıldı?" /></label>
+        <label className="field"><Req>Yeni not</Req><textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Toplantıda ne konuşuldu, ne kararlaştırıldı?" /></label>
         <span className="row" style={{ alignItems: 'center', justifyContent: 'flex-end' }}>
           {azureOn && <label className="chk grow"><input type="checkbox" checked={publish} onChange={() => setPublish(!publish)} />
             <span className="stack" style={{ gap: 0 }}><span>Azure DevOps'a toplantı görevi olarak yayımla</span><span className="muted small">{rev.azureDevOpsProject ? rev.azureDevOpsProject : 'Proje henüz bağlı değil; bağlanınca yayımlanır'}</span></span>
@@ -294,28 +337,168 @@ function Notes() {
   );
 }
 
+/** One note: its author (or a team lead) can fix or delete it. A task already published to Azure DevOps keeps its text. */
+function NoteItem({ n }: { n: Note }) {
+  const { rev, base, run } = useRev();
+  const azureOn = useAzureEnabled();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [askDelete, setAskDelete] = useState(false);
+  const published = n.publishState === 'Published';
+  useLeaveGuard(draft !== null && draft.trim() !== n.text);
+  const when = (s: string) => new Date(s).toLocaleString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return (
+    <li>
+      <span className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <span className="muted small">{when(n.createdAt)} · {n.author}{n.editedAt && <span title={'Düzenlendi: ' + when(n.editedAt)}> · düzenlendi</span>}</span>
+        {n.canEdit && draft === null && !askDelete && (
+          <span className="row" style={{ gap: 4 }}>
+            <button className="text-btn" type="button" onClick={() => setDraft(n.text)}>Düzelt</button>
+            <button className="text-btn del" type="button" onClick={() => setAskDelete(true)}>Sil</button>
+          </span>
+        )}
+      </span>
+      {draft === null ? <span style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>{n.text}</span> : (
+        <form className="stack" style={{ gap: 8 }} onSubmit={async (e) => {
+          e.preventDefault();
+          if (await run(() => api(`${base}/notes/${n.id}`, { method: 'PUT', body: JSON.stringify({ text: draft }) }), published ? "Not düzeltildi. Azure DevOps'taki görev eski metinle kalır." : 'Not düzeltildi.')) setDraft(null);
+        }}>
+          <label className="field"><span className="sr">Notun metni</span><textarea rows={4} value={draft} autoFocus onChange={(e) => setDraft(e.target.value)} /></label>
+          {published && <span className="muted small">Azure DevOps'taki toplantı görevi değişmez; gerekirse orada da düzeltin.</span>}
+          <span className="row">
+            <button className="btn-pri small-btn" type="submit" disabled={!draft.trim() || draft.trim() === n.text}>Kaydet</button>
+            <button className="btn-sec" type="button" onClick={() => setDraft(null)}>Vazgeç</button>
+          </span>
+        </form>
+      )}
+      {askDelete && (
+        <div role="alertdialog" aria-labelledby={'nd-' + n.id} className="confirm">
+          <b id={'nd-' + n.id}>Bu not silinsin mi?</b>
+          <span>Silinen not geri getirilemez; değişiklik kaydında yalnızca başı kalır.{published ? " Azure DevOps'taki toplantı görevi silinmez." : ''}</span>
+          <span className="row">
+            <button className="btn-pri small-btn" type="button" onClick={() => run(() => api(`${base}/notes/${n.id}`, { method: 'DELETE' }), 'Not silindi.')}>Sil</button>
+            <button className="btn-sec" type="button" onClick={() => setAskDelete(false)}>Vazgeç</button>
+          </span>
+        </div>
+      )}
+      {published && n.azureUrl && <a className="file" href={n.azureUrl} target="_blank" rel="noreferrer">Azure DevOps · Toplantı görevi #{n.azureWorkItemId}</a>}
+      {n.publishState === 'Failed' && <span className="alert-warn small">Azure DevOps'a yayımlanamadı: {n.publishError}</span>}
+      {n.publishState === 'Pending' && azureOn && <span className="muted small">{rev.azureDevOpsProject ? 'Azure DevOps\'a yayımlanıyor…' : 'Proje Azure DevOps\'a bağlanınca yayımlanacak.'}{n.publishError ? ' ' + n.publishError : ''}</span>}
+    </li>
+  );
+}
+
+/** Asks the Açık konular box to start a new issue about an article (from the article's "Açık konu ekle"). */
+const NEW_ISSUE = 'costcast:acik-konu';
+export const startIssueFor = (articleNo: string) => window.dispatchEvent(new CustomEvent(NEW_ISSUE, { detail: articleNo }));
+
 function Issues() {
   const { rev, base, run } = useRev();
   const [text, setText] = useState('');
+  const [article, setArticle] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const articles = [...new Set(rev.contractChanges.map((c) => c.articleNo))];
   const open = rev.issues.filter((i) => !i.done).length;
+  useEffect(() => {
+    const start = (e: Event) => {
+      setArticle((e as CustomEvent<string>).detail);
+      input.current?.scrollIntoView({ block: 'center' });
+      input.current?.focus();
+    };
+    window.addEventListener(NEW_ISSUE, start);
+    // Opened from the project page's "gözden geçir" link (…#acik-konular): the list is drawn after loading, so scroll here.
+    if (location.hash === '#acik-konular') document.getElementById('acik-konular')?.scrollIntoView({ block: 'start' });
+    return () => window.removeEventListener(NEW_ISSUE, start);
+  }, []);
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    if (await run(() => api(`${base}/issues`, { method: 'POST', body: JSON.stringify({ text, articleNo: article || null }) }), 'Açık konu eklendi.')) { setText(''); setArticle(''); }
+  }
   return (
-    <section className="card pad stack" aria-labelledby="iss-h">
-      <div className="kv"><h2 id="iss-h" className="h side-title">Açık konular</h2><span className="muted num">{open} açık</span></div>
+    <section className="card pad stack" id="acik-konular" aria-labelledby="iss-h" style={{ scrollMarginTop: 16 }}>
+      <div className="kv"><h2 id="iss-h" className="h side-title">Açık konular
+        <InfoTip label="Açık konular ne işe yarar?" help="notlar" width={320}>
+          <p>Müşteriyle henüz netleşmemiş, takip etmeniz gereken konuların listesi; örneğin "Madde 9.3 için müşteriden yazılı onay bekleniyor". Konuyu ilgili maddeye bağlayabilirsiniz.</p>
+          <p>Konu çözülünce işaretleyin. Liste projeye aittir: sonraki Rev'lerde ve proje sayfasında da görünür. Göndermeden önce açık konular hatırlatılır ama göndermeyi engellemez.</p>
+        </InfoTip>
+      </h2><span className="muted num">{open} açık</span></div>
+      {rev.issues.length === 0 && <p className="muted small" style={{ margin: 0 }}>Müşteriyle henüz netleşmemiş konuları buraya yazın; çözülünce işaretleyin. Liste sonraki Rev'lerde de görünür.</p>}
       <ul className="issues">
-        {rev.issues.map((i) => (
-          <li key={i.id}>
-            <label className="chk" style={{ alignItems: 'flex-start' }}>
-              <input type="checkbox" checked={i.done} style={{ marginTop: 3 }} onChange={() => run(() => api(`/api/projects/${rev.projectId}/issues/${i.id}`, { method: 'PUT', body: JSON.stringify({ done: !i.done }) }))} />
-              <span className="stack" style={{ gap: 1 }}><span style={{ textDecoration: i.done ? 'line-through' : 'none', color: i.done ? 'var(--muted)' : undefined }}>{i.text}</span><span className="muted small">{i.revNumber !== null ? 'Rev.' + i.revNumber : ''}{i.articleNo ? ' · Madde ' + i.articleNo : ''}</span></span>
-            </label>
-          </li>
-        ))}
+        {rev.issues.map((i) => <IssueItem key={i.id} i={i} articles={articles} />)}
       </ul>
-      <form className="row" onSubmit={async (e) => { e.preventDefault(); if (await run(() => api(`${base}/issues`, { method: 'POST', body: JSON.stringify({ text, articleNo: null }) }))) setText(''); }}>
-        <label className="grow"><span className="sr">Yeni konu</span><input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Yeni açık konu" /></label>
-        <button className="btn-sec" type="submit" disabled={!text.trim()}>Ekle</button>
+      <form className="stack" style={{ gap: 8 }} onSubmit={add} aria-label="Açık konu ekle">
+        <label><span className="sr">Yeni konu</span><input ref={input} className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Örn. Saha testinin yeri müşteriye sorulacak" /></label>
+        <span className="row" style={{ alignItems: 'center' }}>
+          {articles.length > 0 && <ArticlePick value={article} articles={articles} onChange={setArticle} />}
+          <button className="btn-sec" type="submit" disabled={!text.trim()} style={{ marginLeft: 'auto' }}>Ekle</button>
+        </span>
       </form>
     </section>
+  );
+}
+
+function ArticlePick({ value, articles, onChange }: { value: string; articles: string[]; onChange: (v: string) => void }) {
+  return (
+    <label className="inline-field">Madde
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Bağlama</option>
+        {/* An issue about an article of an earlier Rev keeps its number even if this Rev does not list it. */}
+        {[...new Set([...articles, ...(value ? [value] : [])])].map((a) => <option key={a} value={a}>{a}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/** One open issue: tick it when solved; fix its text or article, or delete it. */
+function IssueItem({ i, articles }: { i: Issue; articles: string[] }) {
+  const { rev, run } = useRev();
+  const [draft, setDraft] = useState<{ text: string; article: string } | null>(null);
+  const [askDelete, setAskDelete] = useState(false);
+  const url = `/api/projects/${rev.projectId}/issues/${i.id}`;
+  const change = rev.contractChanges.find((c) => c.articleNo === i.articleNo);
+  if (draft) {
+    return (
+      <li>
+        <form className="stack" style={{ gap: 8, padding: '6px 0' }} onSubmit={async (e) => {
+          e.preventDefault();
+          if (await run(() => api(url, { method: 'PUT', body: JSON.stringify({ text: draft.text, articleNo: draft.article || null }) }), 'Açık konu düzeltildi.')) setDraft(null);
+        }}>
+          <label><span className="sr">Konunun metni</span><input className="input" value={draft.text} autoFocus onChange={(e) => setDraft({ ...draft, text: e.target.value })} /></label>
+          <span className="row" style={{ alignItems: 'center' }}>
+            {(articles.length > 0 || draft.article) && <ArticlePick value={draft.article} articles={articles} onChange={(a) => setDraft({ ...draft, article: a })} />}
+            <span className="row" style={{ marginLeft: 'auto' }}>
+              <button className="btn-pri small-btn" type="submit" disabled={!draft.text.trim()}>Kaydet</button>
+              <button className="btn-sec" type="button" onClick={() => setDraft(null)}>Vazgeç</button>
+            </span>
+          </span>
+        </form>
+      </li>
+    );
+  }
+  return (
+    <li>
+      <label className="chk" style={{ alignItems: 'flex-start' }}>
+        <input type="checkbox" checked={i.done} style={{ marginTop: 3 }} onChange={() => run(() => api(url, { method: 'PUT', body: JSON.stringify({ done: !i.done }) }))} />
+        <span className="stack" style={{ gap: 1 }}>
+          <span style={{ textDecoration: i.done ? 'line-through' : 'none', color: i.done ? 'var(--muted)' : undefined }}>{i.text}</span>
+          <span className="muted small">
+            {i.revNumber !== null ? 'Rev.' + i.revNumber : ''}
+            {i.articleNo && <> · {change ? <a href={'#madde-' + change.id}>Madde {i.articleNo}</a> : 'Madde ' + i.articleNo}</>}
+          </span>
+        </span>
+      </label>
+      {askDelete ? (
+        <span className="row small" style={{ alignItems: 'center', gap: 4, paddingLeft: 28 }}>
+          <span>Silinsin mi?</span>
+          <button className="text-btn del" type="button" onClick={() => run(() => api(url, { method: 'DELETE' }), 'Açık konu silindi.')}>Sil</button>
+          <button className="text-btn" type="button" onClick={() => setAskDelete(false)}>Vazgeç</button>
+        </span>
+      ) : (
+        <span className="row" style={{ gap: 4, paddingLeft: 28 }}>
+          <button className="text-btn" type="button" onClick={() => setDraft({ text: i.text, article: i.articleNo ?? '' })} aria-label={`"${i.text}" konusunu düzelt`}>Düzelt</button>
+          <button className="text-btn del" type="button" onClick={() => setAskDelete(true)} aria-label={`"${i.text}" konusunu sil`}>Sil</button>
+        </span>
+      )}
+    </li>
   );
 }
 

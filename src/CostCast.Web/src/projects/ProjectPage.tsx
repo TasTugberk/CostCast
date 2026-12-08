@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { backTo } from '../BackLink';
 import { useAzureEnabled } from '../azure';
@@ -8,11 +8,13 @@ import { usd, tlOf } from '../format';
 import { PmChip } from './ProjectsPage';
 import { period, revLine, revWith, shortDate, STATE, type AzureProject, type PersonRef, type ProjectDetail, type RevSummary } from './types';
 import { InfoTip } from '../components/InfoTip';
+import { Req } from '../components/Req';
+import { useLeaveGuard } from '../useLeaveGuard';
 
 const OUTCOMES = [
-  { v: 'Won', label: 'Kabul edildi', bg: '#DCFCE7', fg: '#166534', bd: '#16A34A' },
-  { v: 'Lost', label: 'Kaybedildi', bg: '#FEE2E2', fg: '#991B1B', bd: '#DC2626' },
-  { v: 'Cancelled', label: 'İptal edildi', bg: '#F1F5F9', fg: '#334155', bd: '#64748B' }
+  { v: 'Won', label: 'Kabul edildi', bg: 'var(--tone-green-bg)', fg: 'var(--tone-green-fg)', bd: 'var(--tone-green-bd)' },
+  { v: 'Lost', label: 'Kaybedildi', bg: 'var(--tone-red-bg)', fg: 'var(--tone-red-fg)', bd: 'var(--tone-red-bd)' },
+  { v: 'Cancelled', label: 'İptal edildi', bg: 'var(--tone-gray-bg)', fg: 'var(--tone-gray-fg)', bd: 'var(--tone-gray-bd)' }
 ] as const;
 const WHY = ['Fiyat', 'Kapsam', 'Süre', 'Rakip kurum seçildi', 'Müşteri projeden vazgeçti', 'Diğer'];
 const KIND: Record<RevSummary['kind'], string> = { Contract: 'Müşterinin sözleşmesi', PriceOnly: 'Sözleşme değişmedi', Specification: 'Şartname' };
@@ -30,7 +32,7 @@ export function ProjectPage() {
 
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     setError(''); setMsg('');
-    try { await fn(); await load(); setMsg(ok); } catch (e) { setError(e instanceof ApiError ? e.message : 'İşlem tamamlanamadı.'); }
+    try { await fn(); await load(); setMsg(ok); return true; } catch (e) { setError(e instanceof ApiError ? e.message : 'İşlem tamamlanamadı.'); return false; }
   };
 
   if (!p) return <main className="page">{error ? <div role="alert" className="alert-error">{error}</div> : <p className="muted">Yükleniyor…</p>}</main>;
@@ -106,10 +108,20 @@ export function ProjectPage() {
         </div>
         <aside className="side">
           {open && <CloseProject p={p} onDone={(m) => act(async () => {}, m)} onError={setError} />}
+          {(p.openIssues?.length ?? 0) > 0 && (
+            <section className="card pad stack" aria-labelledby="oi-h" style={{ gap: 10 }}>
+              <div className="kv"><h2 id="oi-h" className="h side-title">Açık konular<InfoTip label="Açık konular nedir?" help="notlar" width={300}><p>Müşteriyle henüz netleşmemiş konular. Rev özetinde eklenir ve çözülünce işaretlenir.</p></InfoTip></h2><span className="muted num">{p.openIssues!.length} açık</span></div>
+              <ul className="checks" style={{ paddingLeft: 18 }}>
+                {p.openIssues!.map((i) => <li key={i.id}>{i.text}<span className="muted small" style={{ display: 'inline' }}>{i.articleNo ? ' · Madde ' + i.articleNo : ''}{i.revNumber !== null ? ' · Rev.' + i.revNumber : ''}</span></li>)}
+              </ul>
+              {latest && <Link className="strong-link" style={{ alignSelf: 'flex-start' }} to={`/projeler/${p.id}/rev/${latest.number}#acik-konular`}>{revWith(latest.number, 'loc')} gözden geçir</Link>}
+            </section>
+          )}
           {azureOn && <AzureLink p={p} act={act} />}
           <Pms p={p} act={act} />
           <section className="card pad stack">
             <h2 className="h side-title">Proje bilgileri</h2>
+            <InfoEdit p={p} act={act} />
             {latest ? (
               <div className="kv"><span className="muted">Süre ({revWith(latest.number, 'loc')})</span><span className="num">{period(latest.projectStart, latest.durationMonths)}</span></div>
             ) : <div className="kv"><span className="muted">Planlanan süre</span><span className="num">{period(p.plannedStart, p.durationMonths)}</span></div>}
@@ -117,6 +129,7 @@ export function ProjectPage() {
               <span className="muted small" style={{ marginTop: -6 }}>Proje açılırken: {period(p.plannedStart, p.durationMonths)}</span>
             )}
             <div className="stack" style={{ gap: 6 }}><span className="muted">Birimler</span><span className="chips">{p.units.map((u) => <span key={u.id} className="chip sm">{u.name}</span>)}</span></div>
+            {open && p.revs.every((r) => r.status === 'Draft') && <DeleteProject p={p} onError={setError} />}
             <Link to={`/degisiklik-kaydi?proje=${p.id}`} state={backTo(`/projeler/${p.id}`, 'Proje sayfasına dön')} className="strong-link" style={{ alignSelf: 'flex-start' }}>Bu projenin değişiklik kaydı</Link>
           </section>
         </aside>
@@ -125,14 +138,51 @@ export function ProjectPage() {
   );
 }
 
+/** A project opened by mistake: nothing was sent from it yet (the server also checks the change log). */
+function DeleteProject({ p, onError }: { p: ProjectDetail; onError: (e: string) => void }) {
+  const [ask, setAsk] = useState(false);
+  const navigate = useNavigate();
+  if (!ask) return <button className="text-btn del" type="button" style={{ alignSelf: 'flex-start' }} onClick={() => setAsk(true)}>Projeyi sil</button>;
+  return (
+    <div role="alertdialog" aria-labelledby="pd-h" className="confirm">
+      <b id="pd-h">{p.name} silinsin mi?</b>
+      <span>Yanlışlıkla açılan projeler içindir. Rev'leri, maliyet hesabı, dosyaları, notları ve açık konularıyla birlikte silinir; geri getirilemez. Değişiklik kaydında kalır. Proje yürümüyorsa silmek yerine "İptal edildi" olarak sonuçlandırın; böylece raporlarda görünür.</span>
+      <span className="row">
+        <button className="btn-pri small-btn" type="button" onClick={async () => {
+          try { await api(`/api/projects/${p.id}`, { method: 'DELETE' }); navigate('/'); }
+          catch (e) { setAsk(false); onError(e instanceof ApiError ? e.message : 'Silinemedi.'); }
+        }}>Projeyi sil</button>
+        <button className="btn-sec" type="button" onClick={() => setAsk(false)}>Vazgeç</button>
+      </span>
+    </div>
+  );
+}
+
+/** Fixes the project's name or client (a typo, a client that changed its name). */
+function InfoEdit({ p, act }: { p: ProjectDetail; act: (fn: () => Promise<unknown>, ok: string) => Promise<boolean> }) {
+  const [f, setF] = useState<{ name: string; client: string } | null>(null);
+  useLeaveGuard(f !== null && (f.name.trim() !== p.name || f.client.trim() !== p.client));
+  if (!f) return <button className="text-btn" type="button" style={{ alignSelf: 'flex-start', marginTop: -8 }} onClick={() => setF({ name: p.name, client: p.client })}>Proje adını ya da müşteriyi düzelt</button>;
+  return (
+    <form className="stack" style={{ gap: 10 }} onSubmit={async (e) => { e.preventDefault(); if (await act(() => api(`/api/projects/${p.id}/info`, { method: 'PUT', body: JSON.stringify(f) }), 'Proje bilgileri kaydedildi.')) setF(null); }}>
+      <label className="field"><Req>Proje adı</Req><input value={f.name} autoFocus onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+      <label className="field"><Req>Müşteri</Req><input value={f.client} onChange={(e) => setF({ ...f, client: e.target.value })} /></label>
+      <span className="row">
+        <button className="btn-pri small-btn" type="submit" disabled={!f.name.trim() || !f.client.trim() || (f.name.trim() === p.name && f.client.trim() === p.client)}>Kaydet</button>
+        <button className="btn-sec" type="button" onClick={() => setF(null)}>Vazgeç</button>
+      </span>
+    </form>
+  );
+}
+
 function RevCard({ r, projectId, current }: { r: RevSummary; projectId: number; current: boolean }) {
   const sent = r.status === 'Sent';
   return (
     <article className="card rev-card" style={current ? { borderColor: 'var(--gold)', borderWidth: 2 } : undefined}>
-      <div className="rev-head" style={current ? { background: '#FFFBEB' } : undefined}>
+      <div className="rev-head" style={current ? { background: 'var(--gold-soft)' } : undefined}>
         <span className="row" style={{ alignItems: 'center' }}>
           <span className="h rev-no">Rev.{r.number}</span>
-          <span className="pill" style={sent ? { background: '#DBEAFE', color: '#1E40AF' } : { background: '#FEF3C7', color: '#854D0E' }}>{sent && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>}{sent ? 'Gönderildi' : 'Taslak'}</span>
+          <span className="pill" style={sent ? { background: 'var(--tone-blue-bg)', color: 'var(--tone-blue-fg)' } : { background: 'var(--tone-gold-bg)', color: 'var(--tone-gold-fg)' }}>{sent && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>}{sent ? 'Gönderildi' : 'Taslak'}</span>
           <span className="muted small">{KIND[r.kind]}</span>
         </span>
         <span className="row" style={{ alignItems: 'center', gap: '0 16px' }}>
@@ -183,7 +233,7 @@ function CloseProject({ p, onDone, onError }: { p: ProjectDetail; onDone: (m: st
       )}
       {(pick === 'Lost' || pick === 'Cancelled') && (
         <>
-          <label className="field">Neden<select value={why} onChange={(e) => setWhy(e.target.value)}>{WHY.map((w) => <option key={w}>{w}</option>)}</select></label>
+          <label className="field"><Req>Neden</Req><select value={why} onChange={(e) => setWhy(e.target.value)}>{WHY.map((w) => <option key={w}>{w}</option>)}</select></label>
           <label className="field">Kısa açıklama<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Örn. rakip teklif %18 daha düşüktü" /></label>
         </>
       )}
@@ -206,7 +256,7 @@ function AzureLink({ p, act }: { p: ProjectDetail; act: (fn: () => Promise<unkno
       <h2 className="h side-title">Azure DevOps projesi</h2>
       {p.azureDevOpsProject ? (
         <>
-          <span className="row" style={{ alignItems: 'center' }}><b>{p.azureDevOpsProject}</b><span className="pill" style={{ background: '#DCFCE7', color: '#166534' }}>Bağlı</span></span>
+          <span className="row" style={{ alignItems: 'center' }}><b>{p.azureDevOpsProject}</b><span className="pill" style={{ background: 'var(--tone-green-bg)', color: 'var(--tone-green-fg)' }}>Bağlı</span></span>
           <span className="muted small">Toplantı notları bu projeye görev olarak yayımlanır.</span>
           <button className="btn-sec" type="button" onClick={() => set(null, 'Azure DevOps bağlantısı kaldırıldı.')}>Bağlantıyı kaldır</button>
         </>

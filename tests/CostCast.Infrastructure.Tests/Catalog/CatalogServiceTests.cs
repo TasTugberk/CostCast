@@ -78,6 +78,49 @@ public class CatalogServiceTests
     }
 
     [Fact]
+    public async Task New_title_gets_a_cost_in_every_table()
+    {
+        // The table in effect today (TL) and a later one (USD): the page opens on the first, so it needs the amount too.
+        await _svc.AddTableAsync(Actor, new DateOnly(2027, 1, 1), Plus15());
+        var t = await _svc.AddTitleAsync(Actor, "Proje Asistanı", 2_000m);
+        var tables = await _svc.TablesAsync();
+        Assert.Equal(Math.Round(2_000m * 43m, 2), tables[0].Entries.Single(e => e.TitleId == t.Id).MonthlyCost);
+        Assert.Equal(2_000m, tables[1].Entries.Single(e => e.TitleId == t.Id).MonthlyCost);
+    }
+
+    [Fact]
+    public async Task Titles_and_units_can_be_renamed_and_removed_while_unused()
+    {
+        var t = await _svc.AddTitleAsync(Actor, "Proje Asistan", 2_000m);
+        Assert.Equal("Proje Asistanı", (await _svc.RenameTitleAsync(Actor, t.Id, " Proje Asistanı ")).Name);
+        Assert.Equal("Bu adla bir unvan zaten var.", (await Assert.ThrowsAsync<CatalogException>(() => _svc.RenameTitleAsync(Actor, t.Id, "araştırmacı"))).Message);
+        // A standard title stays; one a Rev uses stays (its name can still be fixed).
+        await Assert.ThrowsAsync<CatalogException>(() => _svc.DeleteTitleAsync(Actor, 1));
+        await _svc.DeleteTitleAsync(Actor, t.Id);
+        Assert.DoesNotContain(await _svc.TitlesAsync(), x => x.Id == t.Id);
+        Assert.DoesNotContain((await _svc.TablesAsync())[0].Entries, e => e.TitleId == t.Id);
+
+        var u = await _svc.AddUnitAsync(Actor, "Sistem Mühendisligi");
+        Assert.Equal("Sistem Mühendisliği", (await _svc.RenameUnitAsync(Actor, u.Id, "Sistem Mühendisliği")).Name);
+        await _svc.DeleteUnitAsync(Actor, u.Id);
+        Assert.DoesNotContain(await _svc.UnitsAsync(), x => x.Id == u.Id);
+        Assert.Contains(_db.AuditEntries, a => a.Action == "title.rename");
+        Assert.Contains(_db.AuditEntries, a => a.Action == "unit.delete");
+    }
+
+    [Fact]
+    public async Task Only_the_latest_unused_table_can_be_removed()
+    {
+        var first = (await _svc.TablesAsync())[0].Id;
+        await Assert.ThrowsAsync<CatalogException>(() => _svc.DeleteTableAsync(Actor, first)); // the only table
+        var later = await _svc.AddTableAsync(Actor, new DateOnly(2027, 1, 1), Plus15());
+        await Assert.ThrowsAsync<CatalogException>(() => _svc.DeleteTableAsync(Actor, first)); // not the latest
+        await _svc.DeleteTableAsync(Actor, later.Id);
+        Assert.Single(await _svc.TablesAsync());
+        Assert.Contains(_db.AuditEntries, a => a.Action == "title-costs.delete");
+    }
+
+    [Fact]
     public async Task Units_are_unique_ignoring_case()
     {
         await _svc.AddUnitAsync(Actor, "Sistem Mühendisliği");

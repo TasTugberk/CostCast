@@ -119,7 +119,7 @@ export function ProjectsPage() {
                   </>
                 ) : <span className="muted">Maliyet henüz girilmedi</span>}
               </div>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
             </Link>
           );
         })}
@@ -131,7 +131,7 @@ export function ProjectsPage() {
 function Step({ n, title, text, gold }: { n: number; title: string; text: string; gold?: boolean }) {
   return (
     <div className="card step-card">
-      <span className="h step-n" style={gold ? { background: '#FEF3C7', color: '#854D0E' } : undefined}>{n}</span>
+      <span className="h step-n" style={gold ? { background: 'var(--tone-gold-bg)', color: 'var(--tone-gold-fg)' } : undefined}>{n}</span>
       <span className="stack" style={{ gap: 2 }}><b>{title}</b><span className="muted">{text}</span></span>
     </div>
   );

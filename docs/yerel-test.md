@@ -116,12 +116,13 @@ Yine de denemek için:
 
 0. **Kendinize proje yöneticisi rolü verin:** ilk girişte yalnızca **Yönetici**siniz; proje açmak için proje yöneticisi gerekir. **Kullanıcılar** sayfasında kendi satırınızda **Proje yöneticisi** kutusunu işaretleyin. Bu yapılmadan **Yeni proje** sayfası sizi buraya yönlendirir.
 1. **Unvanlar ve Maliyetler:**
+   - sayfanın bugün geçerli tabloyla (**şu an geçerli**) açıldığını görün; ileri tarihli tablolar **ileri tarihli** yazar. Dörtten fazla tablo olduğunda eskiler **Daha eski tablolar** listesine geçer;
    - unvan tutarlarına bakın: USD, altında küçük puntoyla TL karşılığı;
    - unvanların altındaki **Varsayılan maaş güncellemeleri**'nde oranları aylara göre değiştirin (örneğin Ocak %10, Temmuz %8; boş ay artışsızdır) ve **Kaydet**;
    - bir **birim** ekleyin;
-   - bir tutara tıklayın (ya da **Yeni tutarlar gir**): yeni tablo son kayıttan hazırlanır; bir tutarı değiştirip kaydedin.
+   - bir tutara tıklayın (ya da **Yeni tutarlar gir**): yeni tablo son kayıttan hazırlanır; bir tutarı değiştirip **Kaydet**'e basın. Açılan soruda taslak Rev'lerin teklifinin yeni tutarlarla nasıl değişeceği listelenmeli (geçerlilik ayı Temmuz gibi bir maaş güncellemesi ayıysa çoğu düşer); sonra kaydedin.
    - **Gider kategorileri** (yönetici menüsü): bir kategori ekleyin, adını ve sırasını değiştirin, birini pasif yapın. Kullanılan bir kategorinin silinemediğini görün.
-2. **Projeler › + Yeni proje:** ad, müşteri, başlangıç, süre, proje yöneticisi ve birim seçip oluşturun.
+2. **Projeler › + Yeni proje:** ad, müşteri, başlangıç, süre, proje yöneticisi ve birim seçip oluşturun. Zorunlu alanların kırmızı `*` ile işaretli olduğunu, isteğe bağlı alanların (ikinci proje yöneticisi, son yanıt tarihi) işaretsiz olduğunu kontrol edin.
 3. **Rev.0 › Maliyet hesabı:** birkaç personel satırı ve diğer gider ekleyip kaydedin. Diğer giderlerde kategori seçin (açıklama isteğe bağlı); fiyatlar USD girilir. Grafiğin **Yıllık** açıldığını, **Altı aylık**'a geçtiğini ve kategorilerin ayrı renklerle göründüğünü kontrol edin. Teklif tutarı USD, altında TL karşılığı görünmeli.
 4. **Varsayımlar ve dönemler:** bir ayın maaş artışı oranını değiştirin, bir aya da yeni oran yazın. Teklif tutarının değiştiğini ve **"Varsayımlar ne kadar etkili?"** bölümünü kontrol edin.
 5. **Rev özeti:**
@@ -151,11 +152,14 @@ Yine de denemek için:
     - adres çubuğuna `…/yardim#maliyet` yazın: sayfa doğrudan o bölümde açılmalı.
 18. **Unvan tablosu ve maaş güncellemesi ayı** (takım lideri): **Yeni tutarlar gir**'e basın ve geçerlilik başlangıcını Ocak ya da Temmuz yapın; o ayın artışının uygulanmayacağını söyleyen uyarı çıkmalı. Vazgeç'e basın.
 19. **Pazarlık hedefi:** hedef tutar alanına teklif tutarından büyük bir sayı yazın; kaydedilmemeli ve uyarı çıkmalı.
-20. **Kaydetmeden çıkmak:** Maliyet hesabında bir sayıyı değiştirin; ekranın altında kaydet çubuğu ve teklife etkisi görünmeli. Kaydetmeden başka bir sekmeye ya da menüye tıklayın; "Değişiklikleriniz henüz kaydedilmedi" penceresi çıkmalı. **Sayfada kal** sayfada bırakmalı, **Kaydetmeden ayrıl** değişikliği kaydetmeden geçmeli. Aynısını Pazarlık'ta kaydedilmemiş bir senaryoyla deneyin.
+20. **Kaydetmeden çıkmak:** Maliyet hesabında bir sayıyı değiştirin; ekranın altında kaydet çubuğu ve teklife etkisi görünmeli. Kaydetmeden başka bir sekmeye ya da menüye tıklayın; "Değişiklikleriniz henüz kaydedilmedi" penceresi çıkmalı. **Sayfada kal** sayfada bırakmalı, **Kaydetmeden ayrıl** değişikliği kaydetmeden geçmeli. Tarayıcının **Geri** düğmesine basınca da aynı pencere çıkmalı. Aynısını Pazarlık'ta kaydedilmemiş bir senaryoyla deneyin.
 21. **Yenileme sonrası geri yükleme:** Maliyet hesabında bir değişiklik yapıp sayfayı yenileyin (tarayıcı sorarsa ayrılın). Sayfa açılınca "Kaydedilmemiş değişiklikleriniz kaldı" şeridi çıkmalı; **Geri yükle** değişikliği geri getirmeli, **Yok say** silmeli.
 22. **Uygulanan senaryo:** Pazarlık'ta bir senaryoyu kaydedip taslak Rev'e uygulayın; listede adıyla ve "Rev'e uygulandı" etiketiyle görünmeli. Satırlardaki çalışma oranını (%) değiştirince teklif ve efor değişmeli.
 23. **Raporlarda filtre:** Raporlar'daki Projeler tablosunda arama, durum ve proje yöneticisi filtrelerini deneyin; **CSV indir** yalnızca süzülen projeleri indirmeli.
 24. **Oturumun sona ermesi:** Bir sekmede çıkış yapın, diğer sekmede bir işlem yapın; giriş sayfası "Oturumunuz sona erdi" notuyla açılmalı ve giriş yapınca aynı sayfaya dönülmeli.
+25. **Koyu tema:** Üst çubukta, adınızın yanındaki ay düğmesine basın; tüm ekranlar koyu renklere geçmeli, sayfayı yenileyince koyu kalmalı. Rev'lerde, Unvanlar'da, Pazarlık'ta ve Raporlar'da yazıların, durum etiketlerinin ve grafiklerin okunabildiğini kontrol edin; teklif belgesi önizlemesi beyaz kâğıt olarak kalmalı. **Hesabım › Görünüm**'de "Bilgisayarın ayarı"nı seçince Windows'un açık/koyu ayarına uymalı.
+26. **Düzeltmek ve silmek:** Rev özetinde bir not ekleyin, **Düzelt** ile değiştirin ("düzenlendi" yazmalı) ve **Sil** ile silin. Açık konular kutusuna bir konu ekleyin ve bir maddenin altındaki **Açık konu ekle** ile maddeye bağlayın; konu proje sayfasında da görünmeli, **Düzelt** ve **Sil** çalışmalı. Rev başlığında son yanıt tarihini **Değiştir** ile güncelleyin. Proje sayfasında **Proje adını ya da müşteriyi düzelt**'i deneyin. Unvanlar'da yeni bir unvan ekleyin: tutarı şu an geçerli tabloda da görünmeli (0 değil); adını düzeltip silin. Birimlerde **Adları düzelt ya da sil**: kullanılan birim silinmemeli. Yanlışlıkla kaydedilen son tabloyu **Bu tabloyu sil** ile kaldırın.
+27. **Yanlışlıkla açılanı silmek:** Yeni bir deneme projesi açın ve proje sayfasındaki **Projeyi sil** ile silin; Projeler listesinden kalkmalı, Değişiklik kaydında "Proje silindi" görünmeli. Teklifi gönderilmiş bir projede **Projeyi sil** görünmemeli. Gönderilmiş bir Rev'den sonra yeni Rev açın ve Rev özetindeki **Bu Rev'i sil** ile silin; proje önceki Rev'e dönmeli.
 
 Bulduğunuz her sorunu şunlarla not edin:
 - hangi sayfa ve hangi adım;

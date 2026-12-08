@@ -33,10 +33,16 @@ public sealed partial class AuditService(CostCastDbContext db, TimeProvider cloc
         ["project.azure"] = ("Azure DevOps bağlantısı", "project"),
         ["project.close"] = ("Proje sonuçlandırıldı", "project"),
         ["project.reopen"] = ("Sonuç geri alındı", "project"),
+        ["project.update"] = ("Proje bilgileri değişti", "project"),
+        ["project.delete"] = ("Proje silindi", "project"),
         ["rev.open"] = ("Rev açıldı", "rev"),
         ["rev.send"] = ("Rev gönderildi", "rev"),
         ["rev.unlock"] = ("Rev kilidi açıldı", "rev"),
         ["rev.title-costs"] = ("Unvan maliyetleri kararı", "rev"),
+        ["rev.info"] = ("Rev bilgileri değişti", "rev"),
+        ["rev.delete"] = ("Rev silindi", "rev"),
+        ["rev.note-edit"] = ("Not düzeltildi", "rev"),
+        ["rev.note-delete"] = ("Not silindi", "rev"),
         ["rev.scenario"] = ("Pazarlık senaryosu uygulandı", "negotiation"),
         ["rev.upload"] = ("Dosya yüklendi", "files"),
         ["rev.remove-file"] = ("Dosya kaldırıldı", "files"),
@@ -47,6 +53,11 @@ public sealed partial class AuditService(CostCastDbContext db, TimeProvider cloc
         ["title-costs.add"] = ("Unvan maliyetleri kaydedildi", "catalog"),
         ["title.add"] = ("Unvan eklendi", "catalog"),
         ["unit.add"] = ("Birim eklendi", "catalog"),
+        ["title.rename"] = ("Unvan adı değişti", "catalog"),
+        ["title.delete"] = ("Unvan silindi", "catalog"),
+        ["unit.rename"] = ("Birim adı değişti", "catalog"),
+        ["unit.delete"] = ("Birim silindi", "catalog"),
+        ["title-costs.delete"] = ("Unvan maliyetleri tablosu silindi", "catalog"),
         ["settings.rates"] = ("Varsayılan oranlar değişti", "catalog")
     };
 

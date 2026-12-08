@@ -59,7 +59,8 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             previous,
             rev.ContractChanges.OrderBy(c => c.Id).Select(c => new ContractChangeDto(c.Id, c.ArticleNo, c.Title, c.Kind, c.Before, c.After, c.ClientComment, c.Impact, c.CostLink)).ToList(),
             rev.Notes.OrderBy(n => n.CreatedAt).Select(n => new NoteDto(n.Id, users.GetValueOrDefault(n.AuthorId, "?"), n.CreatedAt, n.Text, n.PublishState, n.AzureWorkItemId,
-                n.AzureWorkItemId is { } w && project.AzureDevOpsProject is { } ap ? azure.WorkItemUrl(ap, w) : null, n.PublishError)).ToList(),
+                n.AzureWorkItemId is { } w && project.AzureDevOpsProject is { } ap ? azure.WorkItemUrl(ap, w) : null, n.PublishError,
+                n.EditedAt, n.AuthorId == actor.Id || actor.SeesAll)).ToList(),
             issues.Select(i => new IssueDto(i.Id, i.Text, i.ArticleNo, i.RevId is { } r ? revNumbers.GetValueOrDefault(r) : null, i.Done)).ToList(),
             rev.Documents.OrderByDescending(d => d.UploadedAt).Select(d => new DocumentDto(d.Id, d.Kind, d.FileName, d.Size, d.UploadedAt, users.GetValueOrDefault(d.UploadedById, "?"), d.Replaced, d.OfferAmount, d.ComparisonNote)).ToList(),
             rev.PaymentPlan.OrderBy(p => p.SortOrder).Select(p => new PaymentItemDto(p.Condition, p.Percent)).ToList(),
@@ -388,6 +389,38 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         return note.Id;
     }
 
+    /// <summary>Fixes a note's text: its author, or a team lead / admin. A task already published to Azure DevOps keeps the old text.</summary>
+    public async Task UpdateNoteAsync(Actor actor, int projectId, int number, int noteId, string text, CancellationToken ct = default)
+    {
+        var (_, rev) = await Load(actor, projectId, number, ct, track: true);
+        var note = OwnNote(actor, rev, noteId);
+        if (string.IsNullOrWhiteSpace(text)) throw new RevException("Not boş olamaz.");
+        if (note.Text == text.Trim()) return;
+        Audit(actor, "rev.note-edit", rev, Short(note.Text));
+        note.Text = text.Trim();
+        note.EditedAt = clock.GetUtcNow();
+        await Save(ct);
+    }
+
+    /// <summary>Deletes a note: its author, or a team lead / admin. The change log keeps its beginning.</summary>
+    public async Task DeleteNoteAsync(Actor actor, int projectId, int number, int noteId, CancellationToken ct = default)
+    {
+        var (_, rev) = await Load(actor, projectId, number, ct, track: true);
+        var note = OwnNote(actor, rev, noteId);
+        Audit(actor, "rev.note-delete", rev, Short(note.Text));
+        db.Remove(note);
+        await Save(ct);
+    }
+
+    private static Note OwnNote(Actor actor, Rev rev, int noteId)
+    {
+        var note = rev.Notes.FirstOrDefault(n => n.Id == noteId) ?? throw new RevException("Not bulunamadı.", 404);
+        if (note.AuthorId != actor.Id && !actor.SeesAll) throw new RevException("Notu yalnızca yazan kişi ya da bir takım lideri değiştirebilir.", 403);
+        return note;
+    }
+
+    private static string Short(string s) => s.Length <= 80 ? s : s[..80].TrimEnd() + "…";
+
     public async Task<int> AddIssueAsync(Actor actor, int projectId, int number, string text, string? articleNo, CancellationToken ct = default)
     {
         var (project, rev) = await Load(actor, projectId, number, ct);
@@ -401,9 +434,53 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
 
     public async Task SetIssueDoneAsync(Actor actor, int projectId, int issueId, bool done, CancellationToken ct = default)
     {
-        var project = await Project(actor, projectId, ct);
-        var issue = await db.Issues.FirstOrDefaultAsync(i => i.Id == issueId && i.ProjectId == project.Id, ct) ?? throw new RevException("Konu bulunamadı.", 404);
+        var issue = await Issue(actor, projectId, issueId, ct);
         issue.Done = done;
+        await Save(ct);
+    }
+
+    /// <summary>Fixes an open issue's text and the article it is about (null: none).</summary>
+    public async Task UpdateIssueAsync(Actor actor, int projectId, int issueId, string text, string? articleNo, CancellationToken ct = default)
+    {
+        var issue = await Issue(actor, projectId, issueId, ct);
+        if (string.IsNullOrWhiteSpace(text)) throw new RevException("Konu boş olamaz.");
+        MaxLength(articleNo?.Trim(), 20, "Madde numarası");
+        issue.Text = text.Trim();
+        issue.ArticleNo = string.IsNullOrWhiteSpace(articleNo) ? null : articleNo.Trim();
+        await Save(ct);
+    }
+
+    public async Task DeleteIssueAsync(Actor actor, int projectId, int issueId, CancellationToken ct = default)
+    {
+        var issue = await Issue(actor, projectId, issueId, ct);
+        db.Issues.Remove(issue);
+        await Save(ct);
+    }
+
+    private async Task<Issue> Issue(Actor actor, int projectId, int issueId, CancellationToken ct)
+    {
+        var project = await Project(actor, projectId, ct);
+        return await db.Issues.FirstOrDefaultAsync(i => i.Id == issueId && i.ProjectId == project.Id, ct) ?? throw new RevException("Konu bulunamadı.", 404);
+    }
+
+    /// <summary>
+    /// Fixes what was entered when the Rev was opened: the client's request (price-only Revs) and the reply date the client
+    /// expects. Draft Revs only; a sent Rev keeps what it was sent with.
+    /// </summary>
+    public async Task UpdateRevInfoAsync(Actor actor, int projectId, int number, string? reason, DateOnly? responseDue, CancellationToken ct = default)
+    {
+        var (_, rev) = await LoadForEdit(actor, projectId, number, null, ct);
+        if (rev.Kind == RevKind.PriceOnly)
+        {
+            if (string.IsNullOrWhiteSpace(reason)) throw new RevException("Müşterinin ne istediğini yazın.");
+            MaxLength(reason.Trim(), 2000, "Müşterinin isteği");
+        }
+        var newReason = rev.Kind == RevKind.PriceOnly ? reason!.Trim() : rev.Reason;
+        if (newReason == rev.Reason && responseDue == rev.ResponseDue) return;
+        Audit(actor, "rev.info", rev, $"Rev.{rev.Number}" + (newReason != rev.Reason ? " · " + Short(newReason ?? "") : "")
+            + (responseDue != rev.ResponseDue ? " · son yanıt " + (responseDue?.ToString("yyyy-MM-dd") ?? "yok") : ""));
+        (rev.Reason, rev.ResponseDue) = (newReason, responseDue);
+        Touch(rev);
         await Save(ct);
     }
 
@@ -439,6 +516,23 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
         rev.SentById = null;
         rev.Notes.Add(new Note { RevId = rev.Id, AuthorId = actor.Id, CreatedAt = clock.GetUtcNow(), Text = "Kilit açıldı: " + reason.Trim(), PublishState = PublishState.NotRequested });
         Audit(actor, "rev.unlock", rev, reason.Trim());
+        await Save(ct);
+    }
+
+    /// <summary>
+    /// Deletes the latest Rev while it is a draft (opened by mistake, or the client withdrew the request); the project goes
+    /// back to the Rev before it, which was sent. Rev.0 is not deleted: the project itself is. Open issues raised in it
+    /// move to the Rev before it; the change log keeps a line.
+    /// </summary>
+    public async Task DeleteLatestDraftAsync(Actor actor, int projectId, int number, CancellationToken ct = default)
+    {
+        var (project, rev) = await LoadForEdit(actor, projectId, number, null, ct);
+        if (rev.Number == 0) throw new RevException("Rev.0 silinmez; proje yanlışlıkla açıldıysa proje sayfasından projeyi silin.");
+        if (project.Revs.Any(r => r.Number > rev.Number)) throw new RevException("Yalnızca en son Rev silinebilir.", 409);
+        var before = project.Revs.Where(r => r.Number < rev.Number).OrderByDescending(r => r.Number).First();
+        foreach (var i in await db.Issues.Where(i => i.RevId == rev.Id).ToListAsync(ct)) i.RevId = before.Id;
+        db.Revs.Remove(rev);
+        Audit(actor, "rev.delete", rev, $"Rev.{rev.Number} · " + (rev.Kind == RevKind.PriceOnly ? Short(rev.Reason ?? "") : rev.Kind.ToString()));
         await Save(ct);
     }
 

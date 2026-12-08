@@ -2,21 +2,21 @@ import type { ChangeImpact } from './types';
 
 /** Answers to "Maliyeti ya da süreyi etkiliyor mu?" (one question per changed article). */
 export const IMPACT_OPTIONS: { v: ChangeImpact; label: string; bg: string; fg: string; bd: string }[] = [
-  { v: 'Cost', label: 'Maliyet', bg: '#FFEDD5', fg: '#9A3412', bd: '#EA580C' },
-  { v: 'Time', label: 'Süre', bg: '#EDE9FE', fg: '#5B21B6', bd: '#7C3AED' },
-  { v: 'CostAndTime', label: 'Maliyet ve süre', bg: '#FCE7F3', fg: '#9D174D', bd: '#DB2777' },
-  { v: 'No', label: 'Etkilemiyor', bg: '#DCFCE7', fg: '#166534', bd: '#16A34A' },
-  { v: 'Unknown', label: 'Henüz bilinmiyor', bg: '#E2E8F0', fg: '#0F172A', bd: '#334155' }
+  { v: 'Cost', label: 'Maliyet', bg: 'var(--tone-orange-bg)', fg: 'var(--tone-orange-fg)', bd: 'var(--tone-orange-bd)' },
+  { v: 'Time', label: 'Süre', bg: 'var(--tone-violet-bg)', fg: 'var(--tone-violet-fg)', bd: 'var(--tone-violet-bd)' },
+  { v: 'CostAndTime', label: 'Maliyet ve süre', bg: 'var(--tone-pink-bg)', fg: 'var(--tone-pink-fg)', bd: 'var(--tone-pink-bd)' },
+  { v: 'No', label: 'Etkilemiyor', bg: 'var(--tone-green-bg)', fg: 'var(--tone-green-fg)', bd: 'var(--tone-green-bd)' },
+  { v: 'Unknown', label: 'Henüz bilinmiyor', bg: 'var(--tone-slate-bg)', fg: 'var(--tone-slate-fg)', bd: 'var(--tone-slate-bd)' }
 ];
 
 /** Pill text and colors (label, background, text) of each answer. */
 export const IMPACT_STATUS: Record<ChangeImpact, [string, string, string]> = {
-  Cost: ['Maliyeti etkiliyor', '#FFF7ED', '#9A3412'],
-  Time: ['Süreyi etkiliyor', '#F5F3FF', '#5B21B6'],
-  CostAndTime: ['Maliyeti ve süreyi etkiliyor', '#FDF2F8', '#9D174D'],
-  No: ['Etkilemiyor', '#F0FDF4', '#166534'],
-  Unknown: ['Henüz bilinmiyor', '#F1F5F9', '#334155'],
-  NotEvaluated: ['Değerlendirilmedi', '#FFFBEB', '#854D0E']
+  Cost: ['Maliyeti etkiliyor', 'var(--warn-soft)', 'var(--tone-orange-fg)'],
+  Time: ['Süreyi etkiliyor', 'var(--tone-violet-soft)', 'var(--tone-violet-fg)'],
+  CostAndTime: ['Maliyeti ve süreyi etkiliyor', 'var(--tone-pink-soft)', 'var(--tone-pink-fg)'],
+  No: ['Etkilemiyor', 'var(--ok-soft)', 'var(--tone-green-fg)'],
+  Unknown: ['Henüz bilinmiyor', 'var(--tone-gray-bg)', 'var(--tone-gray-fg)'],
+  NotEvaluated: ['Değerlendirilmedi', 'var(--gold-soft)', 'var(--tone-gold-fg)']
 };
 
 /** Answered for good (an effect or "Etkilemiyor"); same rule as the server's checklist. */

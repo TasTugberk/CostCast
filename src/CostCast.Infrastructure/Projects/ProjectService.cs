@@ -26,7 +26,10 @@ public sealed record ProjectListItem(int Id, string Name, string Client, string 
 
 public sealed record ProjectDetail(int Id, string Name, string Client, string State, ProjectStatus Status, string? OutcomeReason, string? OutcomeNote,
     DateTimeOffset? ClosedAt, List<PersonRef> Pms, List<PersonRef> Units, DateOnly PlannedStart, int DurationMonths, string? AzureDevOpsProject,
-    DateTimeOffset CreatedAt, List<RevSummary> Revs, decimal UsdRate);
+    DateTimeOffset CreatedAt, List<RevSummary> Revs, decimal UsdRate, List<OpenIssueRow>? OpenIssues = null);
+
+/// <summary>An open issue (Açık konu) on the project page: what, about which article, opened in which Rev.</summary>
+public sealed record OpenIssueRow(int Id, string Text, string? ArticleNo, int? RevNumber);
 
 public sealed record NewProject(string Name, string Client, DateOnly PlannedStart, int DurationMonths, List<int> PmIds, List<int> UnitIds,
     RevKind FirstRevKind, DateOnly? ResponseDue, string? AzureDevOpsProject);
@@ -71,7 +74,14 @@ public sealed class ProjectService(CostCastDbContext db, RevCalculator calc, Tim
         return new ProjectDetail(p.Id, p.Name, p.Client, State(p, p.Revs.OrderByDescending(r => r.Number).FirstOrDefault()), p.Status,
             p.OutcomeReason, p.OutcomeNote, p.ClosedAt, Pms(p),
             p.Units.Select(u => new PersonRef(u.UnitId, u.Unit!.Name)).OrderBy(u => u.Name).ToList(),
-            p.PlannedStart, p.DurationMonths, p.AzureDevOpsProject, p.CreatedAt, revs, usd);
+            p.PlannedStart, p.DurationMonths, p.AzureDevOpsProject, p.CreatedAt, revs, usd, await OpenIssues(p, ct));
+    }
+
+    private async Task<List<OpenIssueRow>> OpenIssues(Project p, CancellationToken ct)
+    {
+        var numbers = p.Revs.ToDictionary(r => r.Id, r => r.Number);
+        return (await db.Issues.AsNoTracking().Where(i => i.ProjectId == p.Id && !i.Done).OrderBy(i => i.Id).ToListAsync(ct))
+            .Select(i => new OpenIssueRow(i.Id, i.Text, i.ArticleNo, i.RevId is { } r ? numbers.GetValueOrDefault(r) : null)).ToList();
     }
 
     /// <summary>Creates the project and its first round, Rev.0 (draft), with today's default rates and the latest title costs.</summary>
@@ -176,6 +186,38 @@ public sealed class ProjectService(CostCastDbContext db, RevCalculator calc, Tim
         p.OutcomeNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         p.ClosedAt = clock.GetUtcNow();
         Audit(actor, "project.close", p, outcome + (p.OutcomeReason is null ? "" : " · " + p.OutcomeReason));
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Fixes the project's name or client (a typo, a client that changed its name). Shown everywhere, sent Revs too.</summary>
+    public async Task UpdateInfoAsync(Actor actor, int id, string name, string client, CancellationToken ct = default)
+    {
+        var p = await Load(actor, id, ct, track: true);
+        name = (name ?? "").Trim();
+        client = (client ?? "").Trim();
+        if (name.Length == 0) throw new ProjectException("Proje adını girin.");
+        if (client.Length == 0) throw new ProjectException("Müşteriyi girin.");
+        if (name.Length > 200 || client.Length > 200) throw new ProjectException("Proje adı ve müşteri en fazla 200 karakter olabilir.");
+        if (name == p.Name && client == p.Client) return;
+        if (await db.Projects.AnyAsync(x => x.Id != id && x.Name == name && x.Client == client && x.Status == ProjectStatus.Open, ct))
+            throw new ProjectException("Bu müşteriyle aynı adda açık bir proje zaten var.");
+        Audit(actor, "project.update", p, $"{p.Name} · {p.Client} → {name} · {client}");
+        (p.Name, p.Client) = (name, client);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Deletes a project opened by mistake: open, and no Rev ever marked as sent (an offer the client received stays).
+    /// Everything of it goes (Revs, files, notes, issues); the change log keeps its entries and records the deletion.
+    /// </summary>
+    public async Task DeleteAsync(Actor actor, int id, CancellationToken ct = default)
+    {
+        var p = await Load(actor, id, ct, track: true);
+        if (p.Status != ProjectStatus.Open) throw new ProjectException("Sonuçlandırılmış proje silinemez; raporlarda yer alır.");
+        if (p.Revs.Any(r => r.Status == RevStatus.Sent || r.SentOn is not null) || await db.AuditEntries.AnyAsync(a => a.ProjectId == id && a.Action == "rev.send", ct))
+            throw new ProjectException("Müşteriye teklif gönderilmiş bir proje silinemez. Proje yürümüyorsa \"İptal edildi\" olarak sonuçlandırın.");
+        db.Projects.Remove(p);
+        db.AuditEntries.Add(new AuditEntry { At = clock.GetUtcNow(), UserId = actor.Id, Action = "project.delete", Entity = "Project", EntityId = p.Id, Details = $"{p.Name} · {p.Client}" });
         await db.SaveChangesAsync(ct);
     }
 

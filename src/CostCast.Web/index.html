@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>CostCast</title>
+    <!-- A theme chosen in this browser (theme.ts) is set before the page draws, so a dark page does not flash white. -->
+    <script>try { var t = localStorage.getItem('costcast:tema'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
   </head>
   <body>
     <div id="root"></div>

@@ -11,13 +11,13 @@ interface Page { items: Item[]; total: number; page: number; pageSize: number; u
 
 /** Colours per kind of action (same family as the status pills). */
 export const CATEGORY: Record<string, { label: string; bg: string; fg: string; leadOnly?: boolean }> = {
-  project: { label: 'Proje', bg: '#DBEAFE', fg: '#1E40AF' },
-  rev: { label: 'Rev', bg: '#FEF3C7', fg: '#854D0E' },
-  files: { label: 'Dosyalar', bg: '#F1F5F9', fg: '#334155' },
-  negotiation: { label: 'Pazarlık', bg: '#EDE9FE', fg: '#5B21B6' },
-  users: { label: 'Kullanıcılar', bg: '#FEE2E2', fg: '#991B1B', leadOnly: true },
-  catalog: { label: 'Unvanlar ve oranlar', bg: '#CCFBF1', fg: '#115E59', leadOnly: true },
-  other: { label: 'Diğer', bg: '#F1F5F9', fg: '#334155' }
+  project: { label: 'Proje', bg: 'var(--tone-blue-bg)', fg: 'var(--tone-blue-fg)' },
+  rev: { label: 'Rev', bg: 'var(--tone-gold-bg)', fg: 'var(--tone-gold-fg)' },
+  files: { label: 'Dosyalar', bg: 'var(--tone-gray-bg)', fg: 'var(--tone-gray-fg)' },
+  negotiation: { label: 'Pazarlık', bg: 'var(--tone-violet-bg)', fg: 'var(--tone-violet-fg)' },
+  users: { label: 'Kullanıcılar', bg: 'var(--tone-red-bg)', fg: 'var(--tone-red-fg)', leadOnly: true },
+  catalog: { label: 'Unvanlar ve oranlar', bg: 'var(--tone-teal-bg)', fg: 'var(--tone-teal-fg)', leadOnly: true },
+  other: { label: 'Diğer', bg: 'var(--tone-gray-bg)', fg: 'var(--tone-gray-fg)' }
 };
 
 const FILTERS = ['kisi', 'proje', 'tur', 'baslangic', 'bitis', 'ara'] as const;

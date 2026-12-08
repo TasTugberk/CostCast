@@ -60,7 +60,10 @@ public sealed class CatalogService(CostCastDbContext db, TimeProvider clock)
         return (await TablesAsync(ct)).Single(t => t.Id == table.Id);
     }
 
-    /// <summary>A new title becomes selectable in all projects; its cost is added to the latest table.</summary>
+    /// <summary>
+    /// A new title becomes selectable in all projects. Its cost goes into every table, so a Rev on any table can use it
+    /// and the table in effect today shows it (a TL table gets it at the default rate).
+    /// </summary>
     public async Task<TitleRow> AddTitleAsync(int actorId, string name, decimal monthlyCost, CancellationToken ct = default)
     {
         name = (name ?? "").Trim();
@@ -70,14 +73,15 @@ public sealed class CatalogService(CostCastDbContext db, TimeProvider clock)
         var names = await db.Titles.Select(t => t.Name).ToListAsync(ct);
         if (names.Any(n => n.ToLower(Domain.Formatting.Tr.Culture) == lower)) throw new CatalogException("Bu adla bir unvan zaten var.");
 
-        var latest = await db.TitleCostTables.Include(t => t.Entries).OrderByDescending(t => t.EffectiveFrom).FirstOrDefaultAsync(ct)
-            ?? throw new CatalogException("Önce bir unvan maliyetleri tablosu kaydedin.");
+        var tables = await db.TitleCostTables.Include(t => t.Entries).ToListAsync(ct);
+        if (tables.Count == 0) throw new CatalogException("Önce bir unvan maliyetleri tablosu kaydedin.");
         var title = new Title { Name = name, SortOrder = (await db.Titles.MaxAsync(t => (int?)t.SortOrder, ct) ?? 0) + 1 };
         db.Titles.Add(title);
         await db.SaveChangesAsync(ct);
         // The cost is always entered in USD. A TL table (saved before the switch to USD) gets it at the default rate.
-        var stored = latest.Currency == Currencies.Try ? monthlyCost * (await db.Settings.SingleAsync(ct)).UsdRate : monthlyCost;
-        latest.Entries.Add(new TitleCostEntry { TitleId = title.Id, MonthlyCost = Math.Round(stored, 2) });
+        var rate = (await db.Settings.SingleAsync(ct)).UsdRate;
+        foreach (var t in tables)
+            t.Entries.Add(new TitleCostEntry { TitleId = title.Id, MonthlyCost = Math.Round(t.Currency == Currencies.Try ? monthlyCost * rate : monthlyCost, 2) });
         Audit(actorId, "title.add", $"{name} · {Domain.Formatting.Tr.Usd(monthlyCost)}");
         await db.SaveChangesAsync(ct);
         return new TitleRow(title.Id, title.Name, false, title.SortOrder);
@@ -95,6 +99,90 @@ public sealed class CatalogService(CostCastDbContext db, TimeProvider clock)
         Audit(actorId, "unit.add", name);
         await db.SaveChangesAsync(ct);
         return new UnitRow(unit.Id, unit.Name);
+    }
+
+    /// <summary>Fixes a title's name; the new name shows in every Rev, sent ones too.</summary>
+    public async Task<TitleRow> RenameTitleAsync(int actorId, int id, string name, CancellationToken ct = default)
+    {
+        var title = await db.Titles.FirstOrDefaultAsync(t => t.Id == id, ct) ?? throw new CatalogException("Unvan bulunamadı.");
+        name = (name ?? "").Trim();
+        if (name.Length == 0) throw new CatalogException("Unvan adını girin.");
+        if (name.Length > 200) throw new CatalogException("Unvan adı en fazla 200 karakter olabilir.");
+        var lower = name.ToLower(Domain.Formatting.Tr.Culture);
+        if ((await db.Titles.Where(t => t.Id != id).Select(t => t.Name).ToListAsync(ct)).Any(n => n.ToLower(Domain.Formatting.Tr.Culture) == lower))
+            throw new CatalogException("Bu adla bir unvan zaten var.");
+        if (title.Name != name)
+        {
+            Audit(actorId, "title.rename", $"{title.Name} → {name}");
+            title.Name = name;
+            await db.SaveChangesAsync(ct);
+        }
+        return new TitleRow(title.Id, title.Name, title.Predefined, title.SortOrder);
+    }
+
+    /// <summary>Removes a title added by mistake: one no Rev uses (its amounts go from every table). The five standard titles stay.</summary>
+    public async Task DeleteTitleAsync(int actorId, int id, CancellationToken ct = default)
+    {
+        var title = await db.Titles.FirstOrDefaultAsync(t => t.Id == id, ct) ?? throw new CatalogException("Unvan bulunamadı.");
+        if (title.Predefined) throw new CatalogException("Standart unvanlar silinemez; yalnızca sonradan eklenen unvanlar silinebilir.");
+        if (await db.Set<PersonnelLine>().AnyAsync(l => l.TitleId == id, ct))
+            throw new CatalogException($"{title.Name} bir Rev'in maliyet hesabında kullanılıyor; silinemez. Adını düzeltebilirsiniz.");
+        db.RemoveRange(await db.Set<TitleCostEntry>().Where(e => e.TitleId == id).ToListAsync(ct));
+        db.Titles.Remove(title);
+        Audit(actorId, "title.delete", title.Name);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Fixes a unit's name; the new name shows in every project and Rev.</summary>
+    public async Task<UnitRow> RenameUnitAsync(int actorId, int id, string name, CancellationToken ct = default)
+    {
+        var unit = await db.Units.FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw new CatalogException("Birim bulunamadı.");
+        name = (name ?? "").Trim();
+        if (name.Length == 0) throw new CatalogException("Birim adını girin.");
+        if (name.Length > 200) throw new CatalogException("Birim adı en fazla 200 karakter olabilir.");
+        var lower = name.ToLower(Domain.Formatting.Tr.Culture);
+        if ((await db.Units.Where(u => u.Id != id).Select(u => u.Name).ToListAsync(ct)).Any(n => n.ToLower(Domain.Formatting.Tr.Culture) == lower))
+            throw new CatalogException("Bu adla bir birim zaten var.");
+        if (unit.Name != name)
+        {
+            Audit(actorId, "unit.rename", $"{unit.Name} → {name}");
+            unit.Name = name;
+            await db.SaveChangesAsync(ct);
+        }
+        return new UnitRow(unit.Id, unit.Name);
+    }
+
+    /// <summary>Removes a unit added by mistake: one no project and no Rev uses.</summary>
+    public async Task DeleteUnitAsync(int actorId, int id, CancellationToken ct = default)
+    {
+        var unit = await db.Units.FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw new CatalogException("Birim bulunamadı.");
+        if (await db.Set<ProjectUnit>().AnyAsync(u => u.UnitId == id, ct) || await db.Set<PersonnelLine>().AnyAsync(l => l.UnitId == id, ct))
+            throw new CatalogException($"{unit.Name} bir projede kullanılıyor; silinemez. Adını düzeltebilirsiniz.");
+        db.Units.Remove(unit);
+        Audit(actorId, "unit.delete", unit.Name);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Removes the latest table when it was saved by mistake and no Rev uses it. A draft Rev that moved to it goes back
+    /// to its earlier amounts first; a decision made against it is cleared.
+    /// </summary>
+    public async Task DeleteTableAsync(int actorId, int id, CancellationToken ct = default)
+    {
+        var tables = await db.TitleCostTables.OrderBy(t => t.EffectiveFrom).ToListAsync(ct);
+        var table = tables.FirstOrDefault(t => t.Id == id) ?? throw new CatalogException("Tablo bulunamadı.");
+        if (tables.Count == 1) throw new CatalogException("Tek tablo silinemez.");
+        if (table != tables[^1]) throw new CatalogException("Yalnızca en son kaydedilen tablo silinebilir.");
+        var using_ = await db.Revs.Where(r => r.Assumptions.TitleCostTableId == id).Include(r => r.Project)
+            .Select(r => r.Project!.Name + " Rev." + r.Number).ToListAsync(ct);
+        if (using_.Count > 0)
+            throw new CatalogException($"Bu tabloyu {using_.Count} Rev kullanıyor ({string.Join(", ", using_.Take(3))}{(using_.Count > 3 ? "…" : "")}); silinemez. "
+                + "Bu Rev'ler taslaksa önce onlarda eski tutarlara dönün.");
+        foreach (var r in await db.Revs.Where(r => r.TitleCostDecisionTableId == id).ToListAsync(ct))
+            (r.UsesNewTitleCosts, r.TitleCostDecisionTableId, r.TitleCostBaseTableId) = (null, null, null);
+        db.TitleCostTables.Remove(table);
+        Audit(actorId, "title-costs.delete", $"{table.EffectiveFrom:yyyy-MM-dd} tablosu");
+        await db.SaveChangesAsync(ct);
     }
 
     // ---------------------------------------------------------------- Diğer gider kategorileri (admins)

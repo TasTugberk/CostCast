@@ -67,7 +67,8 @@ public sealed partial class RevService
         var (project, rev) = await Load(actor, projectId, number, ct);
         var ctx = await ScenarioContext(rev, ct);
         var scenarios = await db.Set<Scenario>().AsNoTracking().Where(s => s.RevId == rev.Id).OrderBy(s => s.CreatedAt).ToListAsync(ct);
-        var users = await db.Users.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
+        await NameOldScenarios(rev, ctx, scenarios, ct);
+        var users =await db.Users.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
         var latest = project.Revs.Max(r => r.Number);
         var open = project.Status == ProjectStatus.Open;
         var baseResult = ctx.Calculate(ScenarioChanges.None).Cost;
@@ -87,6 +88,47 @@ public sealed partial class RevService
                 return new ScenarioDto(s.Id, s.Note, s.CreatedAt, users.GetValueOrDefault(s.CreatedById, "?"), s.Changes,
                     applied && s.Name is { } saved ? saved : ctx.Describe(s.Changes, rev.Number), r.Offer, r.PersonMonths, ctx.StaleLines(s.Changes), applied);
             }).ToList());
+    }
+
+    /// <summary>
+    /// Scenarios saved before names were kept (no name, never marked applied) get them once, the first time the list is
+    /// read. One the Rev now equals, with a scenario applied to this Rev after it was saved, is taken as the one applied:
+    /// it gets that time and the name from the change log ("Rev.0: 20 ay · … · 900.000 $ → 850.000 $").
+    /// The others get their name as of now, so this is not done again.
+    /// </summary>
+    private async Task NameOldScenarios(Rev rev, ScenarioCalc ctx, List<Scenario> scenarios, CancellationToken ct)
+    {
+        var old = scenarios.Where(s => s.Name is null && s.AppliedAt is null).ToList();
+        if (old.Count == 0) return;
+        var log = await db.AuditEntries.AsNoTracking().Where(e => e.Action == "rev.scenario" && e.Entity == "Rev" && e.EntityId == rev.Id)
+            .OrderBy(e => e.At).ToListAsync(ct);
+        foreach (var s in old)
+        {
+            var entry = ctx.IsEmpty(s.Changes) ? log.FirstOrDefault(e => e.At >= s.CreatedAt) : null;
+            s.AppliedAt = entry?.At;
+            s.Name = entry is not null ? NameFromLog(entry.Details) ?? ctx.Describe(s.Changes, rev.Number) : ctx.Describe(s.Changes, rev.Number);
+            db.Attach(s);
+            db.Entry(s).Property(x => x.Name).IsModified = true;
+            db.Entry(s).Property(x => x.AppliedAt).IsModified = true;
+        }
+        await db.SaveChangesAsync(ct);
+        foreach (var s in old) db.Entry(s).State = EntityState.Detached;
+    }
+
+    /// <summary>
+    /// "Rev.0: 20 ay · Yazılım 5 → 4 kişi · 900.000 $ → 850.000 $" → "20 ay · Yazılım 5 → 4 kişi".
+    /// Early entries described the Rev after applying ("Rev.0: Rev.0 ile aynı · …"); then the offers are all that is
+    /// known: "Teklif 900.000 $ → 850.000 $".
+    /// </summary>
+    public static string? NameFromLog(string? details)
+    {
+        if (details is null) return null;
+        var colon = details.IndexOf(": ", StringComparison.Ordinal);
+        var lastDot = details.LastIndexOf(" · ", StringComparison.Ordinal);
+        if (colon < 0 || lastDot <= colon + 2) return null;
+        var name = details[(colon + 2)..lastDot].Trim();
+        if (name.EndsWith(" ile aynı", StringComparison.Ordinal)) name = "Teklif " + details[(lastDot + 3)..].Trim();
+        return name.Length is > 0 and <= 500 ? name : null;
     }
 
     /// <summary>Calculates a scenario without storing anything (live totals while the PM tries changes).</summary>
