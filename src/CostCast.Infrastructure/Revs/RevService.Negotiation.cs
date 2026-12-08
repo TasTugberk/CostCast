@@ -11,8 +11,9 @@ public sealed record NegotiationLineDto(int Id, int UnitId, string Unit, string 
 public sealed record NegotiationOtherDto(int Id, string Name, decimal Price, int PurchaseMonth);
 
 /// <param name="StaleLines">Lines the scenario changes that are no longer in the Rev (ignored when calculating).</param>
+/// <param name="Applied">Applied to the Rev, and the Rev still equals it; Name is then the name it had when saved.</param>
 public sealed record ScenarioDto(int Id, string Note, DateTimeOffset CreatedAt, string CreatedBy, ScenarioChanges Changes,
-    string Name, decimal Offer, decimal PersonMonths, int StaleLines);
+    string Name, decimal Offer, decimal PersonMonths, int StaleLines, bool Applied);
 
 public sealed record NegotiationDto(
     int RevNumber, RevStatus Status, uint Version, bool ProjectOpen, bool Editable, bool CanOpenNext,
@@ -81,8 +82,10 @@ public sealed partial class RevService
             scenarios.Select(s =>
             {
                 var r = ctx.Calculate(s.Changes).Cost;
+                // Once applied the Rev equals the scenario, so a name made now would say "Rev.0 ile aynı".
+                var applied = s.AppliedAt is not null && ctx.IsEmpty(s.Changes);
                 return new ScenarioDto(s.Id, s.Note, s.CreatedAt, users.GetValueOrDefault(s.CreatedById, "?"), s.Changes,
-                    ctx.Describe(s.Changes, rev.Number), r.Offer, r.PersonMonths, ctx.StaleLines(s.Changes));
+                    applied && s.Name is { } saved ? saved : ctx.Describe(s.Changes, rev.Number), r.Offer, r.PersonMonths, ctx.StaleLines(s.Changes), applied);
             }).ToList());
     }
 
@@ -127,7 +130,7 @@ public sealed partial class RevService
         if (ctx.IsEmpty(changes)) throw new RevException($"Senaryo Rev.{rev.Number} ile aynı; kaydetmek için bir şey değiştirin.");
         var note = (req.Note ?? "").Trim();
         if (note.Length > 500) throw new RevException("Not en fazla 500 karakter olabilir.");
-        var s = new Scenario { RevId = rev.Id, Note = note, Changes = ctx.Compact(changes), CreatedAt = clock.GetUtcNow(), CreatedById = actor.Id };
+        var s = new Scenario { RevId = rev.Id, Note = note, Changes = ctx.Compact(changes), Name = ctx.Describe(changes, rev.Number), CreatedAt = clock.GetUtcNow(), CreatedById = actor.Id };
         db.Add(s);
         await db.SaveChangesAsync(ct);
         return s.Id;
@@ -170,11 +173,20 @@ public sealed partial class RevService
         var (lines, cost) = ctx.Calculate(changes);
         // Describe before the lines change: afterwards the Rev already equals the scenario ("ile aynı").
         var description = ctx.Describe(changes, rev.Number);
+        // Saved scenarios with these very changes are the one applied: they keep their name and say so.
+        var applied = ctx.Compact(changes);
+        foreach (var s in await db.Set<Scenario>().Where(s => s.RevId == rev.Id).ToListAsync(ct))
+            if (Same(ctx.Compact(s.Changes), applied)) { s.AppliedAt = clock.GetUtcNow(); s.Name ??= description; }
         ApplyLines(rev, lines);
         Touch(rev);
         Audit(actor, "rev.scenario", rev, $"Rev.{rev.Number}: {description} · {Tr.Usd(before)} → {Tr.Usd(cost.Offer)}");
         await Save(ct);
     }
+
+    private static bool Same(ScenarioChanges a, ScenarioChanges b) =>
+        a.DurationMonths == b.DurationMonths
+        && a.People.Count == b.People.Count && a.People.All(p => b.People.TryGetValue(p.Key, out var n) && n == p.Value)
+        && a.Prices.Count == b.Prices.Count && a.Prices.All(p => b.Prices.TryGetValue(p.Key, out var v) && v == p.Value);
 
     /// <summary>Writes scenario lines into a Rev (also used when opening the next Rev from a scenario).</summary>
     private void ApplyLines(Rev rev, ScenarioLines lines, Func<PersonnelLine, int>? personnelKey = null, Func<OtherCostLine, int>? otherKey = null)

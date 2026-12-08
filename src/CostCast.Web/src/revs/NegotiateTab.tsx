@@ -10,7 +10,7 @@ import { InfoTip } from '../components/InfoTip';
 export interface Changes { durationMonths: number | null; people: Record<string, number>; prices: Record<string, number> }
 interface Line { id: number; unitId: number; unit: string; title: string; people: number; startMonth: number; months: number; workRatioPercent: number }
 interface Other { id: number; name: string; price: number; purchaseMonth: number }
-interface Saved { id: number; note: string; createdAt: string; createdBy: string; changes: Changes; name: string; offer: number; personMonths: number; staleLines: number }
+interface Saved { id: number; note: string; createdAt: string; createdBy: string; changes: Changes; name: string; offer: number; personMonths: number; staleLines: number; applied: boolean }
 interface Negotiation {
   revNumber: number; status: 'Draft' | 'Sent'; version: number; projectOpen: boolean; editable: boolean; canOpenNext: boolean;
   offer: number; personMonths: number; usdRate: number; kurumPayiPercent: number; tolerancePercent: number;
@@ -143,6 +143,7 @@ export function NegotiateTab() {
   }, 'Senaryo kaydedildi.');
   const apply = async () => {
     setConfirm(false);
+    setMsg(''); // "Senaryo kaydedildi." would otherwise stay under the applied result
     // run() reloads the Rev; the version change resets this tab with the new numbers.
     await run(() => api(`${base}/scenarios/apply`, { method: 'POST', body: JSON.stringify({ version: neg.version, changes: c }) }),
       `Senaryo ${revWith(n, 'dat')} uygulandı; maliyet hesabı güncellendi. Teklif belgesi varsa yeniden oluşturun.`);
@@ -225,7 +226,7 @@ export function NegotiateTab() {
 
             <fieldset className="plain stack" style={{ gap: 10 }}>
               <legend style={{ fontWeight: 600, paddingBottom: 4 }}>Birimler ve kişi sayıları</legend>
-              <span className="small muted" style={{ marginTop: -6 }}>Her unvanda kaç kişi çalışacağını değiştirin. 0 kişi, o satırın çıkarılması demektir.</span>
+              <span className="small muted" style={{ marginTop: -6 }}>Her unvanda kaç kişi çalışacağını değiştirin. 0 kişi, o satırın çıkarılması demektir. Birim tutarları kurum payı ve tolerans dahildir; Maliyet hesabındakinden bu yüzden yüksektir.</span>
               {units.map((u) => {
                 const ur = res.units.find((x) => x.unitId === u)!;
                 const changed = ur.people !== ur.basePeople;
@@ -331,15 +332,16 @@ export function NegotiateTab() {
                     const dd = s.offer - offer, g = goalOf(s.offer, target);
                     return (
                       <tr key={s.id} style={s.id === loaded ? { background: '#FFFBEB' } : undefined}>
-                        <td><b>{s.name}</b>{s.staleLines > 0 && <div className="small muted">{s.staleLines} satır Rev'den silinmiş; hesaba katılmıyor</div>}</td>
+                        <td><b>{s.name}</b>{s.applied && <span className="pill" style={{ marginLeft: 8, background: '#DCFCE7', color: '#166534' }}>{revWith(n, 'dat')} uygulandı</span>}{s.staleLines > 0 && <div className="small muted">{s.staleLines} satır Rev'den silinmiş; hesaba katılmıyor</div>}</td>
                         <td className="r num"><b>{usd(s.offer)}</b></td>
                         <td className={'r num ' + (dd > 0 ? 'up' : dd < 0 ? 'down' : 'muted')} style={{ fontWeight: 600 }}>{sg(dd)}</td>
                         <td className="r num small muted" style={{ whiteSpace: 'nowrap' }}>{am(s.personMonths)}</td>
                         <td className="num small" style={{ fontWeight: 600, color: g.kind === 'met' ? 'var(--down)' : g.kind === 'short' ? 'var(--up)' : 'var(--muted)' }}>{g.short}</td>
                         <td className="small muted">{s.note || '—'}<div>{s.createdBy} · {shortDate(s.createdAt.slice(0, 10))}</div></td>
                         <td className="r" style={{ whiteSpace: 'nowrap' }}>
-                          <button type="button" className="text-btn" onClick={() => open(s)}>Aç</button>
-                          {neg.canOpenNext && <button type="button" className="text-btn" style={{ marginLeft: 12 }} onClick={() => openNext(s.id)}>Rev.{n + 1} aç</button>}
+                          {/* An applied scenario is the Rev itself now: opening it would show no change. */}
+                          {!s.applied && <button type="button" className="text-btn" onClick={() => open(s)}>Aç</button>}
+                          {neg.canOpenNext && !s.applied && <button type="button" className="text-btn" style={{ marginLeft: 12 }} onClick={() => openNext(s.id)}>Rev.{n + 1} aç</button>}
                           {canEdit && <button type="button" className="text-btn del" style={{ marginLeft: 12 }} aria-label={`${s.name} senaryosunu sil`} onClick={() => remove(s)}>Sil</button>}
                         </td>
                       </tr>

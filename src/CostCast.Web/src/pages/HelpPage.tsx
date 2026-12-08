@@ -43,7 +43,7 @@ const SECTIONS: Section[] = [
         <li><b>Gönderildi olarak işaretleyin.</b> Belgeleri müşteriye her zamanki yoldan gönderin. Rev özetinde <b>Gönderildi olarak işaretle</b>'ye basın, <b>gönderim tarihini</b> seçin ve <b>İşaretle ve dondur</b> ile onaylayın. Rev dondurulur.</li>
         <li><b>Müşterinin yanıtı.</b> Yeni sözleşme ya da yeni fiyat isteği gelirse proje sayfasında ya da Rev özetinde <a href="#revler">Yeni Rev aç</a>'a basın; proje bitince <a href="#sonuc">sonuçlandırın</a>.</li>
       </ol>
-      <p className="muted small">Ekranlarda değiştirdikleriniz kaydet düğmesine basana kadar kaydedilmez. Kaydedilecek bir şey yoksa düğmede <b>Kaydedildi</b> yazar.</p>
+      <p className="muted small">Ekranlarda değiştirdikleriniz kaydet düğmesine basana kadar kaydedilmez. Kaydedilecek bir şey yoksa düğmede <b>Kaydedildi</b> yazar. Kaydetmeden başka bir sekmeye ya da sayfaya geçmek isterseniz uygulama önce sorar.</p>
     </>
   },
   {
@@ -103,7 +103,7 @@ const SECTIONS: Section[] = [
       <ul>
         <li><b>Maaş güncellemeleri:</b> artış olan takvim ayına oran yazın; boş ayda artış olmaz. <b>Varsayılan oranlar</b> düğmesi kurumun varsayılanlarını getirir.</li>
         <li><b>Yıllık fiyat artışı</b> ve <b>fiyat tarihi:</b> diğer giderler için.</li>
-        <li><b>Proje başlangıcı</b> ve <b>süre</b>. Süreyi kısaltırsanız personel satırlarının yeni sürenin dışında kalan ayları ve alım ayı süre dışında kalan diğer giderler hesaba girmez; satırlar kendiliğinden kısalmaz. Ekibi yeni süreye orantılı yaymak için Pazarlık'taki süre ayarını kullanın.</li>
+        <li><b>Proje başlangıcı</b> ve <b>süre</b>. Süreyi kısaltırsanız personel satırlarının yeni süreyi aşan ayları hesaba girmez; satırlar kendiliğinden kısalmaz (Maliyet hesabında satırın altında "proje süresini aşan aylar sayılmaz" yazar). Yeni süreden sonra başlayan bir personel satırı ya da alım ayı süre dışında kalan bir gider varsa süre kaydedilmez; önce o satırları düzeltin. Ekibi yeni süreye orantılı yaymak için Pazarlık'taki süre ayarını kullanın.</li>
         <li><b>Kurum payı</b> ve <b>tolerans:</b> kurumun varsayılan oranlarıyla başlar. Bu projede farklı oran gerekiyorsa proje yöneticisi burada değiştirir.</li>
         <li><b>Döviz kuru:</b> TL karşılıklarını gösterir. Kur tarihi bilgi içindir.</li>
       </ul>
@@ -117,12 +117,12 @@ const SECTIONS: Section[] = [
       <p><b>Ne değiştirirsek ne olur?</b> bölümünde proje süresini, kişi sayılarını ve diğer gider fiyatlarını deneyin; sağda yeni teklif ve hedefe kalan fark anında görünür.</p>
       <ul>
         <li>Bu ekrandaki tüm tutarlar müşterinin göreceği tutarlardır: maaş güncellemeleri, fiyat artışları, <b>kurum payı ve tolerans dahildir</b>. Bu yüzden bir birimin tutarı Maliyet hesabındakinden yüksek görünür.</li>
-        <li>Süre ayarı ekibi yeni süreye <b>orantılı yayar</b>: herkesin başlangıç ayı ve süresi aynı oranda kayar. Varsayımlar'da süreyi kısaltmak ise yalnızca süre dışında kalan ayları hesaptan çıkarır.</li>
+        <li>Süre ayarı ekibi yeni süreye <b>orantılı yayar</b>: herkesin başlangıç ayı ve süresi aynı oranda kayar. Varsayımlar'da süreyi kısaltmak ise yalnızca süreyi aşan ayları hesaptan çıkarır.</li>
       </ul>
       <p>Senaryolar Rev'i değiştirmez:</p>
       <ul>
         <li>Uygun olanı not ile <b>kaydedin</b>. Senaryonun adı değişikliklerden oluşur (örn. "20 ay · Yazılım 5 → 4 kişi"); kayıtlı senaryolar her açılışta güncel değerlerle yeniden hesaplanır.</li>
-        <li>Beğendiğinizi taslak Rev'e <b>uygulayın</b>. Uygulanan senaryo artık Rev'in kendisiyle aynı olduğu için listede adı "Rev.0 ile aynı" gibi görünür; notu yerinde kalır.</li>
+        <li>Beğendiğinizi taslak Rev'e <b>uygulayın</b>. Uygulanan senaryo listede adıyla ve <b>Rev.0'a uygulandı</b> etiketiyle kalır; değişiklik kaydına da ne değiştirdiği yazılır.</li>
         <li>Rev gönderilmişse senaryoyu uygulayamazsınız; <b>Bu senaryoyla Rev.1 aç</b> ile yeni Rev senaryoyla başlar.</li>
       </ul>
     </>

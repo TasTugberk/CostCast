@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLeaveGuard } from '../useLeaveGuard';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { dateTr, parseTr, shortUsd, usd, tlOf } from '../format';
@@ -31,6 +32,7 @@ export function AssumptionsTab() {
   const [f, setF] = useState(initial);
   useEffect(() => setF(initial()), [rev]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(f) !== JSON.stringify(initial());
+  useLeaveGuard(dirty && edit);
   const [sens, setSens] = useState<Sensitivity | null>(null);
   const [slip, setSlip] = useState(2);
   useEffect(() => { api<Sensitivity>(`${base}/sensitivity`).then(setSens).catch(() => setSens(null)); }, [base, rev]);
@@ -41,6 +43,11 @@ export function AssumptionsTab() {
     api<{ rates: { salaryRaises: number[] }; categories: Category[] }>('/api/catalog').then((c) => { setDefaults(c.rates.salaryRaises); setCats(c.categories); }).catch(() => {});
   }, []);
   const raisesBad = raiseError(f.raises) !== null;
+  // A shorter duration: rows that start or are bought after the new end block saving; rows running past it are cut.
+  const newDur = Number(f.duration);
+  const shorter = edit && Number.isInteger(newDur) && newDur > 0 && newDur < a.durationMonths;
+  const outside = shorter ? rev.personnel.filter((l) => l.startMonth >= newDur).length + rev.others.filter((o) => o.purchaseMonth >= newDur).length : 0;
+  const cut = shorter ? rev.personnel.filter((l) => l.startMonth < newDur && l.startMonth + l.months > newDur).length : 0;
 
   const save = () => run(async () => setRev(await api<RevDetail>(`${base}/assumptions`, {
     method: 'PUT', body: JSON.stringify({
@@ -96,6 +103,15 @@ export function AssumptionsTab() {
           {field('start', 'Proje başlangıcı', '', { type: 'month', width: 180 })}
           {field('duration', 'Süre (ay)', '', { type: 'number', width: 90 })}
         </div>
+        {outside > 0 ? (
+          <span role="alert" className="small" style={{ color: 'var(--up)', fontWeight: 600, marginTop: -8 }}>
+            {outside} satır {newDur} aydan sonra başlıyor ya da alınıyor; bu süre kaydedilemez. Önce <Link to="../maliyet">Maliyet hesabında</Link> o satırları düzeltin.
+          </span>
+        ) : cut > 0 ? (
+          <span className="small" style={{ color: 'var(--gold-ink)', marginTop: -8 }}>
+            {cut} personel satırı {newDur}. aydan sonra da sürüyor; o aylar hesaba girmez, satırlar kısalmaz. Ekibi yeni süreye orantılı yaymak için <Link to="../pazarlik">Pazarlık</Link>'taki süre ayarını kullanın.
+          </span>
+        ) : null}
         <div className="row">
           {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir.', { pct: true, width: 90 })}          {field('tol', 'Tolerans', 'Öngörülemeyen giderler için.', { pct: true, width: 90 })}
         </div>
@@ -113,7 +129,7 @@ export function AssumptionsTab() {
         {edit && (
           // While there are unsaved changes the buttons stay at the bottom of the screen: the raises at the top are far from here.
           <span className={'row' + (dirty ? ' save-bar' : '')}>
-            <button className="btn-pri small-btn" type="button" disabled={!dirty || raisesBad} onClick={save}>{dirty ? 'Varsayımları kaydet' : 'Kaydedildi'}</button>
+            <button className="btn-pri small-btn" type="button" disabled={!dirty || raisesBad || outside > 0} onClick={save}>{dirty ? 'Varsayımları kaydet' : 'Kaydedildi'}</button>
             {dirty && <button className="btn-sec" type="button" onClick={() => setF(initial())}>Vazgeç</button>}
             {dirty && <span className="small" style={{ color: 'var(--gold-ink)' }}>Kaydedilmemiş değişiklikler var.</span>}
           </span>

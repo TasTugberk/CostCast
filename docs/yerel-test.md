@@ -151,6 +151,8 @@ Yine de denemek için:
     - adres çubuğuna `…/yardim#maliyet` yazın: sayfa doğrudan o bölümde açılmalı.
 18. **Unvan tablosu ve maaş güncellemesi ayı** (takım lideri): **Yeni tutarlar gir**'e basın ve geçerlilik başlangıcını Ocak ya da Temmuz yapın; o ayın artışının uygulanmayacağını söyleyen uyarı çıkmalı. Vazgeç'e basın.
 19. **Pazarlık hedefi:** hedef tutar alanına teklif tutarından büyük bir sayı yazın; kaydedilmemeli ve uyarı çıkmalı.
+20. **Kaydetmeden çıkmak:** Maliyet hesabında bir sayıyı değiştirip kaydetmeden başka bir sekmeye ya da menüye tıklayın; "Kaydedilmemiş değişiklikler var…" sorusu çıkmalı. İptal deyince sayfada kalmalı, Tamam deyince değişiklik kaydedilmeden geçmeli.
+21. **Uygulanan senaryo:** Pazarlık'ta bir senaryoyu kaydedip taslak Rev'e uygulayın; listede adıyla ve "Rev'e uygulandı" etiketiyle görünmeli.
 
 Bulduğunuz her sorunu şunlarla not edin:
 - hangi sayfa ve hangi adım;

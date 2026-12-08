@@ -169,6 +169,7 @@ public class CostCastDbContext(DbContextOptions<CostCastDbContext> options) : Db
         {
             e.ToTable("Scenarios");
             e.Property(x => x.Note).HasMaxLength(500);
+            e.Property(x => x.Name).HasMaxLength(500);
             // The changes are one small JSON document: duration, head counts and prices keyed by line id.
             var json = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
             e.Property(x => x.Changes).HasColumnType("jsonb").HasConversion(

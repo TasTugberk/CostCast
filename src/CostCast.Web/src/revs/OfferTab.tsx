@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLeaveGuard } from '../useLeaveGuard';
 import { api, ApiError } from '../api';
 import { dateTr, num, parseTr, usd } from '../format';
 import { useRev } from './RevLayout';
@@ -39,6 +40,7 @@ export function OfferTab() {
   const paySum = pay.reduce((a, p) => a + (parseTr(p.percent) || 0), 0);
   const settingsDirty = JSON.stringify(s) !== JSON.stringify(rev.offerLetter);
   const payDirty = JSON.stringify(pay) !== JSON.stringify(rev.paymentPlan.map((p) => ({ condition: p.condition, percent: String(p.percent) })));
+  useLeaveGuard(edit && (settingsDirty || payDirty));
   const blocked = rev.cost.people === 0 ? 'Önce maliyet hesabını girin.' : s.showPaymentPlan && paySum !== 100 ? `Oluşturmak için ödeme planının toplamı %100 olmalı (şu an %${paySum.toLocaleString('tr-TR')}).` : settingsDirty || payDirty ? 'Önce ayarları kaydedin.' : '';
 
   const saveSettings = () => run(() => api(`${base}/offer-letter`, { method: 'PUT', body: JSON.stringify(s) }), 'Belge ayarları kaydedildi.');
@@ -59,7 +61,7 @@ export function OfferTab() {
       <section className={'card pad row status-' + status.c} aria-label="Belge durumu" style={{ alignItems: 'center' }}>
         <span className="stack grow" style={{ gap: 2 }}><b style={{ fontSize: 17 }}>{status.t}</b><span className="muted small">{status.d}</span></span>
         {edit && <button className="btn-pri small-btn" type="button" disabled={!!blocked} onClick={generate}>{current ? 'Yeniden oluştur' : 'Teklif belgesini oluştur'}</button>}
-        {current && <a className="btn-sec link-btn" href={`${base}/documents/${current.id}`}>Word olarak indir (.docx)</a>}
+        {current && <a className="btn-sec link-btn" download href={`${base}/documents/${current.id}`}>Word olarak indir (.docx)</a>}
         {edit && blocked && <span className="small" style={{ flexBasis: '100%', color: 'var(--up)', fontWeight: 600 }}>{blocked}</span>}
       </section>
 
@@ -123,7 +125,7 @@ export function OfferTab() {
           {letters.length > 1 && (
             <section className="card pad stack">
               <h2 className="h side-title">Önceki belgeler</h2>
-              {letters.filter((d) => d.replaced).map((d) => <a key={d.id} className="file" href={`${base}/documents/${d.id}`}>{d.fileName} · {d.offerAmount ? usd(d.offerAmount) : '—'}</a>)}
+              {letters.filter((d) => d.replaced).map((d) => <a key={d.id} className="file" download href={`${base}/documents/${d.id}`}>{d.fileName} · {d.offerAmount ? usd(d.offerAmount) : '—'}</a>)}
             </section>
           )}
         </aside>

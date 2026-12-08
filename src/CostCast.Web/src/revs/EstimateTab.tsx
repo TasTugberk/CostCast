@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLeaveGuard } from '../useLeaveGuard';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { num, raisesText, shortUsd, usd, tlOf } from '../format';
@@ -28,6 +29,7 @@ export function EstimateTab() {
   const [addUnit, setAddUnit] = useState('');
   const [mode, setMode] = useState<PeriodMode>('year');
   const dirty = JSON.stringify(personnel) !== JSON.stringify(rev.personnel) || JSON.stringify(others) !== JSON.stringify(rev.others);
+  useLeaveGuard(dirty);
   const timer = useRef<number>();
 
   useEffect(() => { api<Catalog>('/api/catalog').then(setCat).catch(() => {}); }, []);

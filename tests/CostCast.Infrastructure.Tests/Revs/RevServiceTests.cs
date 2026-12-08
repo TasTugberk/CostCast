@@ -211,6 +211,10 @@ public class RevServiceTests
         Assert.Equal(600_000m, applied.Others.Single(o => o.Id == hizmet).Price);
         // The change log says what the scenario changed (it once said "Rev.0 ile aynı", described after applying).
         Assert.StartsWith("Rev.0: 20 ay · Yazılım 5 → 4 kişi · hizmet alımı 600 bin · 36.879.866 $ → ", _db.AuditEntries.Single(a => a.Action == "rev.scenario").Details);
+        // The applied scenario keeps the name it was saved with instead of "Rev.0 ile aynı", and says it was applied.
+        var listed = Assert.Single((await _revs.GetNegotiationAsync(_kaya, _pid, 0)).Scenarios);
+        Assert.True(listed.Applied);
+        Assert.Equal(preview.Name, listed.Name);
 
         await _revs.DeleteScenarioAsync(_kaya, _pid, 0, sid);
         Assert.Empty((await _revs.GetNegotiationAsync(_kaya, _pid, 0)).Scenarios);

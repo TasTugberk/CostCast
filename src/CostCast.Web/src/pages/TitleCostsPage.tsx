@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useLeaveGuard } from '../useLeaveGuard';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { InfoTip } from '../components/InfoTip';
@@ -92,6 +93,7 @@ export function TitleCostsPage() {
   const missing = rows.filter((r) => r.missing).length;
   // Saving the converted amounts as they are is also a change: the first USD table.
   const firstUsd = !!draft && latest?.currency === 'TRY';
+  useLeaveGuard(changed.length > 0 || firstUsd);
   // A table that starts in a raise month replaces that month's raise: amounts copied unchanged would lose it.
   const draftMonth = draftDate ? Number(draftDate.slice(5, 7)) - 1 : -1;
   const raiseThen = draft && draftMonth >= 0 ? cat?.rates.salaryRaises[draftMonth] ?? 0 : 0;
@@ -276,6 +278,7 @@ function Raises({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: b
   const [raises, setRaises] = useState(() => toRaiseInputs(rates.salaryRaises));
   const raisesNow = raisesFromInputs(raises);
   const dirty = raisesNow?.join() !== rates.salaryRaises.join();
+  useLeaveGuard(dirty);
   async function save() {
     try {
       await saveRates(rates, { salaryRaises: raisesNow! });
@@ -307,6 +310,7 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
   const fmt = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 4 });
   const [f, setF] = useState({ infl: fmt(rates.priceIncreasePercent), kp: fmt(rates.kurumPayiPercent), tol: fmt(rates.tolerancePercent), usd: rates.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }), date: rates.usdRateDate.slice(0, 10) });
   const dirty = parseTr(f.infl) !== rates.priceIncreasePercent || parseTr(f.kp) !== rates.kurumPayiPercent || parseTr(f.tol) !== rates.tolerancePercent || parseTr(f.usd) !== rates.usdRate || f.date !== rates.usdRateDate.slice(0, 10);
+  useLeaveGuard(canEdit && dirty);
   async function save() {
     try {
       await saveRates(rates, { priceIncreasePercent: parseTr(f.infl), kurumPayiPercent: parseTr(f.kp), tolerancePercent: parseTr(f.tol), usdRate: parseTr(f.usd), usdRateDate: f.date });

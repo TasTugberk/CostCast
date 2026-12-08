@@ -321,7 +321,7 @@ function Issues() {
 
 function FileRow({ doc, base, empty }: { doc: Doc | undefined; base: string; empty: string }) {
   if (!doc) return <p className="muted" style={{ margin: 0 }}>{empty}</p>;
-  return <a className="file" href={`${base}/documents/${doc.id}`}>{doc.fileName} · {fileSize(doc.size)} · {doc.uploadedBy}, {new Date(doc.uploadedAt).toLocaleDateString('tr-TR')}</a>;
+  return <a className="file" download href={`${base}/documents/${doc.id}`}>{doc.fileName} · {fileSize(doc.size)} · {doc.uploadedBy}, {new Date(doc.uploadedAt).toLocaleDateString('tr-TR')}</a>;
 }
 
 function Files({ docs, base, edit, label, onUpload, onRemove }: { kind: DocumentKind; docs: Doc[]; base: string; edit: boolean; label: string; onUpload: (f: File) => void; onRemove: (d: Doc) => void }) {
