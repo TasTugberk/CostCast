@@ -299,6 +299,10 @@ public class Scenario
     public CostCast.Domain.Costing.ScenarioChanges Changes { get; set; } = CostCast.Domain.Costing.ScenarioChanges.None;
     public DateTimeOffset CreatedAt { get; set; }
     public int CreatedById { get; set; }
+    /// <summary>The name when saved ("20 ay · Yazılım 5 → 4 kişi"), so an applied scenario still says what it changed.</summary>
+    public string? Name { get; set; }
+    /// <summary>When the scenario was applied to its (draft) Rev.</summary>
+    public DateTimeOffset? AppliedAt { get; set; }
 }
 
 public class PaymentPlanItem

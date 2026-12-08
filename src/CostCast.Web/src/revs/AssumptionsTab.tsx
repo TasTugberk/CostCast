@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useLeaveGuard } from '../useLeaveGuard';
+import { useDraft } from '../useDraft';
+import { DraftBanner } from '../components/DraftBanner';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { dateTr, parseTr, shortUsd, usd, tlOf } from '../format';
@@ -31,6 +34,8 @@ export function AssumptionsTab() {
   const [f, setF] = useState(initial);
   useEffect(() => setF(initial()), [rev]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(f) !== JSON.stringify(initial());
+  useLeaveGuard(dirty && edit);
+  const draft = useDraft(`rev${rev.id}:varsayimlar`, rev.version, f, dirty && edit);
   const [sens, setSens] = useState<Sensitivity | null>(null);
   const [slip, setSlip] = useState(2);
   useEffect(() => { api<Sensitivity>(`${base}/sensitivity`).then(setSens).catch(() => setSens(null)); }, [base, rev]);
@@ -41,6 +46,11 @@ export function AssumptionsTab() {
     api<{ rates: { salaryRaises: number[] }; categories: Category[] }>('/api/catalog').then((c) => { setDefaults(c.rates.salaryRaises); setCats(c.categories); }).catch(() => {});
   }, []);
   const raisesBad = raiseError(f.raises) !== null;
+  // A shorter duration: rows that start or are bought after the new end block saving; rows running past it are cut.
+  const newDur = Number(f.duration);
+  const shorter = edit && Number.isInteger(newDur) && newDur > 0 && newDur < a.durationMonths;
+  const outside = shorter ? rev.personnel.filter((l) => l.startMonth >= newDur).length + rev.others.filter((o) => o.purchaseMonth >= newDur).length : 0;
+  const cut = shorter ? rev.personnel.filter((l) => l.startMonth < newDur && l.startMonth + l.months > newDur).length : 0;
 
   const save = () => run(async () => setRev(await api<RevDetail>(`${base}/assumptions`, {
     method: 'PUT', body: JSON.stringify({
@@ -75,15 +85,16 @@ export function AssumptionsTab() {
   return (
     <div className="cols">
       <section className="card pad stack" aria-label="Varsayımlar" style={{ flex: '1 1 340px', gap: 18 }}>
+        {edit && <DraftBanner at={draft.pendingAt} onDrop={draft.drop} onRestore={() => draft.restore(setF)} />}
         <h2 className="h side-title" style={{ fontSize: 19 }}>Varsayımlar
-          <InfoTip label="Varsayımlar ne işe yarar?">
+          <InfoTip label="Varsayımlar ne işe yarar?" help="varsayimlar">
             <p>Teklif tutarındaki tüm artışlar bu değerlerden gelir. Bu Rev'e kaydedilir ve Rev gönderilince unvan maliyetleriyle birlikte dondurulur.</p>
-            <p>Kurum payı ve tolerans pazarlıkta değiştirilmez; yalnızca kurum kararıyla değişir.</p>
+            <p>Kurum payı ve tolerans kurumun varsayılan oranlarıyla başlar; bu projede farklı olması gerekiyorsa burada değiştirin. Pazarlık senaryoları bu oranları değiştirmez.</p>
           </InfoTip>
         </h2>
         <fieldset className="plain stack" style={{ gap: 8 }}>
           <legend className="field" style={{ marginBottom: 6, padding: 0 }}>Maaş güncellemeleri
-            <InfoTip label="Maaş güncellemeleri nasıl uygulanır?">
+            <InfoTip label="Maaş güncellemeleri nasıl uygulanır?" help="maliyet">
               <p>Artış olan aya oranı yazın; boş bırakılan ayda artış olmaz. Oran o ay tüm unvanlara uygulanır.</p>
               <p>Takvim ayıdır, projenin başlangıç ayından bağımsızdır: başlangıç değişse de artışlar aynı aylarda olur.</p>
             </InfoTip>
@@ -96,12 +107,20 @@ export function AssumptionsTab() {
           {field('start', 'Proje başlangıcı', '', { type: 'month', width: 180 })}
           {field('duration', 'Süre (ay)', '', { type: 'number', width: 90 })}
         </div>
+        {outside > 0 ? (
+          <span role="alert" className="small" style={{ color: 'var(--up)', fontWeight: 600, marginTop: -8 }}>
+            {outside} satır {newDur} aydan sonra başlıyor ya da alınıyor; bu süre kaydedilemez. Önce <Link to="../maliyet">Maliyet hesabında</Link> o satırları düzeltin.
+          </span>
+        ) : cut > 0 ? (
+          <span className="small" style={{ color: 'var(--gold-ink)', marginTop: -8 }}>
+            {cut} personel satırı {newDur}. aydan sonra da sürüyor; o aylar hesaba girmez, satırlar kısalmaz. Ekibi yeni süreye orantılı yaymak için <Link to="../pazarlik">Pazarlık</Link>'taki süre ayarını kullanın.
+          </span>
+        ) : null}
         <div className="row">
-          {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir.', { pct: true, width: 90 })}
-          {field('tol', 'Tolerans', 'Öngörülemeyen giderler için.', { pct: true, width: 90 })}
+          {field('kp', 'Kurum payı', 'Maliyetin üzerine eklenir.', { pct: true, width: 90 })}          {field('tol', 'Tolerans', 'Öngörülemeyen giderler için.', { pct: true, width: 90 })}
         </div>
         <div className="stack" style={{ gap: 8, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
-          <span><label htmlFor="as-usd"><b>Döviz kuru</b></label><InfoTip label="Kur neyi etkiler?" width={300}><p>Tutarlar USD'dir; bu kur yalnızca TL karşılıklarını gösterir.</p></InfoTip></span>
+          <span><label htmlFor="as-usd"><b>Döviz kuru</b></label><InfoTip label="Kur neyi etkiler?" help="maliyet" width={300}><p>Tutarlar USD'dir; bu kur yalnızca TL karşılıklarını gösterir.</p></InfoTip></span>
           <span className="row" style={{ alignItems: 'center', gap: 8 }}>
             <span className="muted">1 USD =</span>
             <input id="as-usd" className="input num" inputMode="decimal" disabled={!edit} value={f.usd} onChange={(e) => setF({ ...f, usd: e.target.value })} style={{ width: 110 }} />
@@ -114,7 +133,7 @@ export function AssumptionsTab() {
         {edit && (
           // While there are unsaved changes the buttons stay at the bottom of the screen: the raises at the top are far from here.
           <span className={'row' + (dirty ? ' save-bar' : '')}>
-            <button className="btn-pri small-btn" type="button" disabled={!dirty || raisesBad} onClick={save}>{dirty ? 'Varsayımları kaydet' : 'Kaydedildi'}</button>
+            <button className="btn-pri small-btn" type="button" disabled={!dirty || raisesBad || outside > 0} onClick={save}>{dirty ? 'Varsayımları kaydet' : 'Kaydedildi'}</button>
             {dirty && <button className="btn-sec" type="button" onClick={() => setF(initial())}>Vazgeç</button>}
             {dirty && <span className="small" style={{ color: 'var(--gold-ink)' }}>Kaydedilmemiş değişiklikler var.</span>}
           </span>
@@ -147,7 +166,7 @@ export function AssumptionsTab() {
         {sens && (
           <section className="card pad stack" aria-label="Varsayımlar ne kadar etkili?" style={{ gap: 10 }}>
             <h2 className="h side-title" style={{ fontSize: 19 }}>Varsayımlar ne kadar etkili?
-              <InfoTip label="Bu hesap nasıl yapılır?">
+              <InfoTip label="Bu hesap nasıl yapılır?" help="varsayimlar">
                 <p>Kayıtlı varsayımlarla hesaplanır; aynı kadro ve süre. Maaş güncellemeleri yine aynı takvim aylarında.</p>
                 <p>Teklif tutarını değiştirmez.</p>
               </InfoTip>

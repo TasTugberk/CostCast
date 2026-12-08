@@ -196,6 +196,10 @@ public class RevServiceTests
         await _revs.SetTargetAsync(_kaya, _pid, 0, 34_000_000.4m);
         Assert.Equal(34_000_000m, (await _revs.GetNegotiationAsync(_kaya, _pid, 0)).TargetOffer);
         await Assert.ThrowsAsync<RevException>(() => _revs.SetTargetAsync(_kaya, _pid, 0, -1));
+        // A target at or above the offer is a typing mistake ("187.000" + "187000"), not a request for a discount.
+        var tooBig = await Assert.ThrowsAsync<RevException>(() => _revs.SetTargetAsync(_kaya, _pid, 0, 187_000_187_000m));
+        Assert.Equal("Hedef, Rev.0 teklifinden (36.879.866 $) küçük olmalı.", tooBig.Message);
+        Assert.Equal(34_000_000m, (await _revs.GetNegotiationAsync(_kaya, _pid, 0)).TargetOffer);
         await Assert.ThrowsAsync<RevException>(() => _revs.PreviewScenarioAsync(_kaya, _pid, 0, Changes(0)));
 
         neg = await _revs.GetNegotiationAsync(_kaya, _pid, 0);
@@ -207,9 +211,32 @@ public class RevServiceTests
         Assert.Equal(600_000m, applied.Others.Single(o => o.Id == hizmet).Price);
         // The change log says what the scenario changed (it once said "Rev.0 ile aynı", described after applying).
         Assert.StartsWith("Rev.0: 20 ay · Yazılım 5 → 4 kişi · hizmet alımı 600 bin · 36.879.866 $ → ", _db.AuditEntries.Single(a => a.Action == "rev.scenario").Details);
+        // The applied scenario keeps the name it was saved with instead of "Rev.0 ile aynı", and says it was applied.
+        var listed = Assert.Single((await _revs.GetNegotiationAsync(_kaya, _pid, 0)).Scenarios);
+        Assert.True(listed.Applied);
+        Assert.Equal(preview.Name, listed.Name);
 
         await _revs.DeleteScenarioAsync(_kaya, _pid, 0, sid);
         Assert.Empty((await _revs.GetNegotiationAsync(_kaya, _pid, 0)).Scenarios);
+    }
+
+    [Fact]
+    public async Task A_scenario_can_change_a_work_ratio()
+    {
+        await _revs.SaveCostAsync(_kaya, _pid, 0, DesignRev3((await Rev0()).Version));
+        var neg = await _revs.GetNegotiationAsync(_kaya, _pid, 0);
+        var line = neg.Lines.First(l => l.WorkRatioPercent == 100);
+        var ch = new ScenarioChanges(null, new Dictionary<int, int>(), new Dictionary<int, decimal>(), new Dictionary<int, decimal> { [line.Id] = 50 });
+
+        var preview = await _revs.PreviewScenarioAsync(_kaya, _pid, 0, ch);
+        Assert.True(preview.Offer < neg.Offer);
+        Assert.True(preview.PersonMonths < neg.PersonMonths);
+        Assert.Contains($"{line.Title} %100 → %50", preview.Name);
+
+        await _revs.ApplyScenarioAsync(_kaya, _pid, 0, new ApplyScenarioRequest(neg.Version, ch));
+        var rev = await Rev0();
+        Assert.Equal(50m, rev.Personnel.Single(p => p.Id == line.Id).WorkRatioPercent);
+        Assert.Equal(R(preview.Offer), R(rev.Cost.Offer));
     }
 
     [Fact]

@@ -9,6 +9,11 @@ export const tlOf = (amountUsd: number, rate: number) => '≈ ' + Math.round(amo
 export const tl = (n: number) => Math.round(n).toLocaleString('tr-TR') + ' ₺';
 export const num = (n: number) => Math.round(n).toLocaleString('tr-TR');
 export const pct = (n: number) => '%' + n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+/** A change in percent with its sign: "+%4,2", "−%7,2", "%0". */
+export const signedPct = (n: number) => {
+  const r = Math.round(Math.abs(n) * 10) / 10;
+  return (r === 0 ? '' : n > 0 ? '+' : '−') + '%' + r.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+};
 /** Short amount for chart labels: "1,2 mn $", "850 bin $", "4.200 $". */
 export const shortUsd = (n: number) => (Math.abs(n) >= 1e6
   ? (n / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mn'

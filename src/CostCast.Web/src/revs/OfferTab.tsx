@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLeaveGuard } from '../useLeaveGuard';
+import { useDraft } from '../useDraft';
+import { DraftBanner } from '../components/DraftBanner';
 import { api, ApiError } from '../api';
 import { dateTr, num, parseTr, usd } from '../format';
 import { useRev } from './RevLayout';
@@ -16,7 +19,7 @@ const OPTS: [keyof OfferLetterSettings, string, string][] = [
   ['showTable', 'Kalemlere göre döküm', 'Birimler ve diğer giderler ayrı satırlarda'],
   ['showPersonMonths', 'Adam-ay bilgisi', 'Her kalemin iş gücü'],
   ['showSharesSeparately', 'Kurum payı ve toleransı ayrı satırda göster', 'Kapalıyken bu paylar kalemlere dağıtılır'],
-  ['showPaymentPlan', 'Ödeme planı', 'Aşağıda elle girilir; önceki Rev\'den kopyalanır'],
+  ['showPaymentPlan', 'Ödeme planı', 'Aşağıda girilir; sonraki Rev\'lere kopyalanır'],
   ['showAmountInWords', 'Tutarı yazıyla da yaz', 'Örn. sekiz yüz elli yedi bin … ABD doları'],
   ['showVatNote', '"KDV dahil değildir" ibaresi', '']
 ];
@@ -39,6 +42,9 @@ export function OfferTab() {
   const paySum = pay.reduce((a, p) => a + (parseTr(p.percent) || 0), 0);
   const settingsDirty = JSON.stringify(s) !== JSON.stringify(rev.offerLetter);
   const payDirty = JSON.stringify(pay) !== JSON.stringify(rev.paymentPlan.map((p) => ({ condition: p.condition, percent: String(p.percent) })));
+  useLeaveGuard(edit && (settingsDirty || payDirty));
+  const draftValue = useMemo(() => ({ s, pay }), [s, pay]);
+  const draft = useDraft(`rev${rev.id}:teklif`, rev.version, draftValue, edit && (settingsDirty || payDirty));
   const blocked = rev.cost.people === 0 ? 'Önce maliyet hesabını girin.' : s.showPaymentPlan && paySum !== 100 ? `Oluşturmak için ödeme planının toplamı %100 olmalı (şu an %${paySum.toLocaleString('tr-TR')}).` : settingsDirty || payDirty ? 'Önce ayarları kaydedin.' : '';
 
   const saveSettings = () => run(() => api(`${base}/offer-letter`, { method: 'PUT', body: JSON.stringify(s) }), 'Belge ayarları kaydedildi.');
@@ -56,10 +62,11 @@ export function OfferTab() {
 
   return (
     <>
+      {edit && <DraftBanner at={draft.pendingAt} onDrop={draft.drop} onRestore={() => draft.restore((v) => { setS(v.s); setPay(v.pay); })} />}
       <section className={'card pad row status-' + status.c} aria-label="Belge durumu" style={{ alignItems: 'center' }}>
         <span className="stack grow" style={{ gap: 2 }}><b style={{ fontSize: 17 }}>{status.t}</b><span className="muted small">{status.d}</span></span>
         {edit && <button className="btn-pri small-btn" type="button" disabled={!!blocked} onClick={generate}>{current ? 'Yeniden oluştur' : 'Teklif belgesini oluştur'}</button>}
-        {current && <a className="btn-sec link-btn" href={`${base}/documents/${current.id}`}>Word olarak indir (.docx)</a>}
+        {current && <a className="btn-sec link-btn" download href={`${base}/documents/${current.id}`}>Word olarak indir (.docx)</a>}
         {edit && blocked && <span className="small" style={{ flexBasis: '100%', color: 'var(--up)', fontWeight: 600 }}>{blocked}</span>}
       </section>
 
@@ -92,7 +99,7 @@ export function OfferTab() {
           {s.showPaymentPlan && (
             <section className="card pad stack" aria-labelledby="pay-h">
               <div className="kv"><h2 id="pay-h" className="h side-title">Ödeme planı</h2><b className="num small" style={{ color: paySum === 100 ? 'var(--down)' : 'var(--up)' }}>Toplam %{paySum.toLocaleString('tr-TR')}</b></div>
-              <span className="muted small">Önceki Rev'den kopyalandı. Sözleşmedeki ödeme maddesi değiştiyse burada düzeltin.</span>
+              <span className="muted small">{rev.number > 0 ? "Önceki Rev'den kopyalandı. Sözleşmedeki ödeme maddesi değiştiyse burada düzeltin." : 'Sözleşmedeki ödeme maddesine göre girin. Sonraki Rev\'lere kopyalanır.'}</span>
               {pay.map((p, i) => (
                 // One line per payment: number, condition, percent, delete; the amount it makes is underneath.
                 <div key={i} className="pay-row">
@@ -123,7 +130,7 @@ export function OfferTab() {
           {letters.length > 1 && (
             <section className="card pad stack">
               <h2 className="h side-title">Önceki belgeler</h2>
-              {letters.filter((d) => d.replaced).map((d) => <a key={d.id} className="file" href={`${base}/documents/${d.id}`}>{d.fileName} · {d.offerAmount ? usd(d.offerAmount) : '—'}</a>)}
+              {letters.filter((d) => d.replaced).map((d) => <a key={d.id} className="file" download href={`${base}/documents/${d.id}`}>{d.fileName} · {d.offerAmount ? usd(d.offerAmount) : '—'}</a>)}
             </section>
           )}
         </aside>

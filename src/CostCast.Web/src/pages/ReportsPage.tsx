@@ -19,6 +19,12 @@ const pct = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + Math.abs(v
 const monthLabel = (ym: string) => MN[Number(ym.slice(5, 7)) - 1] + ' ' + ym.slice(2, 4);
 const STATUS_KEY: Record<string, ProjectState> = { 'Kabul edildi': 'won', Kaybedildi: 'lost', 'İptal edildi': 'cancelled', Müşteride: 'them', 'Sıra bizde': 'us' };
 
+/** The Projeler table's filters (same rules as the server's CSV): name or client in any case, status, one PM. */
+export function projectMatches(p: { name: string; client: string; status: string; pms: string }, q: string, status: string, pm: string) {
+  const t = q.trim().toLocaleLowerCase('tr-TR');
+  return (!t || (p.name + ' ' + p.client).toLocaleLowerCase('tr-TR').includes(t)) && (!status || p.status === status) && (!pm || p.pms.split(', ').includes(pm));
+}
+
 /** Preset periods; "today" is passed in so they can be tested. */
 export function presets(today: Date) {
   const y = today.getFullYear(), m = today.getMonth();
@@ -41,12 +47,19 @@ export function ReportsPage() {
   const to = params.get('bitis') ?? ps[0].to;
   const active = ps.find((p) => p.from === from && p.to === to)?.key;
   const qs = `from=${from}&to=${to}`;
+  // Filters of the Projeler table; kept in the address so a filtered list can be shared, and sent with the CSV.
+  const fq = params.get('ara') ?? '', fs = params.get('durum') ?? '', fp = params.get('pm') ?? '';
+  const setFilter = (k: string, v: string) => { const n = new URLSearchParams(params); if (v) n.set(k, v); else n.delete(k); setParams(n, { replace: true }); };
+  const csvQs = qs + (fq ? '&q=' + encodeURIComponent(fq) : '') + (fs ? '&durum=' + encodeURIComponent(fs) : '') + (fp ? '&pm=' + encodeURIComponent(fp) : '');
 
   useEffect(() => { setError(''); api<Report>('/api/reports?' + qs).then(setR).catch((e) => setError(e.message)); }, [qs]);
-  const setPeriod = (f: string, t: string) => setParams(new URLSearchParams({ baslangic: f, bitis: t }), { replace: true });
+  const setPeriod = (f: string, t: string) => { const n = new URLSearchParams(params); n.set('baslangic', f); n.set('bitis', t); setParams(n, { replace: true }); };
 
   const k = r?.kpis;
   const max = Math.max(1, ...(r?.months ?? []).map((m) => Math.max(m.sentValue, m.wonValue)));
+  const pmNames = [...new Set((r?.projects ?? []).flatMap((p) => p.pms.split(', ')))].sort((a, b) => a.localeCompare(b, 'tr'));
+  const shown = (r?.projects ?? []).filter((p) => projectMatches(p, fq, fs, fp));
+  const filtered = !!(fq || fs || fp);
   const maxReason = Math.max(1, ...(r?.reasons ?? []).map((x) => x.count));
 
   return (
@@ -54,16 +67,16 @@ export function ReportsPage() {
       <div className="head-row">
         <div className="stack" style={{ gap: 6 }}>
           <h1 className="h page-title">Raporlar
-            <InfoTip label="Raporlar nasıl hesaplanır?">
+            <InfoTip label="Raporlar nasıl hesaplanır?" help="raporlar">
               <p>Dönem içinde gönderilen teklifler ve sonuçlanan projeler.</p>
               <p>Tutarlar USD teklif tutarıdır (kurum payı ve tolerans dahil); bir projenin değeri son gönderilen teklifidir.</p>
             </InfoTip>
           </h1>
           {r && !r.seesAll && <p className="muted small">Yalnızca yönettiğiniz projeler.</p>}
         </div>
-        <a className="btn-sec link-btn" href={'/api/reports/projects/csv?' + qs} download>
+        <a className="btn-sec link-btn" href={'/api/reports/projects/csv?' + csvQs} download>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: 8 }}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M7 10l5 5 5-5" /><path d="M12 15V3" /></svg>
-          Projeleri CSV indir
+          {fq || fs || fp ? 'Filtrelenen projeleri CSV indir' : 'Projeleri CSV indir'}
         </a>
       </div>
 
@@ -149,14 +162,21 @@ export function ReportsPage() {
           <section className="card" aria-labelledby="pr-h" style={{ overflow: 'hidden' }}>
             <div className="sec-head">
               <h2 id="pr-h" className="h side-title" style={{ fontSize: 19 }}>Projeler</h2>
-              <span className="muted small">Dönem içinde açık olan, açılan ya da sonuçlanan projeler</span>
+              <span className="muted small">Dönem içinde açık olan, açılan ya da sonuçlanan projeler{filtered ? ` · ${shown.length} / ${r.projects.length} proje` : ''}</span>
+            </div>
+            <div className="row report-filters" role="search" aria-label="Projeleri filtrele">
+              <label className="field grow" style={{ minWidth: 220 }}>Proje ya da müşteri<input className="input" type="search" value={fq} placeholder="Ara…" onChange={(e) => setFilter('ara', e.target.value)} /></label>
+              <label className="field">Durum<select value={fs} onChange={(e) => setFilter('durum', e.target.value)}><option value="">Tümü</option>{Object.keys(STATUS_KEY).map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
+              {pmNames.length > 1 && <label className="field">Proje yöneticisi<select value={fp} onChange={(e) => setFilter('pm', e.target.value)}><option value="">Tümü</option>{pmNames.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>}
+              {filtered && <button type="button" className="text-btn" style={{ alignSelf: 'flex-end', minHeight: 44 }} onClick={() => { const n = new URLSearchParams(params); ['ara', 'durum', 'pm'].forEach((k) => n.delete(k)); setParams(n, { replace: true }); }}>Filtreleri temizle</button>}
             </div>
             <div style={{ overflowX: 'auto' }}>
               <table className="tbl">
                 <thead><tr><th scope="col">Proje</th><th scope="col">Proje yöneticileri</th><th scope="col">Durum</th><th scope="col" className="r">Rev</th><th scope="col" className="r">İlk teklif</th><th scope="col" className="r">Son teklif</th><th scope="col" className="r">Değişim</th></tr></thead>
                 <tbody>
                   {r.projects.length === 0 && <tr><td colSpan={7}><div className="stack" style={{ gap: 4, padding: '12px 0' }}><b>Bu dönemde proje yok.</b><span className="muted small">Dönemi genişletin ya da yeni proje açın.</span></div></td></tr>}
-                  {r.projects.map((p) => {
+                  {r.projects.length > 0 && shown.length === 0 && <tr><td colSpan={7}><div className="stack" style={{ gap: 4, padding: '12px 0' }}><b>Filtreye uyan proje yok.</b><span className="muted small">Arama ya da seçimleri değiştirin.</span></div></td></tr>}
+                  {shown.map((p) => {
                     const s = STATE[STATUS_KEY[p.status] ?? 'us'];
                     return (
                       <tr key={p.id}>
@@ -164,8 +184,9 @@ export function ReportsPage() {
                         <td className="small">{p.pms}</td>
                         <td><span className="pill" style={{ background: s.bg, color: s.fg }}>{p.status}</span>{p.reason && <div className="muted small">{p.reason}</div>}</td>
                         <td className="r num">{p.sentRevs}/{p.revs}</td>
-                        <td className="r num">{p.firstOffer ? usd(p.firstOffer) : '—'}</td>
-                        <td className="r num"><b>{p.lastOffer ? usd(p.lastOffer) : '—'}</b></td>
+                        {/* Nothing sent yet: the draft's amount, marked so it isn't read as an offer the client has. */}
+                        <td className="r num">{p.firstOffer ? usd(p.firstOffer) : '—'}{p.sentRevs === 0 && p.firstOffer > 0 && <div className="small muted">taslak</div>}</td>
+                        <td className="r num"><b>{p.lastOffer ? usd(p.lastOffer) : '—'}</b>{p.sentRevs === 0 && p.lastOffer > 0 && <div className="small muted">taslak</div>}</td>
                         <td className={'r num ' + (p.changePercent === null ? 'muted' : p.changePercent < 0 ? 'down' : p.changePercent > 0 ? 'up' : 'muted')}>{p.changePercent === null ? '—' : pct(p.changePercent)}</td>
                       </tr>
                     );

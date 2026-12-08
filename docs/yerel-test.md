@@ -145,6 +145,14 @@ Yine de denemek için:
 14. **Hesabım:** sayfaya bakın. Azure DevOps bu testte kapalı, o kısım çalışmaz; bu beklenen bir durumdur.
 15. **Ekip** (takım lideri rolüyle): bir iş arkadaşınıza takım lideri rolü verin ve tüm projeleri gördüğünü kontrol edin.
 16. **Telefon genişliği:** tarayıcı penceresini daraltın; tablolar ve menü kullanılabilir kalmalı.
+17. **Bilgi düğmeleri ve Yardım:**
+    - başlıkların yanındaki **ⓘ** düğmelerine tıklayın: açıklama açılmalı, Esc ya da dışarı tıklayınca kapanmalı; açıklamanın altındaki **Yardım'da daha fazlası** ilgili yardım bölümünü açmalı;
+    - üst menüdeki **Yardım** bağlantısıyla Yardım sayfasını açın; içindekilerden bir bölüme gidin, aramaya "kurum payı" yazın;
+    - adres çubuğuna `…/yardim#maliyet` yazın: sayfa doğrudan o bölümde açılmalı.
+18. **Unvan tablosu ve maaş güncellemesi ayı** (takım lideri): **Yeni tutarlar gir**'e basın ve geçerlilik başlangıcını Ocak ya da Temmuz yapın; o ayın artışının uygulanmayacağını söyleyen uyarı çıkmalı. Vazgeç'e basın.
+19. **Pazarlık hedefi:** hedef tutar alanına teklif tutarından büyük bir sayı yazın; kaydedilmemeli ve uyarı çıkmalı.
+20. **Kaydetmeden çıkmak:** Maliyet hesabında bir sayıyı değiştirip kaydetmeden başka bir sekmeye ya da menüye tıklayın; "Kaydedilmemiş değişiklikler var…" sorusu çıkmalı. İptal deyince sayfada kalmalı, Tamam deyince değişiklik kaydedilmeden geçmeli.
+21. **Uygulanan senaryo:** Pazarlık'ta bir senaryoyu kaydedip taslak Rev'e uygulayın; listede adıyla ve "Rev'e uygulandı" etiketiyle görünmeli.
 
 Bulduğunuz her sorunu şunlarla not edin:
 - hangi sayfa ve hangi adım;

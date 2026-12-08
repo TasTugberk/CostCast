@@ -11,7 +11,7 @@ interface WindowsIdentity {
 
 /** Giriş (design/Login.dc.html): Windows session first, directory username/password as fallback. */
 export function LoginPage() {
-  const { setMe } = useAuth();
+  const { setMe, sessionEnded } = useAuth();
   const [windows, setWindows] = useState<WindowsIdentity | null>(null);
   const [mode, setMode] = useState<'checking' | 'sso' | 'form'>('checking');
   const [userName, setUserName] = useState('');
@@ -74,6 +74,12 @@ export function LoginPage() {
 
         <section className="login-card" aria-labelledby="lg-h">
           <h1 id="lg-h" className="h">Giriş yapın</h1>
+
+          {sessionEnded && (
+            <div role="status" className="login-expired">
+              <b>Oturumunuz sona erdi.</b> Devam etmek için yeniden giriş yapın; kaldığınız sayfa açılır. Kaydedilmemiş değişiklikleriniz varsa sayfada geri yükleyebilirsiniz.
+            </div>
+          )}
 
           {error && (
             <div role="alert" className="login-error">

@@ -71,7 +71,7 @@ export function UsersPage() {
     <main className="page">
       <BackLink />
       <h1 className="h page-title">Kullanıcılar
-        <InfoTip label="Kullanıcılar ve roller nasıl çalışır?" width={360}>
+        <InfoTip label="Kullanıcılar ve roller nasıl çalışır?" help="yonetim" width={360}>
           <p>CostCast'e yalnızca burada eklenen kişiler girebilir. Kişiler kurum hesaplarıyla giriş yapar; rollerini burada verirsiniz.</p>
           <p>Yönetici kendi yetkisini kaldıramaz; en az bir aktif yönetici her zaman kalır. Pasif kullanıcı giriş yapamaz, geçmiş kayıtları korunur.</p>
         </InfoTip>

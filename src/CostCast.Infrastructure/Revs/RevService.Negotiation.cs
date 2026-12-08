@@ -11,8 +11,9 @@ public sealed record NegotiationLineDto(int Id, int UnitId, string Unit, string 
 public sealed record NegotiationOtherDto(int Id, string Name, decimal Price, int PurchaseMonth);
 
 /// <param name="StaleLines">Lines the scenario changes that are no longer in the Rev (ignored when calculating).</param>
+/// <param name="Applied">Applied to the Rev, and the Rev still equals it; Name is then the name it had when saved.</param>
 public sealed record ScenarioDto(int Id, string Note, DateTimeOffset CreatedAt, string CreatedBy, ScenarioChanges Changes,
-    string Name, decimal Offer, decimal PersonMonths, int StaleLines);
+    string Name, decimal Offer, decimal PersonMonths, int StaleLines, bool Applied);
 
 public sealed record NegotiationDto(
     int RevNumber, RevStatus Status, uint Version, bool ProjectOpen, bool Editable, bool CanOpenNext,
@@ -81,8 +82,10 @@ public sealed partial class RevService
             scenarios.Select(s =>
             {
                 var r = ctx.Calculate(s.Changes).Cost;
+                // Once applied the Rev equals the scenario, so a name made now would say "Rev.0 ile aynı".
+                var applied = s.AppliedAt is not null && ctx.IsEmpty(s.Changes);
                 return new ScenarioDto(s.Id, s.Note, s.CreatedAt, users.GetValueOrDefault(s.CreatedById, "?"), s.Changes,
-                    ctx.Describe(s.Changes, rev.Number), r.Offer, r.PersonMonths, ctx.StaleLines(s.Changes));
+                    applied && s.Name is { } saved ? saved : ctx.Describe(s.Changes, rev.Number), r.Offer, r.PersonMonths, ctx.StaleLines(s.Changes), applied);
             }).ToList());
     }
 
@@ -127,7 +130,7 @@ public sealed partial class RevService
         if (ctx.IsEmpty(changes)) throw new RevException($"Senaryo Rev.{rev.Number} ile aynı; kaydetmek için bir şey değiştirin.");
         var note = (req.Note ?? "").Trim();
         if (note.Length > 500) throw new RevException("Not en fazla 500 karakter olabilir.");
-        var s = new Scenario { RevId = rev.Id, Note = note, Changes = ctx.Compact(changes), CreatedAt = clock.GetUtcNow(), CreatedById = actor.Id };
+        var s = new Scenario { RevId = rev.Id, Note = note, Changes = ctx.Compact(changes), Name = ctx.Describe(changes, rev.Number), CreatedAt = clock.GetUtcNow(), CreatedById = actor.Id };
         db.Add(s);
         await db.SaveChangesAsync(ct);
         return s.Id;
@@ -148,6 +151,13 @@ public sealed partial class RevService
         var (project, rev) = await Load(actor, projectId, number, ct, track: true);
         if (project.Status != ProjectStatus.Open) throw new RevException("Proje sonuçlandırılmış.", 409);
         if (target is <= 0) throw new RevException("Hedef tutar sıfırdan büyük olmalı.");
+        if (target is { } wanted)
+        {
+            // A target is what the client asks for below our offer; a bigger number is a typing mistake.
+            var offer = Math.Round((await ScenarioContext(rev, ct)).Calculate(ScenarioChanges.None).Cost.Offer);
+            if (Math.Round(wanted) >= offer)
+                throw new RevException($"Hedef, Rev.{rev.Number} teklifinden ({Tr.Usd(offer)}) küçük olmalı.");
+        }
         rev.TargetOffer = target is { } t ? Math.Round(t, 0, MidpointRounding.AwayFromZero) : null;
         await db.SaveChangesAsync(ct);
     }
@@ -163,11 +173,21 @@ public sealed partial class RevService
         var (lines, cost) = ctx.Calculate(changes);
         // Describe before the lines change: afterwards the Rev already equals the scenario ("ile aynı").
         var description = ctx.Describe(changes, rev.Number);
+        // Saved scenarios with these very changes are the one applied: they keep their name and say so.
+        var applied = ctx.Compact(changes);
+        foreach (var s in await db.Set<Scenario>().Where(s => s.RevId == rev.Id).ToListAsync(ct))
+            if (Same(ctx.Compact(s.Changes), applied)) { s.AppliedAt = clock.GetUtcNow(); s.Name ??= description; }
         ApplyLines(rev, lines);
         Touch(rev);
         Audit(actor, "rev.scenario", rev, $"Rev.{rev.Number}: {description} · {Tr.Usd(before)} → {Tr.Usd(cost.Offer)}");
         await Save(ct);
     }
+
+    private static bool Same(ScenarioChanges a, ScenarioChanges b) =>
+        a.DurationMonths == b.DurationMonths
+        && a.People.Count == b.People.Count && a.People.All(p => b.People.TryGetValue(p.Key, out var n) && n == p.Value)
+        && a.Prices.Count == b.Prices.Count && a.Prices.All(p => b.Prices.TryGetValue(p.Key, out var v) && v == p.Value)
+        && a.WorkRatios.Count == b.WorkRatios.Count && a.WorkRatios.All(p => b.WorkRatios.TryGetValue(p.Key, out var w) && w == p.Value);
 
     /// <summary>Writes scenario lines into a Rev (also used when opening the next Rev from a scenario).</summary>
     private void ApplyLines(Rev rev, ScenarioLines lines, Func<PersonnelLine, int>? personnelKey = null, Func<OtherCostLine, int>? otherKey = null)
@@ -180,7 +200,7 @@ public sealed partial class RevService
         {
             if (!rows.TryGetValue(personnelKey(l), out var r)) continue;
             if (r.Row is null) { rev.PersonnelLines.Remove(l); if (l.Id != 0) db.Remove(l); continue; }
-            (l.People, l.StartMonth, l.Months) = (r.Row.People, r.Row.StartMonth, r.Row.Months);
+            (l.People, l.StartMonth, l.Months, l.WorkRatioPercent) = (r.Row.People, r.Row.StartMonth, r.Row.Months, r.Row.WorkRatioPercent);
         }
         foreach (var o in rev.OtherCostLines.ToList())
         {
@@ -192,7 +212,7 @@ public sealed partial class RevService
     }
 
     private static ScenarioChanges Valid(ScenarioChanges? c) =>
-        c is null ? ScenarioChanges.None : new ScenarioChanges(c.DurationMonths, c.People ?? new Dictionary<int, int>(), c.Prices ?? new Dictionary<int, decimal>());
+        c is null ? ScenarioChanges.None : new ScenarioChanges(c.DurationMonths, c.People ?? new Dictionary<int, int>(), c.Prices ?? new Dictionary<int, decimal>(), c.WorkRatios);
 
     private async Task<ScenarioCalc> ScenarioContext(Rev rev, CancellationToken ct)
     {
@@ -238,10 +258,11 @@ public sealed partial class RevService
         public ScenarioChanges Compact(ScenarioChanges c) => new(
             c.DurationMonths is { } d && d != assumptions.DurationMonths ? d : null,
             c.People.Where(p => lines.Any(l => l.Id == p.Key && l.People != p.Value)).ToDictionary(),
-            c.Prices.Where(p => others.Any(o => o.Id == p.Key && o.Price != p.Value)).ToDictionary());
+            c.Prices.Where(p => others.Any(o => o.Id == p.Key && o.Price != p.Value)).ToDictionary(),
+            c.WorkRatios.Where(p => lines.Any(l => l.Id == p.Key && l.WorkRatioPercent != p.Value)).ToDictionary());
 
         public int StaleLines(ScenarioChanges c) =>
-            c.People.Keys.Count(id => lines.All(l => l.Id != id)) + c.Prices.Keys.Count(id => others.All(o => o.Id != id));
+            c.People.Keys.Union(c.WorkRatios.Keys).Count(id => lines.All(l => l.Id != id)) + c.Prices.Keys.Count(id => others.All(o => o.Id != id));
 
         /// <summary>A short name from the changes: "20 ay · Yazılım 5 → 4 kişi · hizmet alımı 600 bin".</summary>
         public string Describe(ScenarioChanges c, int revNumber)
@@ -256,11 +277,17 @@ public sealed partial class RevService
                 var name = units.GetValueOrDefault(g.Key, "?");
                 if (after == 0) parts.Add($"{name} yok");
                 else if (after != before) parts.Add($"{name.Split(' ')[0]} {before} → {after} kişi");
+                // A changed work ratio: "Yazılım Uzman Araştırmacı %100 → %50" (lines that stay in the scenario).
+                foreach (var l in g)
+                    if (c.WorkRatios.TryGetValue(l.Id, out var w) && w != l.WorkRatioPercent && (!c.People.TryGetValue(l.Id, out var np) || np > 0))
+                        parts.Add($"{name.Split(' ')[0]} {titles.GetValueOrDefault(l.TitleId, "?")} %{l.WorkRatioPercent.ToString("0.#", tr)} → %{w.ToString("0.#", tr)}");
             }
             foreach (var o in others)
             {
                 if (!c.Prices.TryGetValue(o.Id, out var p) || p == o.Price) continue;
-                var name = o.Label(categories).ToLower(tr);
+                // "Hizmet alımı" reads "hizmet alımı" mid-name; names in capitals ("YARDIM-TEST", "PCB") keep theirs.
+                var label = o.Label(categories);
+                var name = label.Length > 1 && char.IsUpper(label[0]) && char.IsLower(label[1]) ? char.ToLower(label[0], tr) + label[1..] : label;
                 parts.Add(p == 0 ? $"{name} yok"
                     : p % 1000 == 0 ? $"{name} {(p / 1000).ToString("#,0", tr)} bin"
                     : $"{name} {Tr.Usd(p)}");

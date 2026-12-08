@@ -679,6 +679,9 @@ namespace CostCast.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTimeOffset?>("AppliedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Changes")
                         .IsRequired()
                         .HasColumnType("jsonb");
@@ -688,6 +691,10 @@ namespace CostCast.Infrastructure.Data.Migrations
 
                     b.Property<int>("CreatedById")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Note")
                         .IsRequired()

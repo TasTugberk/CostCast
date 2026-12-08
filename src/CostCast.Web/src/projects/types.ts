@@ -16,6 +16,9 @@ export interface RevSummary {
   people: number;
   personMonths: number;
   usdRate: number;
+  /** The Rev's own start and duration (Varsayımlar); later Revs can change what was planned when the project opened. */
+  projectStart: string;
+  durationMonths: number;
 }
 
 export interface ProjectListItem {

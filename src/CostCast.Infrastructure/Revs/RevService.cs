@@ -318,7 +318,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             .Where(d => d.RevId == prevRevId && !d.Replaced && (d.Kind == DocumentKind.OurContract || d.Kind == DocumentKind.ClientContract))
             .OrderBy(d => d.Kind == DocumentKind.OurContract ? 0 : 1).FirstOrDefaultAsync(ct);
         var prevNo = await db.Revs.AsNoTracking().Where(r => r.Id == prevRevId).Select(r => r.Number).FirstAsync(ct);
-        if (prev is null) return $"Rev.{prevNo}'de karşılaştırılacak sözleşme yok; değişen maddeleri elle ekleyin.";
+        if (prev is null) return $"Rev.{prevNo}'{Domain.Formatting.TurkishSuffix.Locative(prevNo)} karşılaştırılacak sözleşme yok; değişen maddeleri elle ekleyin.";
         var prevBytes = await db.Set<DocumentContent>().AsNoTracking().Where(c => c.DocumentId == prev.Id).Select(c => c.Bytes).FirstAsync(ct);
         var withWhat = $"Rev.{prevNo}'{Domain.Formatting.TurkishSuffix.Locative(prevNo)}ki {(prev.Kind == DocumentKind.OurContract ? "bizim sözleşmemizle" : "müşterinin sözleşmesiyle")}";
 
@@ -492,7 +492,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             PaymentPlan = baseRev.PaymentPlan.OrderBy(p => p.SortOrder).Select(p => new PaymentPlanItem { Condition = p.Condition, Percent = p.Percent, SortOrder = p.SortOrder }).ToList(),
             OfferLetter = baseRev.OfferLetter.Clone(req.Kind == RevKind.PriceOnly ? "price" : "contract")
         };
-        var detail = $"Rev.{rev.Number} · {req.Kind} · Rev.{baseRev.Number}'den";
+        var detail = $"Rev.{rev.Number} · {req.Kind} · Rev.{baseRev.Number}'{Domain.Formatting.TurkishSuffix.Locative(baseRev.Number)}n";
         if (req.ScenarioId is { } sid)
         {
             // Start from a Pazarlık scenario of the base Rev: new lines point at the base lines the scenario names.

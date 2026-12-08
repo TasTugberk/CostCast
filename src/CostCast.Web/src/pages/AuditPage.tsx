@@ -57,7 +57,7 @@ export function AuditPage() {
       <div className="head-row">
         <div className="stack" style={{ gap: 6 }}>
           <h1 className="h page-title">Değişiklik kaydı
-            <InfoTip label="Değişiklik kaydında neler var?">
+            <InfoTip label="Değişiklik kaydında neler var?" help="yonetim">
               <p>Kim, ne zaman, ne yaptı: Rev açma ve gönderme, kilit açma, dosyalar, pazarlık senaryoları{data?.seesAll ? ', kullanıcılar ve unvan maliyetleri' : ''}. Kayıtlar değiştirilemez ve silinemez.</p>
             </InfoTip>
           </h1>

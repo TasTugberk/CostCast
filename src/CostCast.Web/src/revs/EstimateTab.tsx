@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLeaveGuard } from '../useLeaveGuard';
+import { useDraft } from '../useDraft';
+import { DraftBanner } from '../components/DraftBanner';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { num, raisesText, shortUsd, usd, tlOf } from '../format';
@@ -8,7 +11,7 @@ import { groupByPeriod, PeriodChart, PeriodToggle, SeriesKeys, type PeriodMode }
 import { categoryColor, categoryName, costSeries, type Category } from './categories';
 import { revWith } from '../projects/types';
 import { useRev } from './RevLayout';
-import type { Cost, OtherLine, PersonnelLine } from './types';
+import { WORK_RATIOS, type Cost, type OtherLine, type PersonnelLine } from './types';
 import { InfoTip } from '../components/InfoTip';
 
 interface Catalog { titles: { id: number; name: string; sortOrder: number }[]; units: { id: number; name: string }[]; categories: Category[] }
@@ -28,6 +31,10 @@ export function EstimateTab() {
   const [addUnit, setAddUnit] = useState('');
   const [mode, setMode] = useState<PeriodMode>('year');
   const dirty = JSON.stringify(personnel) !== JSON.stringify(rev.personnel) || JSON.stringify(others) !== JSON.stringify(rev.others);
+  useLeaveGuard(dirty);
+  const draftValue = useMemo(() => ({ personnel, others }), [personnel, others]);
+  const draft = useDraft(`rev${rev.id}:maliyet`, rev.version, draftValue, edit && dirty);
+  const offerDiff = Math.round(preview.offer) - Math.round(rev.cost.offer);
   const timer = useRef<number>();
 
   useEffect(() => { api<Catalog>('/api/catalog').then(setCat).catch(() => {}); }, []);
@@ -78,9 +85,10 @@ export function EstimateTab() {
   return (
     <div className="cols">
       <div className="stack" style={{ flex: '999 1 680px', minWidth: 0, gap: 16 }}>
+        {edit && <DraftBanner at={draft.pendingAt} onDrop={draft.drop} onRestore={() => draft.restore((v) => { setPersonnel(v.personnel); setOthers(v.others); })} />}
         <span className="row small muted" style={{ alignItems: 'center', gap: 2 }}>
           {prev ? <>{revWith(prev.number, 'dat')} göre değişen satırlar <mark style={{ margin: '0 4px' }}>sarı</mark> işaretli.</> : 'Maliyet nasıl hesaplanır?'}
-          <InfoTip label="Maliyet nasıl hesaplanır?" width={380}>
+          <InfoTip label="Maliyet nasıl hesaplanır?" help="maliyet" width={380}>
             <p>Her satır, kişinin <b>çalıştığı aylar</b> için hesaplanır: kişi sayısı × çalışma oranı × unvanın o aydaki maliyeti.</p>
             <p>{rev.assumptions.salaryRaises.some((p) => p) ? <>Maaş güncellemeleri ({raisesText(rev.assumptions.salaryRaises)}) takvimdeki bu aylarda eklenir.</> : 'Bu Rev\'de maaş artışı yok.'}</p>
             <p>Unvan maliyetleri <Link to="/unvanlar">Unvanlar ve Maliyetler</Link> sayfasından gelir.</p>
@@ -134,7 +142,7 @@ export function EstimateTab() {
                           </td>
                           <td><select aria-label="Başlangıç ayı" value={l.startMonth} disabled={!edit} onChange={(e) => change(i, { startMonth: Number(e.target.value) })}>{Array.from({ length: dur }, (_, k) => <option key={k} value={k}>{monthLabel(k)}</option>)}</select></td>
                           <td><input className="input num" style={{ width: 64 }} type="number" min={1} max={dur} aria-label="Süre (ay)" value={l.months} disabled={!edit} onChange={(e) => change(i, { months: Math.max(1, Number(e.target.value) || 1) })} /></td>
-                          <td><select aria-label="Çalışma oranı" value={l.workRatioPercent} disabled={!edit} onChange={(e) => change(i, { workRatioPercent: Number(e.target.value) })}>{[10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 100].map((v) => <option key={v} value={v}>%{v}</option>)}</select></td>
+                          <td><select aria-label="Çalışma oranı" value={l.workRatioPercent} disabled={!edit} onChange={(e) => change(i, { workRatioPercent: Number(e.target.value) })}>{WORK_RATIOS.map((v) => <option key={v} value={v}>%{v}</option>)}</select></td>
                           <td className="r num"><b>{r ? usd(r.cost) : '—'}</b></td>
                           {edit && <td><button className="icon-btn" type="button" aria-label="Satırı sil" onClick={() => setPersonnel(personnel.filter((_, j) => j !== i))}><Trash /></button></td>}
                         </tr>
@@ -226,11 +234,25 @@ export function EstimateTab() {
             </details>
           </div>
         </section>
+
+        {/* Under whatever is being edited: sticks to the bottom of the window while there are unsaved changes. */}
+        {edit && dirty && (
+          <div className="save-float" role="region" aria-label="Kaydedilmemiş değişiklikler">
+            <span className="stack" style={{ gap: 2, minWidth: 0 }}>
+              <b>Kaydedilmemiş değişiklikler</b>
+              <span className="small muted num">Teklif {usd(rev.cost.offer)} → <b className="ink">{usd(preview.offer)}</b>{offerDiff !== 0 && <span className={offerDiff > 0 ? 'up' : 'down'} style={{ fontWeight: 600 }}> ({offerDiff > 0 ? '+' : '−'}{usd(Math.abs(offerDiff))})</span>}</span>
+            </span>
+            <span className="row" style={{ gap: 8, marginLeft: 'auto' }}>
+              <button className="btn-sec" type="button" onClick={() => { setPersonnel(rev.personnel); setOthers(rev.others); }}>Vazgeç</button>
+              <button className="btn-pri small-btn" type="button" onClick={save}>Değişiklikleri kaydet</button>
+            </span>
+          </div>
+        )}
       </div>
 
       <aside className="side sticky">
         <section className="card pad stack" style={{ borderColor: 'var(--gold)', boxShadow: 'inset 0 4px 0 var(--gold)' }}>
-          <span className="lbl">Teklif tutarı</span>
+          <span className="lbl">Teklif tutarı{dirty && <span className="muted" style={{ fontWeight: 400 }}> · kaydedilmemiş</span>}</span>
           <span className="h num" style={{ fontSize: 34, fontWeight: 700, color: 'var(--gold-ink)' }}>{usd(preview.offer)}</span>
           <span className="muted num">{tlOf(preview.offer, rev.assumptions.usdRate)} · {preview.people} kişi · {preview.personMonths.toLocaleString('tr-TR')} adam-ay</span>
           <div className="breakdown">
@@ -240,13 +262,6 @@ export function EstimateTab() {
             <div className="kv"><span>+ Kurum payı (%{rev.assumptions.kurumPayiPercent.toLocaleString('tr-TR')})</span><span className="num">{usd(preview.kurumPayi)}</span></div>
             <div className="kv"><span>+ Tolerans (%{rev.assumptions.tolerancePercent.toLocaleString('tr-TR')})</span><span className="num">{usd(preview.tolerance)}</span></div>
           </div>
-          {edit && (
-            <span className="row">
-              <button className="btn-pri small-btn grow" type="button" disabled={!dirty} onClick={save}>{dirty ? 'Değişiklikleri kaydet' : 'Kaydedildi'}</button>
-              {dirty && <button className="btn-sec" type="button" onClick={() => { setPersonnel(rev.personnel); setOthers(rev.others); }}>Vazgeç</button>}
-            </span>
-          )}
-          {dirty && <span className="small" style={{ color: 'var(--gold-ink)' }}>Kaydedilmemiş değişiklikler var.</span>}
           <span className="muted small">Bu Rev'in varsayımları: {rev.assumptions.salaryRaises.some((p) => p) ? raisesText(rev.assumptions.salaryRaises) + ' maaş güncellemesi' : 'maaş artışı yok'}, diğer giderlerde yıllık %{rev.assumptions.priceIncreasePercent.toLocaleString('tr-TR')} fiyat artışı.</span>
           <Link className="btn-sec link-btn" to="../varsayimlar" relative="path">Artış oranlarını değiştir</Link>
         </section>

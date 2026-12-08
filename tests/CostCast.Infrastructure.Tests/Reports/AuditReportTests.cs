@@ -140,5 +140,16 @@ public class AuditReportTests
         var csv = Encoding.UTF8.GetString((await Reports().ProjectsCsvAsync(_lead, new DateOnly(2026, 11, 1), new DateOnly(2026, 12, 31)))[3..]);
         Assert.StartsWith("Proje;Müşteri;Proje yöneticileri;Durum", csv);
         Assert.Contains("Saha İzleme;Müşteri;S. Arslan;Kaybedildi", csv);
+
+        // The CSV keeps only the rows the table's filters keep (name in any case, status, PM).
+        async Task<string[]> Rows(ReportService.ProjectFilter f) =>
+            Encoding.UTF8.GetString((await Reports().ProjectsCsvAsync(_lead, new DateOnly(2026, 11, 1), new DateOnly(2026, 12, 31), default, f))[3..])
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1).ToArray();
+        var all = await Rows(new());
+        Assert.True(all.Length > 1);
+        Assert.Equal(["Saha İzleme"], (await Rows(new("SAHA İZ"))).Select(r => r.Split(';')[0]));
+        Assert.All(await Rows(new(Status: "Kaybedildi")), r => Assert.Contains(";Kaybedildi;", r));
+        Assert.All(await Rows(new(Pm: "S. Arslan")), r => Assert.Contains("S. Arslan", r));
+        Assert.Empty(await Rows(new(Pm: "Arslan"))); // a whole name, not a part of one
     }
 }

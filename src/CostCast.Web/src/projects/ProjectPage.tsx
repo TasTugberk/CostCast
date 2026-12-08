@@ -53,7 +53,9 @@ export function ProjectPage() {
             </span>
             <span className="muted">Müşteri: <b className="ink">{p.client}</b> · Proje yöneticileri: <b className="ink">{p.pms.map((m) => m.name).join(', ')}</b></span>
           </div>
-          {open && latest && <span className="row"><Link className="btn-pri link-btn" to={'/projeler/' + p.id + '/rev/' + latest.number}>{revWith(latest.number, 'dat')} devam et →</Link></span>}
+          {open && latest && (latest.status === 'Sent'
+            ? <span className="row"><Link className="btn-sec link-btn" to={'/projeler/' + p.id + '/rev/' + latest.number}>{revWith(latest.number, 'dat')} git</Link><Link className="btn-pri link-btn" to={'/projeler/' + p.id + '/rev/yeni'}>Yeni Rev aç</Link></span>
+            : <span className="row"><Link className="btn-pri link-btn" to={'/projeler/' + p.id + '/rev/' + latest.number}>{revWith(latest.number, 'dat')} devam et →</Link></span>)}
         </div>
       </div>
 
@@ -99,7 +101,7 @@ export function ProjectPage() {
 
       <div className="cols">
         <div className="stack" style={{ flex: '999 1 640px', minWidth: 0, gap: 12 }}>
-          <div className="head-row"><h2 className="h section-title">Rev geçmişi<InfoTip label="Rev nedir?"><p>Her Rev: müşteriden gelen ve bizim yanıtımız. Gönderilen Rev'ler kilitlidir.</p></InfoTip></h2></div>
+          <div className="head-row"><h2 className="h section-title">Rev geçmişi<InfoTip label="Rev nedir?" help="revler"><p>Her Rev: müşteriden gelen ve bizim yanıtımız. Gönderilen Rev'ler kilitlidir.</p></InfoTip></h2></div>
           {p.revs.map((r) => <RevCard key={r.id} r={r} projectId={p.id} current={r === latest && open} />)}
         </div>
         <aside className="side">
@@ -108,7 +110,12 @@ export function ProjectPage() {
           <Pms p={p} act={act} />
           <section className="card pad stack">
             <h2 className="h side-title">Proje bilgileri</h2>
-            <div className="kv"><span className="muted">Planlanan süre</span><span className="num">{period(p.plannedStart, p.durationMonths)}</span></div>
+            {latest ? (
+              <div className="kv"><span className="muted">Süre ({revWith(latest.number, 'loc')})</span><span className="num">{period(latest.projectStart, latest.durationMonths)}</span></div>
+            ) : <div className="kv"><span className="muted">Planlanan süre</span><span className="num">{period(p.plannedStart, p.durationMonths)}</span></div>}
+            {latest && (latest.durationMonths !== p.durationMonths || latest.projectStart.slice(0, 7) !== p.plannedStart.slice(0, 7)) && (
+              <span className="muted small" style={{ marginTop: -6 }}>Proje açılırken: {period(p.plannedStart, p.durationMonths)}</span>
+            )}
             <div className="stack" style={{ gap: 6 }}><span className="muted">Birimler</span><span className="chips">{p.units.map((u) => <span key={u.id} className="chip sm">{u.name}</span>)}</span></div>
             <Link to={`/degisiklik-kaydi?proje=${p.id}`} state={backTo(`/projeler/${p.id}`, 'Proje sayfasına dön')} className="strong-link" style={{ alignSelf: 'flex-start' }}>Bu projenin değişiklik kaydı</Link>
           </section>

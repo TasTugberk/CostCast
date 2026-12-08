@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useLeaveGuard } from '../useLeaveGuard';
+import { useDraft } from '../useDraft';
+import { DraftBanner } from '../components/DraftBanner';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { InfoTip } from '../components/InfoTip';
-import { dateTr, num, parseTr, pct } from '../format';
+import { dateTr, MONTH_NAMES, num, parseTr, pct } from '../format';
 import { RaiseEditor, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
 import { DateNote, MonthInput } from '../DateInput';
 
@@ -92,6 +95,15 @@ export function TitleCostsPage() {
   const missing = rows.filter((r) => r.missing).length;
   // Saving the converted amounts as they are is also a change: the first USD table.
   const firstUsd = !!draft && latest?.currency === 'TRY';
+  useLeaveGuard(changed.length > 0 || firstUsd);
+  const tableDraft = useMemo(() => ({ draft, draftDate }), [draft, draftDate]);
+  const draftStore = useDraft('unvanlar:tablo', latest?.id ?? null, tableDraft, canEdit && (changed.length > 0 || firstUsd));
+  // A table that starts in a raise month replaces that month's raise: amounts copied unchanged would lose it.
+  const draftMonth = draftDate ? Number(draftDate.slice(5, 7)) - 1 : -1;
+  const raiseThen = draft && draftMonth >= 0 ? cat?.rates.salaryRaises[draftMonth] ?? 0 : 0;
+  const raiseNote = raiseThen > 0
+    ? `Geçerlilik ayı (${MONTH_NAMES[draftMonth]}) bir maaş güncellemesi ayı: Rev'lerde o ayın artışı (varsayılan ${pct(raiseThen)}) yerine bu tablodaki tutarlar kullanılır. Tutarları artışı içerecek şekilde girin.`
+    : '';
 
   async function save() {
     if (!draft || !cat) return;
@@ -117,7 +129,7 @@ export function TitleCostsPage() {
   return (
     <main className="page wide">
       <h1 className="h page-title">Unvanlar ve Maliyetler
-        <InfoTip label="Unvan maliyetleri nasıl kullanılır?" width={380}>
+        <InfoTip label="Unvan maliyetleri nasıl kullanılır?" help="unvanlar" width={380}>
           <p>Her unvanın aylık maliyeti tablolar hâlinde tutulur; her tablo bir tarihten itibaren geçerlidir. Yeni tablo, o ay için varsayılan maaş artışının yerine geçer.</p>
           <p>Tutarlar USD girilir ve gösterilir; altındaki TL karşılığı varsayılan kurla (1 USD = {rate.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺) hesaplanır.</p>
           <p>Yeni bir tablo kaydedildiğinde taslak Rev'lerde uyarı çıkar; teklif ekibi yeni tutarları kullanıp kullanmamaya karar verir. Gönderilmiş Rev'ler ve kabul edilen projeler etkilenmez; o tutarlar dondurulmuştur.</p>
@@ -126,6 +138,7 @@ export function TitleCostsPage() {
       </h1>
       {error && <div role="alert" className="alert-error">{error}</div>}
       {msg && <div role="status" className="alert-ok">{msg}</div>}
+      {canEdit && <DraftBanner at={draftStore.pendingAt} onDrop={draftStore.drop} onRestore={() => draftStore.restore((v) => { setDraft(v.draft); setDraftDate(v.draftDate); if (latest) setViewId(latest.id); })} />}
 
       <section className="card bar" aria-label="Gösterilen tablo" style={{ borderColor: draft ? 'var(--gold)' : undefined }}>
         {!draft ? (
@@ -156,12 +169,13 @@ export function TitleCostsPage() {
               <MonthInput value={draftDate} onChange={setDraftDate} />
             </label>
             {missing > 0 && <span className="small" role="status" style={{ color: '#991b1b', fontWeight: 600 }}>{missing} unvanın tutarı eksik</span>}
+            {raiseNote && <span className="small" role="status" style={{ flexBasis: '100%', color: 'var(--gold-ink)', fontWeight: 600 }}>{raiseNote}</span>}
             <button className="btn-pri small-btn" type="button" disabled={missing > 0 || (changed.length === 0 && !firstUsd)} onClick={() => setConfirm(true)}>Kaydet</button>
             <button className="btn-sec" type="button" onClick={() => { setDraft(null); setConfirm(false); }}>Vazgeç</button>
             {confirm && (
               <div role="alertdialog" aria-labelledby="sv-h" className="confirm">
                 <b id="sv-h">{dateTr(draftDate + '-01')} tablosu kaydedilsin mi?</b>
-                <span>{firstUsd ? 'İlk USD tablosu. ' : ''}{changed.length} unvanın tutarı {firstUsd ? 'çevrilen tutardan farklı' : 'değişti'}. Kaydedilen tablo sonradan değiştirilemez; gerekirse daha ileri tarihli yeni bir tablo girilir. Gönderilmiş Rev'ler değişmez.</span>
+                <span>{firstUsd ? 'İlk USD tablosu. ' : ''}{changed.length} unvanın tutarı {firstUsd ? 'çevrilen tutardan farklı' : 'değişti'}. Kaydedilen tablo sonradan değiştirilemez; gerekirse daha ileri tarihli yeni bir tablo girilir. Gönderilmiş Rev'ler değişmez.{raiseThen > 0 && ` ${MONTH_NAMES[draftMonth]} artışı (${pct(raiseThen)}) bu ayda uygulanmaz.`}</span>
                 <span className="row"><button className="btn-pri small-btn" type="button" onClick={save}>Kaydet</button><button className="btn-sec" type="button" onClick={() => setConfirm(false)}>Vazgeç</button></span>
               </div>
             )}
@@ -173,7 +187,7 @@ export function TitleCostsPage() {
         <div className="stack" style={{ flex: '999 1 620px', minWidth: 0, gap: 16 }}>
         <section className="card" aria-label="Unvanlar" style={{ minWidth: 0, overflow: 'hidden' }}>
           <div className="list-head"><span>Unvan</span><span className="row" style={{ gap: 0, alignItems: 'center' }}>Aylık maliyet (kişi başı){!canEdit && <span aria-hidden="true">*</span>}
-            <InfoTip label="Aylık maliyete neler dahil?" width={300}>
+            <InfoTip label="Aylık maliyete neler dahil?" help="unvanlar" width={300}>
               <p><b>Aylık maliyete neler dahil?</b></p>
               <ul><li>Brüt maaş</li><li>İşveren SGK ve işsizlik sigortası payı</li><li>Yemek, ulaşım gibi yan ödemeler</li></ul>
               <p>Kısacası: bir kişinin kuruma bir aylık toplam maliyeti.</p>
@@ -269,6 +283,8 @@ function Raises({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: b
   const [raises, setRaises] = useState(() => toRaiseInputs(rates.salaryRaises));
   const raisesNow = raisesFromInputs(raises);
   const dirty = raisesNow?.join() !== rates.salaryRaises.join();
+  useLeaveGuard(dirty);
+  const store = useDraft('unvanlar:maas', rates.salaryRaises.join(), raises, canEdit && dirty);
   async function save() {
     try {
       await saveRates(rates, { salaryRaises: raisesNow! });
@@ -277,9 +293,10 @@ function Raises({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: b
   }
   return (
     <section className="card pad stack" aria-labelledby="ra-h">
+      {canEdit && <DraftBanner at={store.pendingAt} onDrop={store.drop} onRestore={() => store.restore(setRaises)} />}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 id="ra-h" className="h side-title">Varsayılan maaş güncellemeleri
-          <InfoTip label="Maaş güncellemeleri nasıl uygulanır?">
+          <InfoTip label="Maaş güncellemeleri nasıl uygulanır?" help="maliyet">
             <p>Artış olan aya oran yazın; o ay tüm unvanların aylık maliyetine uygulanır. Boş bırakılan ayda artış olmaz.</p>
             <p>Yeni açılan Rev'ler bu oranlarla başlar; bir Rev'in kendi oranları o Rev'in "Varsayımlar ve dönemler" sekmesinden değiştirilir.</p>
           </InfoTip>
@@ -300,6 +317,8 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
   const fmt = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 4 });
   const [f, setF] = useState({ infl: fmt(rates.priceIncreasePercent), kp: fmt(rates.kurumPayiPercent), tol: fmt(rates.tolerancePercent), usd: rates.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }), date: rates.usdRateDate.slice(0, 10) });
   const dirty = parseTr(f.infl) !== rates.priceIncreasePercent || parseTr(f.kp) !== rates.kurumPayiPercent || parseTr(f.tol) !== rates.tolerancePercent || parseTr(f.usd) !== rates.usdRate || f.date !== rates.usdRateDate.slice(0, 10);
+  useLeaveGuard(canEdit && dirty);
+  const store = useDraft('unvanlar:oranlar', JSON.stringify(rates), f, canEdit && dirty);
   async function save() {
     try {
       await saveRates(rates, { priceIncreasePercent: parseTr(f.infl), kurumPayiPercent: parseTr(f.kp), tolerancePercent: parseTr(f.tol), usdRate: parseTr(f.usd), usdRateDate: f.date });
@@ -314,8 +333,9 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
   );
   return (
     <section className="card pad stack" aria-labelledby="rt-h">
+      {canEdit && <DraftBanner at={store.pendingAt} onDrop={store.drop} onRestore={() => store.restore(setF)} />}
       <h2 id="rt-h" className="h side-title">Varsayılan oranlar
-        <InfoTip label="Varsayılan oranlar nerede kullanılır?" width={300}>
+        <InfoTip label="Varsayılan oranlar nerede kullanılır?" help="unvanlar" width={300}>
           <p>Yeni açılan Rev'ler bu oranlarla başlar. Bir Rev'in kendi oranları o Rev'in "Varsayımlar ve dönemler" sekmesinden değiştirilir; Rev gönderilince dondurulur.</p>
         </InfoTip>
       </h2>
