@@ -36,7 +36,7 @@ export function App() {
 
   return (
     <div style={{ minHeight: '100vh' }}>
-      <header className="topbar">
+      <header className={'topbar' + (me.roles.includes('Admin') ? ' admin-menu' : '')}>
         <NavLink to="/" className="brand"><Logo /><span className="h">CostCast</span></NavLink>
         <nav aria-label="Ana menü" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           <NavLink to="/" className={({ isActive }) => nav({ isActive: isActive && !location.pathname.startsWith('/unvanlar') && !location.pathname.startsWith('/ekip') && !location.pathname.startsWith('/yonetim') && !location.pathname.startsWith('/raporlar') && !location.pathname.startsWith('/degisiklik-kaydi') && !location.pathname.startsWith('/hesabim') && !location.pathname.startsWith('/yardim') })}>Projeler</NavLink>

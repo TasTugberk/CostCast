@@ -476,7 +476,8 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             MaxLength(reason.Trim(), 2000, "Müşterinin isteği");
         }
         var received = rev.ReceivedOn ?? DateOnly.FromDateTime(rev.CreatedAt.Date);
-        if (responseDue is { } due && due < received)
+        // Only a date being changed is checked: a Rev saved with an earlier date can still have its request corrected.
+        if (responseDue is { } due && due != rev.ResponseDue && due < received)
             throw new RevException($"Son yanıt tarihi, müşteriden geliş tarihinden ({received.ToString("d MMMM yyyy", Domain.Formatting.Tr.Culture)}) önce olamaz.");
         var newReason = rev.Kind == RevKind.PriceOnly ? reason!.Trim() : rev.Reason;
         if (newReason == rev.Reason && responseDue == rev.ResponseDue) return;
