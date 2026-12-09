@@ -2,7 +2,7 @@ import { useEffect, useState, type InputHTMLAttributes } from 'react';
 import { parseTr } from './format';
 
 /** An amount as a field shows it: thousands with dots, cents only when there are any (4.500 or 4.500,5). */
-export const amountText = (n: number) => (n ? n.toLocaleString('tr-TR', { maximumFractionDigits: 2 }) : '');
+export const amountText = (n: number) => (n ? n.toLocaleString('tr-TR', Number.isInteger(n) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '');
 
 /**
  * A money field: what the person types stays as typed (the caret does not jump, cents can be entered) and is

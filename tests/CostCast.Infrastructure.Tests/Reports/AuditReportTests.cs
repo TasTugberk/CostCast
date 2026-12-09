@@ -152,4 +152,16 @@ public class AuditReportTests
         Assert.All(await Rows(new(Pm: "S. Arslan")), r => Assert.Contains("S. Arslan", r));
         Assert.Empty(await Rows(new(Pm: "Arslan"))); // a whole name, not a part of one
     }
+
+    [Fact]
+    public async Task Log_lines_read_in_turkish_dates_and_category_names()
+    {
+        _db.AuditEntries.Add(new AuditEntry { At = _clock.GetUtcNow(), UserId = _lead.Id, Action = "category.add", Entity = "Catalog", Details = "Eğitim" });
+        _db.AuditEntries.Add(new AuditEntry { At = _clock.GetUtcNow(), UserId = _lead.Id, Action = "rev.info", Entity = "Rev", ProjectId = _p1, RevNumber = 0, Details = "Rev.0 · son yanıt 2026-12-22" });
+        await _db.SaveChangesAsync();
+        var items = (await Audit().ListAsync(_lead, new AuditQuery(null, null, null, null, null, null))).Items;
+        Assert.Equal(("Gider kategorisi eklendi", "categories"), (items.Single(i => i.Action == "category.add").ActionLabel, items.Single(i => i.Action == "category.add").Category));
+        Assert.Equal("Rev.0 · son yanıt 22 Ara 2026", items.Single(i => i.Action == "rev.info").Details);
+        Assert.Single((await Audit().ListAsync(_lead, new AuditQuery(null, null, null, null, "categories", null))).Items);
+    }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTr, raisesText, signedPct, yearlyRaise } from './format';
+import { fieldProblem, parseTr, raisesText, signedPct, yearlyRaise } from './format';
 import { raiseError, raisesFromInputs, toRaiseInputs } from './RaiseEditor';
 
 describe('typed amounts', () => {
@@ -60,5 +60,17 @@ describe('salary raises by month', () => {
     bad[1] = 'abc';
     expect(raiseError(bad)).toBe('Şubat: oran %0 ile %100 arasında olmalı.');
     expect(raiseError(inputs)).toBeNull();
+  });
+});
+
+describe('fieldProblem', () => {
+  it('says what is wrong instead of "Boş bırakılamaz." for every bad value', () => {
+    expect(fieldProblem('', 'percent')).toBe('Boş bırakılamaz.');
+    expect(fieldProblem('abc', 'percent')).toBe('Sayı girin.');
+    expect(fieldProblem('250', 'percent')).toBe('%0 ile %100 arasında olmalı.');
+    expect(fieldProblem('12,5', 'percent')).toBeNull();
+    expect(fieldProblem('0', 'rate')).toBe('Sıfırdan büyük olmalı.');
+    expect(fieldProblem('2,5', 'months')).toBe('1 ile 120 ay arasında olmalı.');
+    expect(fieldProblem('2027-01', 'date')).toBeNull();
   });
 });

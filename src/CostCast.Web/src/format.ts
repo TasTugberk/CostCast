@@ -4,7 +4,7 @@
  */
 export const usd = (n: number) => Math.round(n).toLocaleString('tr-TR') + ' $';
 /** TL equivalent of a USD amount at a Rev's rate: "≈ 36.879.866 ₺". */
-export const tlOf = (amountUsd: number, rate: number) => '≈ ' + Math.round(amountUsd * rate).toLocaleString('tr-TR') + ' ₺';
+export const tlOf = (amountUsd: number, rate: number) => '≈ ' + Math.round(Math.round(amountUsd) * rate).toLocaleString('tr-TR') + ' ₺';
 /** An amount in TL (title-cost tables saved before the switch to USD). */
 export const tl = (n: number) => Math.round(n).toLocaleString('tr-TR') + ' ₺';
 export const num = (n: number) => Math.round(n).toLocaleString('tr-TR');
@@ -48,4 +48,19 @@ export const yearlyRaise = (raises: number[]) => (raises.reduce((f, p) => f * (1
 export function dateTr(iso: string, short = false) {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
   return d + ' ' + (short ? SHORT : MONTHS)[m - 1] + ' ' + y;
+}
+
+/**
+ * What is wrong with a value typed into a settings field, or null when it can be saved: empty, not a number, or out of
+ * the range the server accepts (percents 0–100, a rate above 0, a duration of 1–120 whole months).
+ */
+export function fieldProblem(text: string, kind: 'percent' | 'rate' | 'months' | 'date'): string | null {
+  if (!text.trim()) return 'Boş bırakılamaz.';
+  if (kind === 'date') return null;
+  const n = parseTr(text);
+  if (!Number.isFinite(n)) return 'Sayı girin.';
+  if (kind === 'percent' && (n < 0 || n > 100)) return '%0 ile %100 arasında olmalı.';
+  if (kind === 'rate' && n <= 0) return 'Sıfırdan büyük olmalı.';
+  if (kind === 'months' && (!Number.isInteger(n) || n < 1 || n > 120)) return '1 ile 120 ay arasında olmalı.';
+  return null;
 }

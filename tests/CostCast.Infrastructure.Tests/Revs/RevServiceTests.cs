@@ -603,4 +603,20 @@ public class RevServiceTests
         await _revs.UnlockAsync(_kaya, _pid, 0, "Yanlış belge");
         await Assert.ThrowsAsync<ProjectException>(() => _projects.DeleteAsync(_kaya, _pid));
     }
+
+    [Fact]
+    public async Task A_reply_date_before_the_request_and_unevaluated_articles_on_rev0_are_caught()
+    {
+        // Rev.0 came in on 3 Dec (the test clock); a reply date before it is a typing mistake.
+        var ex = await Assert.ThrowsAsync<RevException>(() => _revs.UpdateRevInfoAsync(_kaya, _pid, 0, null, new DateOnly(2026, 12, 1)));
+        Assert.Contains("önce olamaz", ex.Message);
+        await _revs.UpdateRevInfoAsync(_kaya, _pid, 0, null, new DateOnly(2026, 12, 3));
+
+        // An article added by hand on Rev.0 is a step to finish before sending, as on later Revs.
+        Assert.DoesNotContain((await Rev0()).Checklist, c => c.Key == "articles");
+        var cid = await _revs.AddContractChangeAsync(_kaya, _pid, 0, new NewContractChange("7.2", "Ödeme", "Yeni metin", null, null));
+        Assert.False((await Rev0()).Checklist.Single(c => c.Key == "articles").Done);
+        await _revs.SetImpactAsync(_kaya, _pid, 0, cid, ChangeImpact.No, null);
+        Assert.True((await Rev0()).Checklist.Single(c => c.Key == "articles").Done);
+    }
 }

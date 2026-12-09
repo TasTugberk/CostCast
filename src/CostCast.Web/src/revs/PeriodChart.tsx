@@ -66,7 +66,7 @@ export function PeriodChart({ rows, series, short, full }: { rows: PeriodRow[]; 
           <div className="stack-bar" style={{ height: (r.total / max) * 200 }}>
             {series.map((s, i) => ({ s, i })).reverse().map(({ s, i }) => (r.values[i] > 0 ? <span key={i} style={{ flex: r.values[i], background: s.color }} /> : null))}
           </div>
-          <span className="small" style={{ textAlign: 'center' }}>{r.label}{r.part && <span className="muted" style={{ display: 'block' }}>{r.part}</span>}</span>
+          <span className="small half-label">{r.label}{r.part && <span className="muted" style={{ display: 'block' }}>{r.part}</span>}</span>
         </div>
       ))}
     </div>

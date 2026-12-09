@@ -7,8 +7,9 @@ import { numSuffix, revWith, type ProjectDetail } from '../projects/types';
 import type { RevDetail } from './types';
 import { Req, ReqNote } from '../components/Req';
 import { InfoTip } from '../components/InfoTip';
+import { SKIP_LEAVE_GUARD, useLeaveGuard } from '../useLeaveGuard';
 
-interface Catalog { tables: { id: number; effectiveFrom: string }[] }
+interface Catalog { tables: { id: number; effectiveFrom: string }[]; rates: { usdRate: number } }
 
 /** Yeni Rev aç (design/NewRev.dc.html). Only after the latest Rev has been sent. */
 export function NewRevPage() {
@@ -29,6 +30,7 @@ export function NewRevPage() {
   const [due, setDue] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  useLeaveGuard(!busy && (!!reason.trim() || !!due));
 
   useEffect(() => {
     api<ProjectDetail>('/api/projects/' + id).then((x) => { setP(x); setBaseNo(scenarioBase ?? x.revs.find((r) => r.status === 'Sent')?.number ?? null); }).catch((e) => setError(e.message));
@@ -64,7 +66,7 @@ export function NewRevPage() {
     setBusy(true); setError('');
     try {
       const r = await api<{ number: number }>(`/api/projects/${p!.id}/revs`, { method: 'POST', body: JSON.stringify({ kind, reason: kind === 'PriceOnly' ? reason : null, baseNumber: baseNo, useCurrentTitleCosts: useNew, responseDue: due || null, scenarioId: withScenario ? scenarioId : null }) });
-      nav(`/projeler/${p!.id}/rev/${r.number}`);
+      nav(`/projeler/${p!.id}/rev/${r.number}`, { state: SKIP_LEAVE_GUARD });
     } catch (err) { setError(err instanceof ApiError ? err.message : 'Rev açılamadı.'); setBusy(false); }
   }
 
@@ -135,6 +137,12 @@ export function NewRevPage() {
             <dl className="facts">
               <dt>Gelen</dt><dd>{kind === 'Contract' ? `Müşterinin Rev.${next} sözleşmesi (.docx)` : reason.trim() ? `"${reason.trim()}"` : 'Yeni sözleşme yok; müşterinin isteği yazıyla kaydedilir.'}</dd>
               <dt>Maliyet hesabı</dt><dd>{from} kopyalanır{withScenario ? ', senaryodaki değişikliklerle' : ''}; farklı satırlar işaretli görünür.</dd>
+              {cat && baseNo !== null && (() => {
+                // A new Rev starts at today's default rate, not the rate of the Rev it is copied from.
+                const was = p.revs.find((r) => r.number === baseNo)?.usdRate;
+                const fmt = (n: number) => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+                return <><dt>Döviz kuru</dt><dd>1 USD = {fmt(cat.rates.usdRate)} ₺ (güncel varsayılan){was !== undefined && Math.abs(was - cat.rates.usdRate) > 0.00001 ? ` · ${revWith(baseNo, 'loc')} ${fmt(was)} ₺` : ''}</dd></>;
+              })()}
               <dt>Unvan maliyetleri</dt><dd>{!hasNewer ? 'Değişmedi' : useNew ? `Güncel (${dateTr(newest!.effectiveFrom)})` : `${revWith(baseNo!, 'loc')}ki dondurulmuş tutarlar`}</dd>
             </dl>
           </section>

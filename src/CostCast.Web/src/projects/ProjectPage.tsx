@@ -8,6 +8,7 @@ import { usd, tlOf } from '../format';
 import { PmChip } from './ProjectsPage';
 import { period, revLine, revWith, shortDate, STATE, type AzureProject, type PersonRef, type ProjectDetail, type RevSummary } from './types';
 import { InfoTip } from '../components/InfoTip';
+import { ErrorAlert } from '../components/ErrorAlert';
 import { Req } from '../components/Req';
 import { useLeaveGuard } from '../useLeaveGuard';
 
@@ -61,7 +62,7 @@ export function ProjectPage() {
         </div>
       </div>
 
-      {error && <div role="alert" className="alert-error">{error}</div>}
+      <ErrorAlert message={error} />
       {msg && <div role="status" className="alert-ok">{msg}</div>}
 
       {!open && (
@@ -144,7 +145,7 @@ export function ProjectPage() {
 function DeleteProject({ p, onError }: { p: ProjectDetail; onError: (e: string) => void }) {
   const [ask, setAsk] = useState(false);
   const navigate = useNavigate();
-  if (!ask) return <button className="text-btn del" type="button" style={{ alignSelf: 'flex-start' }} onClick={() => setAsk(true)}>Projeyi sil</button>;
+  if (!ask) return <button className="text-btn del" type="button" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => setAsk(true)}>Projeyi sil</button>;
   return (
     <div role="alertdialog" aria-labelledby="pd-h" className="confirm">
       <b id="pd-h">{p.name} silinsin mi?</b>
@@ -164,7 +165,7 @@ function DeleteProject({ p, onError }: { p: ProjectDetail; onError: (e: string) 
 function InfoEdit({ p, act }: { p: ProjectDetail; act: (fn: () => Promise<unknown>, ok: string) => Promise<boolean> }) {
   const [f, setF] = useState<{ name: string; client: string } | null>(null);
   useLeaveGuard(f !== null && (f.name.trim() !== p.name || f.client.trim() !== p.client));
-  if (!f) return <button className="text-btn" type="button" style={{ alignSelf: 'flex-start', marginTop: -8 }} onClick={() => setF({ name: p.name, client: p.client })}>Proje adını ya da müşteriyi düzelt</button>;
+  if (!f) return <button className="text-btn" type="button" style={{ alignSelf: 'flex-start', marginTop: -8, padding: 0 }} onClick={() => setF({ name: p.name, client: p.client })}>Proje adını ya da müşteriyi düzelt</button>;
   return (
     <form className="stack" style={{ gap: 10 }} onSubmit={async (e) => { e.preventDefault(); if (await act(() => api(`/api/projects/${p.id}/info`, { method: 'PUT', body: JSON.stringify(f) }), 'Proje bilgileri kaydedildi.')) setF(null); }}>
       <label className="field"><Req>Proje adı</Req><input value={f.name} autoFocus onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
@@ -210,6 +211,7 @@ function CloseProject({ p, onDone, onError }: { p: ProjectDetail; onDone: (m: st
   const [pick, setPick] = useState<'' | 'Won' | 'Lost' | 'Cancelled'>('');
   const [why, setWhy] = useState(WHY[0]);
   const [note, setNote] = useState('');
+  useLeaveGuard(openForm && !!note.trim());
   const lastSent = p.revs.find((r) => r.status === 'Sent');
 
   async function close() {

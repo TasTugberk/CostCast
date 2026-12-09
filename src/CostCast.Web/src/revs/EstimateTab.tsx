@@ -142,7 +142,7 @@ export function EstimateTab() {
                             </span>
                           </td>
                           <td><select aria-label="Başlangıç ayı" value={l.startMonth} disabled={!edit} onChange={(e) => change(i, { startMonth: Number(e.target.value) })}>{Array.from({ length: dur }, (_, k) => <option key={k} value={k}>{monthLabel(k)}</option>)}</select></td>
-                          <td><input className="input num" style={{ width: 64 }} type="number" min={1} max={dur} aria-label="Süre (ay)" value={l.months} disabled={!edit} onChange={(e) => change(i, { months: Math.max(1, Number(e.target.value) || 1) })} /></td>
+                          <td><MonthsInput value={l.months} max={dur} disabled={!edit} onChange={(m) => change(i, { months: m })} /></td>
                           <td><select aria-label="Çalışma oranı" value={l.workRatioPercent} disabled={!edit} onChange={(e) => change(i, { workRatioPercent: Number(e.target.value) })}>{WORK_RATIOS.map((v) => <option key={v} value={v}>%{v}</option>)}</select></td>
                           <td className="r num"><b>{r ? usd(r.cost) : '—'}</b></td>
                           {edit && <td><button className="icon-btn" type="button" aria-label="Satırı sil" onClick={() => setPersonnel(personnel.filter((_, j) => j !== i))}><Trash /></button></td>}
@@ -300,5 +300,20 @@ export function EstimateTab() {
         )}
       </aside>
     </div>
+  );
+}
+
+/**
+ * Süre (ay) of a personnel line. While typing, the field may be empty or half-typed (clearing it to type 12 must not
+ * turn it into 1, then 112); the line changes only on a whole number of at least 1, and leaving the field shows the
+ * line's value again.
+ */
+function MonthsInput({ value, max, disabled, onChange }: { value: number; max: number; disabled: boolean; onChange: (months: number) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  return (
+    <input className="input num" style={{ width: 64 }} type="number" min={1} max={max} aria-label="Süre (ay)" disabled={disabled}
+      value={text ?? value}
+      onChange={(e) => { const t = e.target.value; setText(t); const n = Number(t); if (t !== '' && Number.isInteger(n) && n >= 1) onChange(n); }}
+      onBlur={() => setText(null)} />
   );
 }

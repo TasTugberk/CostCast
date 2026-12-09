@@ -16,6 +16,8 @@
   --on-accent: #fff;
   --strong: #0f172a;
   --on-strong: #fff;
+  --total-bg: #0f172a;
+  --total-fg: #fff;
   --topbar: #0f172a;
   --blue-soft: #eff6ff;
   --blue-soft-line: #bfdbfe;
@@ -88,6 +90,8 @@
     --on-accent: #fff;
     --strong: #e5e9f0;
     --on-strong: #0b1120;
+    --total-bg: #2a3650;
+    --total-fg: #e5e9f0;
     --topbar: #060a14;
     --blue-soft: #17233f;
     --blue-soft-line: #2a4373;
@@ -154,6 +158,8 @@
   --on-accent: #fff;
   --strong: #e5e9f0;
   --on-strong: #0b1120;
+  --total-bg: #2a3650;
+  --total-fg: #e5e9f0;
   --topbar: #060a14;
   --blue-soft: #17233f;
   --blue-soft-line: #2a4373;
@@ -573,13 +579,23 @@ mark { background: var(--tone-gold-bg); color: inherit; padding: 0 4px; border-r
 .text-btn { background: none; border: 0; padding: 0 4px; min-height: 44px; font: 600 14px var(--font-body); color: var(--navy-ink); cursor: pointer; text-decoration: underline; }
 .text-btn.del { color: var(--danger); }
 .text-btn:disabled { color: var(--faint); cursor: not-allowed; text-decoration: none; }
-.range { width: 100%; accent-color: var(--navy); min-height: 28px; cursor: pointer; }
+.range { width: 100%; min-height: 28px; cursor: pointer; -webkit-appearance: none; appearance: none; background: transparent; }
+.range::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(to right, var(--navy) var(--pct, 0%), var(--line) var(--pct, 0%)); }
+.range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--navy); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--navy); }
+.range::-moz-range-track { height: 6px; border-radius: 999px; background: var(--line); }
+.range::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--navy); }
+.range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--navy); border: 2px solid var(--surface); }
+.range:disabled { cursor: default; opacity: .6; }
+.range:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 .neg-figs { flex: 1 1 520px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .neg-figs > div { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 2px; }
 .neg-figs > div .h { font-size: 20px; font-weight: 600; }
 .neg-figs > div.blue { border-color: var(--blue-soft-line); background: var(--blue-soft); }
 .neg-figs > div.blue .h { color: var(--navy-ink); }
 fieldset.plain { border: 0; margin: 0; padding: 0; min-width: 0; }
+fieldset.plain > legend { padding-left: 0; padding-right: 0; }
+.sec-body > .arts:first-child { border-top: 0; }
+.tbl th.r { white-space: nowrap; }
 .neg-unit { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); }
 .neg-line { display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid var(--line-soft); }
 .stepper { display: inline-flex; align-items: center; border: 1px solid var(--field-line); border-radius: 8px; overflow: hidden; background: var(--surface); flex: none; }
@@ -722,3 +738,6 @@ a.me:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .howto-box { border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; }
 .howto-box[open] { padding-bottom: 12px; }
 .howto-box > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--navy-ink); }
+/* Period label under a bar: always two lines high, so every bar starts on the same base line (a part label such as
+   "Şub–Haz" is the second line). */
+.half-label { text-align: center; min-height: calc(2 * 1.45em); line-height: 1.45; }

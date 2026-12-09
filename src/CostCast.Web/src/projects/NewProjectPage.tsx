@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthContext';
 import { dateTr } from '../format';
 import { period, type AzureProject, type PersonRef } from './types';
 import { InfoTip } from '../components/InfoTip';
+import { SKIP_LEAVE_GUARD, useLeaveGuard } from '../useLeaveGuard';
 import { Req, ReqNote } from '../components/Req';
 
 interface Unit { id: number; name: string }
@@ -36,6 +37,7 @@ export function NewProjectPage() {
   const [busy, setBusy] = useState(false);
   const [pmsLoaded, setPmsLoaded] = useState(false);
   const isAdmin = !!me?.roles.includes('Admin');
+  useLeaveGuard(!busy && (!!name.trim() || !!client.trim() || unitIds.length > 0 || !!due || !!pm2 || !!az));
 
   useEffect(() => {
     api<{ units: Unit[] }>('/api/catalog').then((c) => setUnits(c.units)).catch((e) => setError(e.message));
@@ -46,7 +48,10 @@ export function NewProjectPage() {
 
   const dur = Number(months);
   const pmIds = [pm1, pm2].filter(Boolean).map(Number);
-  const missing = [!name.trim() && 'proje adını', !client.trim() && 'müşteriyi', pmIds.length === 0 && 'proje yöneticisini', unitIds.length === 0 && 'en az bir birimi', !(dur >= 1) && 'süreyi'].filter(Boolean);
+  // [what is missing, the field to go to]
+  const missingFields = ([[!name.trim(), 'proje adı', 'np-name'], [!client.trim(), 'müşteri', 'np-client'], [pmIds.length === 0, 'proje yöneticisi', 'np-pm'],
+    [!(dur >= 1 && dur <= 120), 'süre', 'np-dur'], [unitIds.length === 0, 'en az bir birim', 'np-units']] as const).filter(([m]) => m);
+  const missing = missingFields.map(([, label]) => label);
 
   function pickAzure(p: AzureProject | null) {
     setAz(p?.name ?? '');
@@ -55,7 +60,12 @@ export function NewProjectPage() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (missing.length) { setError('Önce ' + missing.join(', ') + ' girin.'); return; }
+    if (missing.length) {
+      setError('Eksik: ' + missing.join(', ') + '.');
+      const el = document.getElementById(missingFields[0][2]);
+      (el?.querySelector('button') ?? el)?.focus();
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -63,7 +73,7 @@ export function NewProjectPage() {
         method: 'POST',
         body: JSON.stringify({ name, client, plannedStart: start + '-01', durationMonths: dur, pmIds, unitIds, firstRevKind: kind, responseDue: due || null, azureDevOpsProject: az || null })
       });
-      nav('/projeler/' + r.id);
+      nav('/projeler/' + r.id, { state: SKIP_LEAVE_GUARD });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Proje oluşturulamadı.');
       setBusy(false);
@@ -117,12 +127,12 @@ export function NewProjectPage() {
           </fieldset>}
 
           <div className="row">
-            <label className="field grow"><Req>Proje adı</Req><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Saha İzleme Sistemi" /></label>
-            <label className="field grow"><Req>Müşteri</Req><input value={client} onChange={(e) => setClient(e.target.value)} placeholder="Kurum adı" /></label>
+            <label className="field grow"><Req>Proje adı</Req><input id="np-name" aria-invalid={!!error && !name.trim() || undefined} value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Saha İzleme Sistemi" /></label>
+            <label className="field grow"><Req>Müşteri</Req><input id="np-client" aria-invalid={!!error && !client.trim() || undefined} value={client} onChange={(e) => setClient(e.target.value)} placeholder="Kurum adı" /></label>
           </div>
           <div className="row">
             <label className="field grow"><Req>Proje yöneticisi</Req>
-              <select value={pm1} onChange={(e) => setPm1(e.target.value)}>
+              <select id="np-pm" value={pm1} onChange={(e) => setPm1(e.target.value)}>
                 <option value="">Seçin</option>
                 {pms.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
@@ -136,13 +146,13 @@ export function NewProjectPage() {
           </div>
           <div className="row">
             <label className="field"><Req>Planlanan başlangıç</Req><MonthInput value={start} onChange={setStart} /></label>
-            <label className="field" style={{ width: 120 }}><Req>Süre (ay)</Req><input className="num" type="number" min={1} max={120} value={months} onChange={(e) => setMonths(e.target.value)} /></label>
+            <label className="field" style={{ width: 120 }}><Req>Süre (ay)</Req><input id="np-dur" className="num" type="number" min={1} max={120} value={months} onChange={(e) => setMonths(e.target.value)} /></label>
             <label className="field">Son yanıt tarihi<DateInput value={due} onChange={setDue} clearable /></label>
           </div>
 
           <fieldset className="plain stack" style={{ gap: 8 }}>
             <legend className="lbl">Birimler<Req /> <span style={{ fontWeight: 400 }}>(en az biri)</span></legend>
-            <span className="chips">
+            <span className="chips" id="np-units">
               {units.map((u) => {
                 const on = unitIds.includes(u.id);
                 return (

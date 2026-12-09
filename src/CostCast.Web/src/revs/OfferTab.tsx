@@ -91,7 +91,7 @@ export function OfferTab() {
                 <option value="contract">Müşterinin sözleşmesine yanıt</option><option value="price">Sözleşme değişmeden yeni fiyat</option><option value="spec">Şartnameye göre ilk teklif</option>
               </select>
             </label>
-            <fieldset className="plain stack" style={{ gap: 0 }}>
+            <fieldset className="plain stack" style={{ gap: 4 }}>
               <legend className="lbl" style={{ paddingBottom: 6 }}>Belgede gösterilecekler
                 <InfoTip label="Seçenekler ne değiştirir?" help="teklif-belgesi" width={340}>
                   <ul>{OPTS.filter(([, , hint]) => hint).map(([k, label, hint]) => <li key={k}><b>{label}:</b> {hint}.</li>)}</ul>
@@ -125,7 +125,7 @@ export function OfferTab() {
               ))}
               {edit && <button className="btn-ghost" type="button" onClick={() => setPay([...pay, { condition: '', percent: '0' }])}>+ Ödeme ekle</button>}
               {paySum !== 100 && <span role="alert" className="small" style={{ color: 'var(--up)', fontWeight: 600 }}>Yüzdelerin toplamı %100 olmalı.</span>}
-              {edit && payDirty && <span className="row"><button className="btn-pri small-btn" type="button" onClick={savePay}>Ödeme planını kaydet</button><button className="btn-sec" type="button" onClick={() => setPay(rev.paymentPlan.map((p) => ({ condition: p.condition, percent: String(p.percent) })))}>Vazgeç</button></span>}
+              {edit && payDirty && <span className="row"><button className="btn-pri small-btn" type="button" onClick={savePay}>Kaydet</button><button className="btn-sec" type="button" onClick={() => setPay(rev.paymentPlan.map((p) => ({ condition: p.condition, percent: String(p.percent) })))}>Vazgeç</button></span>}
             </section>
           )}
 

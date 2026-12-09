@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink, Outlet, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { revWith, shortDate, daysUntil } from '../projects/types';
 import { DateInput } from '../DateInput';
+import { ErrorAlert } from '../components/ErrorAlert';
+import { useLeaveGuard } from '../useLeaveGuard';
 import type { RevDetail } from './types';
 
 interface RevCtx {
@@ -23,7 +25,10 @@ export function RevLayout() {
   const [rev, setRev] = useState<RevDetail | null>(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
+  const { pathname } = useLocation();
+  useEffect(() => { setMsg(''); setError(''); }, [pathname]); // a message stays on the tab it belongs to
   const [dueDraft, setDueDraft] = useState<string | null>(null); // editing the reply date
+  useLeaveGuard(dueDraft !== null && dueDraft !== (rev?.responseDue ?? ''));
 
   const reload = useCallback(async () => { setRev(await api<RevDetail>(base)); }, [base]);
   useEffect(() => { setRev(null); setError(''); setMsg(''); reload().catch((e) => setError(e.message)); }, [reload]);
@@ -94,7 +99,7 @@ export function RevLayout() {
         </div>
       </div>
       <main className="page wide" style={{ paddingTop: 24 }}>
-        {error && <div role="alert" className="alert-error">{error}</div>}
+        <ErrorAlert message={error} />
         {msg && <div role="status" className="alert-ok">{msg}</div>}
         {sent && (
           <div role="status" className="banner blue">
