@@ -17,6 +17,7 @@ export const CATEGORY: Record<string, { label: string; bg: string; fg: string; l
   negotiation: { label: 'Pazarlık', bg: 'var(--tone-violet-bg)', fg: 'var(--tone-violet-fg)' },
   users: { label: 'Kullanıcılar', bg: 'var(--tone-red-bg)', fg: 'var(--tone-red-fg)', leadOnly: true },
   catalog: { label: 'Unvanlar ve oranlar', bg: 'var(--tone-teal-bg)', fg: 'var(--tone-teal-fg)', leadOnly: true },
+  categories: { label: 'Gider kategorileri', bg: 'var(--tone-orange-bg)', fg: 'var(--tone-orange-fg)', leadOnly: true },
   other: { label: 'Diğer', bg: 'var(--tone-gray-bg)', fg: 'var(--tone-gray-fg)' }
 };
 

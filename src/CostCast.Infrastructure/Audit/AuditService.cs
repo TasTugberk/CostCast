@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CostCast.Infrastructure.Audit;
 
-/// <param name="Category">project, rev, files, negotiation, users, catalog (null = all).</param>
+/// <param name="Category">project, rev, files, negotiation, users, catalog, categories (null = all).</param>
 public sealed record AuditQuery(DateOnly? From, DateOnly? To, int? UserId, int? ProjectId, string? Category, string? Text, int Page = 1);
 
 public sealed record AuditItem(long Id, DateTimeOffset At, string User, string Action, string ActionLabel, string Category,
@@ -58,7 +58,11 @@ public sealed partial class AuditService(CostCastDbContext db, TimeProvider cloc
         ["unit.rename"] = ("Birim adı değişti", "catalog"),
         ["unit.delete"] = ("Birim silindi", "catalog"),
         ["title-costs.delete"] = ("Unvan maliyetleri tablosu silindi", "catalog"),
-        ["settings.rates"] = ("Varsayılan oranlar değişti", "catalog")
+        ["settings.rates"] = ("Varsayılan oranlar değişti", "catalog"),
+        ["category.add"] = ("Gider kategorisi eklendi", "categories"),
+        ["category.update"] = ("Gider kategorisi değişti", "categories"),
+        ["category.move"] = ("Gider kategorisi sırası değişti", "categories"),
+        ["category.delete"] = ("Gider kategorisi silindi", "categories")
     };
 
     // Codes stored in details, shown in Turkish.
@@ -147,6 +151,9 @@ public sealed partial class AuditService(CostCastDbContext db, TimeProvider cloc
             details = string.Join(", ", details.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => int.TryParse(s, out var id) ? n.Users.GetValueOrDefault(id, "?") : s));
         else
             details = Code().Replace(details, m => Words.FirstOrDefault(w => w.Code == m.Value).Text ?? m.Value);
+        // Dates stored as 2026-12-22 read as "22 Ara 2026", like everywhere else on screen.
+        details = System.Text.RegularExpressions.Regex.Replace(details, @"\b\d{4}-\d{2}-\d{2}\b",
+            m => DateOnly.TryParseExact(m.Value, "yyyy-MM-dd", out var d) ? d.ToString("d MMM yyyy", Domain.Formatting.Tr.Culture) : m.Value);
         return new AuditItem(a.Id, a.At, a.UserId is { } uid ? n.Users.GetValueOrDefault(uid, "?") : "Sistem", a.Action, label, category,
             a.ProjectId, a.ProjectId is { } pid ? n.Projects.GetValueOrDefault(pid) : null, a.RevNumber, details);
     }

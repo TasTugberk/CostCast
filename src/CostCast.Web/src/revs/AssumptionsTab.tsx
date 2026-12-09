@@ -4,7 +4,7 @@ import { useDraft } from '../useDraft';
 import { DraftBanner } from '../components/DraftBanner';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { dateTr, parseTr, shortUsd, usd, tlOf } from '../format';
+import { dateTr, fieldProblem, parseTr, shortUsd, usd, tlOf } from '../format';
 import { groupByPeriod, PeriodChart, PeriodToggle, SeriesKeys, type PeriodMode, type Series } from './PeriodChart';
 import { costSeries, type Category } from './categories';
 import { RaiseEditor, raiseError, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
@@ -48,8 +48,9 @@ export function AssumptionsTab() {
   }, []);
   const raisesBad = raiseError(f.raises) !== null;
   // Every field here is required (a raise month may be empty: no raise that month).
-  const blank = (k: Exclude<keyof typeof f, 'raises'>) => (['start', 'priceDate', 'usdDate'].includes(k) ? !f[k] : !Number.isFinite(parseTr(f[k])));
-  const anyBlank = (['infl', 'priceDate', 'start', 'duration', 'kp', 'tol', 'usd', 'usdDate'] as const).some(blank);
+  const KIND = { infl: 'percent', kp: 'percent', tol: 'percent', usd: 'rate', duration: 'months', start: 'date', priceDate: 'date', usdDate: 'date' } as const;
+  const problem = (k: keyof typeof KIND) => fieldProblem(f[k], KIND[k]);
+  const anyBlank = (Object.keys(KIND) as (keyof typeof KIND)[]).some((k) => problem(k) !== null);
   // A shorter duration: rows that start or are bought after the new end block saving; rows running past it are cut.
   const newDur = Number(f.duration);
   const shorter = edit && Number.isInteger(newDur) && newDur > 0 && newDur < a.durationMonths;
@@ -82,7 +83,7 @@ export function AssumptionsTab() {
           : opts.type === 'date' ? <DateInput value={f[k]} disabled={!edit} onChange={(v) => setF({ ...f, [k]: v })} width={opts.width} />
           : <input className="input num" type={opts.type ?? 'text'} inputMode={opts.type ? undefined : 'decimal'} disabled={!edit} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} style={{ width: opts.width ?? 120 }} />}
       </span>
-      {edit && blank(k) && <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>Boş bırakılamaz.</span>}
+      {edit && problem(k as keyof typeof KIND) && <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>{problem(k as keyof typeof KIND)}</span>}
     </label>
   );
 
@@ -135,7 +136,7 @@ export function AssumptionsTab() {
             <span className="muted">1 USD =</span>
             <input id="as-usd" className="input num" inputMode="decimal" disabled={!edit} value={f.usd} onChange={(e) => setF({ ...f, usd: e.target.value })} style={{ width: 110 }} />
             <span className="muted">₺</span>
-            {edit && blank('usd') && <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>Boş bırakılamaz.</span>}
+            {edit && problem('usd') && <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>{problem('usd')}</span>}
           </span>
           <DateNote label="Kur tarihi" value={f.usdDate} editable={edit} onChange={(v) => setF({ ...f, usdDate: v })} />
           {a.titleCostTableCurrency === 'TRY' && <span className="small" style={{ color: 'var(--gold-ink)' }}>Bu Rev'in unvan maliyetleri TL girilmiş bir tablodan geldiği için personel giderleri de bu kurla USD'ye çevrilir: kur değişirse personel gideri de değişir.</span>}
@@ -153,7 +154,7 @@ export function AssumptionsTab() {
 
       <div className="stack" style={{ flex: '999 1 640px', minWidth: 0, gap: 16 }}>
         <section className="card pad row" style={{ justifyContent: 'space-between', alignItems: 'center', borderColor: 'var(--gold)', boxShadow: 'inset 0 4px 0 var(--gold)' }}>
-          <span className="stack" style={{ gap: 2 }}><span className="lbl">Teklif tutarı</span><span className="h num" style={{ fontSize: 34, fontWeight: 700, color: 'var(--gold-ink)' }}>{usd(rev.cost.offer)}</span><span className="muted num">{tlOf(rev.cost.offer, a.usdRate)} · 1 USD = {fmt(a.usdRate, 4)} ₺</span></span>
+          <span className="stack" style={{ gap: 2 }}><span className="lbl">Teklif tutarı</span><span className="h num" style={{ fontSize: 34, fontWeight: 700, color: 'var(--gold-ink)' }}>{usd(rev.cost.offer)}</span><span className="muted num">{tlOf(rev.cost.offer, a.usdRate)} · 1 USD = {a.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} ₺</span></span>
         </section>
         <section className="card" aria-label="Dönemlere göre">
           <div className="sec-head" style={{ flexWrap: 'wrap', gap: 10 }}>
@@ -170,7 +171,7 @@ export function AssumptionsTab() {
             <thead><tr><th>{mode === 'year' ? 'Yıl' : 'Dönem'}</th>{series.map((s, i) => <th key={i} className="r">{s.label}</th>)}<th className="r">Toplam</th></tr></thead>
             <tbody>
               {rows.map((r) => <tr key={r.label}><td><b>{r.label}</b>{r.part && <span className="muted small"> · {r.part}</span>}</td>{r.values.map((v, i) => <td key={i} className="r num">{usd(v)}</td>)}<td className="r num"><b>{usd(r.total)}</b></td></tr>)}
-              <tr style={{ background: 'var(--strong)', color: 'var(--on-strong)' }}><td><b>Teklif tutarı</b></td>{totals.map((v, i) => <td key={i} className="r num">{usd(v)}</td>)}<td className="r num"><b>{usd(rev.cost.offer)}</b></td></tr>
+              <tr style={{ background: 'var(--total-bg)', color: 'var(--total-fg)' }}><td><b>Teklif tutarı</b></td>{totals.map((v, i) => <td key={i} className="r num">{usd(v)}</td>)}<td className="r num"><b>{usd(rev.cost.offer)}</b></td></tr>
             </tbody>
           </table>
         </section>

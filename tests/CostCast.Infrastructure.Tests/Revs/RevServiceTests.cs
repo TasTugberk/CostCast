@@ -603,4 +603,51 @@ public class RevServiceTests
         await _revs.UnlockAsync(_kaya, _pid, 0, "Yanlış belge");
         await Assert.ThrowsAsync<ProjectException>(() => _projects.DeleteAsync(_kaya, _pid));
     }
+
+    [Fact]
+    public async Task A_pm_of_another_project_cannot_change_or_delete_anything_here()
+    {
+        var iid = await _revs.AddIssueAsync(_kaya, _pid, 0, "Bir konu", null);
+        var nid = await _revs.AddNoteAsync(_kaya, _pid, 0, "Bir not", false);
+        var u = new User { Account = @"kurum\sarslan", DisplayName = "S. Arslan", Roles = UserRoles.ProjectManager };
+        _db.Users.Add(u);
+        await _db.SaveChangesAsync();
+        var stranger = new Actor(u.Id, u.Roles);
+
+        await Assert.ThrowsAsync<ProjectException>(() => _projects.DeleteAsync(stranger, _pid));
+        await Assert.ThrowsAsync<ProjectException>(() => _projects.UpdateInfoAsync(stranger, _pid, "Başka ad", "Başka müşteri"));
+        foreach (var call in new Func<Task>[] {
+            () => _revs.DeleteLatestDraftAsync(stranger, _pid, 0),
+            () => _revs.UpdateRevInfoAsync(stranger, _pid, 0, null, new DateOnly(2026, 12, 20)),
+            () => _revs.UpdateIssueAsync(stranger, _pid, iid, "Değişti", null),
+            () => _revs.DeleteIssueAsync(stranger, _pid, iid),
+            () => _revs.UpdateNoteAsync(stranger, _pid, 0, nid, "Değişti"),
+            () => _revs.DeleteNoteAsync(stranger, _pid, 0, nid) })
+            Assert.Equal(404, (await Assert.ThrowsAsync<RevException>(call)).Status);
+
+        Assert.Single(_db.Projects);
+        Assert.Equal(("Bir konu", "Bir not"), ((await Rev0()).Issues.Single().Text, (await Rev0()).Notes.Single(n => n.Id == nid).Text));
+    }
+
+    [Fact]
+    public async Task A_reply_date_before_the_request_and_unevaluated_articles_on_rev0_are_caught()
+    {
+        // Rev.0 came in on 3 Dec (the test clock); a reply date before it is a typing mistake.
+        var ex = await Assert.ThrowsAsync<RevException>(() => _revs.UpdateRevInfoAsync(_kaya, _pid, 0, null, new DateOnly(2026, 12, 1)));
+        Assert.Contains("önce olamaz", ex.Message);
+        await _revs.UpdateRevInfoAsync(_kaya, _pid, 0, null, new DateOnly(2026, 12, 3));
+
+        // A Rev saved earlier with such a date is not stuck: saving it unchanged is allowed, only a new early date is not.
+        _db.Revs.Single(r => r.ProjectId == _pid && r.Number == 0).ResponseDue = new DateOnly(2026, 11, 20);
+        await _db.SaveChangesAsync();
+        await _revs.UpdateRevInfoAsync(_kaya, _pid, 0, null, new DateOnly(2026, 11, 20));
+        await Assert.ThrowsAsync<RevException>(() => _revs.UpdateRevInfoAsync(_kaya, _pid, 0, null, new DateOnly(2026, 11, 21)));
+
+        // An article added by hand on Rev.0 is a step to finish before sending, as on later Revs.
+        Assert.DoesNotContain((await Rev0()).Checklist, c => c.Key == "articles");
+        var cid = await _revs.AddContractChangeAsync(_kaya, _pid, 0, new NewContractChange("7.2", "Ödeme", "Yeni metin", null, null));
+        Assert.False((await Rev0()).Checklist.Single(c => c.Key == "articles").Done);
+        await _revs.SetImpactAsync(_kaya, _pid, 0, cid, ChangeImpact.No, null);
+        Assert.True((await Rev0()).Checklist.Single(c => c.Key == "articles").Done);
+    }
 }

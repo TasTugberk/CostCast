@@ -5,7 +5,8 @@ import { DraftBanner } from '../components/DraftBanner';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { InfoTip } from '../components/InfoTip';
-import { dateTr, MONTH_NAMES, num, parseTr, pct, signedPct, usd } from '../format';
+import { ErrorAlert } from '../components/ErrorAlert';
+import { dateTr, fieldProblem, MONTH_NAMES, num, parseTr, pct, signedPct, usd } from '../format';
 import { RaiseEditor, raisesFromInputs, toRaiseInputs } from '../RaiseEditor';
 import { DateNote, MonthInput } from '../DateInput';
 import { Req } from '../components/Req';
@@ -22,7 +23,7 @@ interface Catalog { titles: Title[]; units: Unit[]; tables: Table[]; rates: Rate
 interface Impact { projectId: number; projectName: string; revNumber: number; offerNow: number; offerWithNew: number }
 
 /** An amount as the field shows it: thousands with dots, cents only when there are any (4.500 or 4.500,5). */
-const money = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+const money = (n: number) => n.toLocaleString('tr-TR', Number.isInteger(n) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Today as yyyy-mm-dd in local time. */
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -182,7 +183,7 @@ export function TitleCostsPage() {
           <p>Unvanlar aylık maliyete göre sıralanır. Yeni unvan tüm projelerde seçilebilir hale gelir; tutarı tüm tablolara eklenir. Unvanın adını düzeltebilir, kullanılmayan unvanı silebilirsiniz.</p>
         </InfoTip>
       </h1>
-      {error && <div role="alert" className="alert-error">{error}</div>}
+      <ErrorAlert message={error} />
       {msg && <div role="status" className="alert-ok">{msg}</div>}
       {canEdit && <DraftBanner at={draftStore.pendingAt} onDrop={draftStore.drop} onRestore={() => draftStore.restore((v) => { setDraft(v.draft); setDraftDate(v.draftDate); if (latest) setViewId(latest.id); })} />}
 
@@ -229,7 +230,7 @@ export function TitleCostsPage() {
             {missing > 0 && <span className="small" role="status" style={{ color: 'var(--danger)', fontWeight: 600 }}>{missing} unvanın tutarı eksik</span>}
             {raiseNote && <span className="small" role="status" style={{ flexBasis: '100%', color: 'var(--gold-ink)', fontWeight: 600 }}>{raiseNote}</span>}
             <button className="btn-pri small-btn" type="button" disabled={missing > 0 || (changed.length === 0 && !firstUsd)} onClick={askSave}>Kaydet</button>
-            <button className="btn-sec" type="button" onClick={() => { setDraft(null); setConfirm(false); }}>Vazgeç</button>
+            <button className="btn-sec" type="button" onClick={() => { setDraft(null); setConfirm(false); setViewId(current?.id ?? null); }}>Vazgeç</button>
             {confirm && (
               <div role="alertdialog" aria-labelledby="sv-h" className="confirm">
                 <b id="sv-h">{dateTr(draftDate + '-01')} tablosu kaydedilsin mi?</b>
@@ -344,6 +345,7 @@ function ImpactList({ impact }: { impact: Impact[] | 'error' | null }) {
 function AddTitle({ rate, onAdded, onError }: { rate: number; onAdded: (msg: string) => void; onError: (e: string) => void }) {
   const [name, setName] = useState('');
   const [cost, setCost] = useState('');
+  useLeaveGuard(!!name.trim() || !!cost.trim());
   async function submit(e: FormEvent) {
     e.preventDefault();
     try {
@@ -408,8 +410,9 @@ function Raises({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: b
 function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: boolean; onSaved: (m: string) => void; onError: (e: string) => void }) {
   const fmt = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 4 });
   const [f, setF] = useState({ infl: fmt(rates.priceIncreasePercent), kp: fmt(rates.kurumPayiPercent), tol: fmt(rates.tolerancePercent), usd: rates.usdRate.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }), date: rates.usdRateDate.slice(0, 10) });
-  const blank = (k: keyof typeof f) => (k === 'date' ? !f.date : !Number.isFinite(parseTr(f[k])));
-  const anyBlank = (Object.keys(f) as (keyof typeof f)[]).some(blank);
+  const KIND = { infl: 'percent', kp: 'percent', tol: 'percent', usd: 'rate', date: 'date' } as const;
+  const problem = (k: keyof typeof f) => fieldProblem(f[k], KIND[k]);
+  const anyBlank = (Object.keys(f) as (keyof typeof f)[]).some((k) => problem(k) !== null);
   const dirty = parseTr(f.infl) !== rates.priceIncreasePercent || parseTr(f.kp) !== rates.kurumPayiPercent || parseTr(f.tol) !== rates.tolerancePercent || parseTr(f.usd) !== rates.usdRate || f.date !== rates.usdRateDate.slice(0, 10);
   useLeaveGuard(canEdit && dirty);
   const store = useDraft('unvanlar:oranlar', JSON.stringify(rates), f, canEdit && dirty);
@@ -421,7 +424,7 @@ function Rates({ rates, canEdit, onSaved, onError }: { rates: Rates; canEdit: bo
   }
   const field = (k: keyof typeof f, label: string, unit: string) => (
     <div className="rate">
-      <label htmlFor={'r-' + k}><b><Req when={canEdit}>{label}</Req></b>{canEdit && blank(k) && <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>Boş bırakılamaz.</span>}</label>
+      <label htmlFor={'r-' + k}><b><Req when={canEdit}>{label}</Req></b>{canEdit && problem(k) && <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>{problem(k)}</span>}</label>
       <span className="money small-money">{unit === '%' && <span>%</span>}<input id={'r-' + k} className="num" inputMode="decimal" readOnly={!canEdit} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />{unit === '₺' && <span>₺</span>}</span>
     </div>
   );
@@ -501,6 +504,7 @@ function DeleteTable({ t, onDone, onError }: { t: Table; onDone: (m: string) => 
 /** A unit while editing the list: fix its name, or delete it if no project uses it (the server checks). */
 function UnitRow({ u, onDone, onError }: { u: Unit; onDone: (m: string) => void; onError: (e: string) => void }) {
   const [name, setName] = useState(u.name);
+  const [ask, setAsk] = useState(false);
   const call = async (fn: () => Promise<unknown>, ok: string) => {
     try { await fn(); onDone(ok); } catch (err) { onError(err instanceof ApiError ? err.message : 'Kaydedilemedi.'); }
   };
@@ -508,7 +512,11 @@ function UnitRow({ u, onDone, onError }: { u: Unit; onDone: (m: string) => void;
     <li className="row" style={{ alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
       <label className="grow" style={{ minWidth: 0 }}><span className="sr">{u.name} birim adı</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
       <button className="btn-sec" type="button" disabled={!name.trim() || name.trim() === u.name} onClick={() => call(() => api(`/api/catalog/units/${u.id}`, { method: 'PUT', body: JSON.stringify({ name }) }), `Birimin adı "${name.trim()}" olarak düzeltildi.`)}>Kaydet</button>
-      <button className="icon-btn" type="button" aria-label={`${u.name} birimini sil`} title="Sil (hiçbir projede kullanılmıyorsa)" onClick={() => call(() => api(`/api/catalog/units/${u.id}`, { method: 'DELETE' }), `${u.name} birimi silindi.`)}><Trash /></button>
+      {ask
+        ? <span className="row small" style={{ alignItems: 'center', gap: 4, flexWrap: 'nowrap' }}>
+            <button className="text-btn del" type="button" onClick={() => { setAsk(false); call(() => api(`/api/catalog/units/${u.id}`, { method: 'DELETE' }), `${u.name} birimi silindi.`); }}>Sil</button>
+            <button className="text-btn" type="button" onClick={() => setAsk(false)}>Vazgeç</button></span>
+        : <button className="icon-btn" type="button" aria-label={`${u.name} birimini sil`} title="Sil (hiçbir projede kullanılmıyorsa)" onClick={() => setAsk(true)}><Trash /></button>}
     </li>
   );
 }
@@ -516,6 +524,7 @@ function UnitRow({ u, onDone, onError }: { u: Unit; onDone: (m: string) => void;
 function Units({ units, canEdit, onAdded, onError }: { units: Unit[]; canEdit: boolean; onAdded: (m: string) => void; onError: (e: string) => void }) {
   const [name, setName] = useState('');
   const [open, setOpen] = useState(false);
+  useLeaveGuard(open && !!name.trim());
   const [editing, setEditing] = useState(false);
   async function add() {
     try {
@@ -537,11 +546,11 @@ function Units({ units, canEdit, onAdded, onError }: { units: Unit[]; canEdit: b
         </span>
       )}
       {canEdit && open && (
-        <div className="row">
+        <form className="row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) add(); }}>
           <label className="field grow"><Req>Birim adı</Req><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Sistem Mühendisliği" /></label>
-          <button className="btn-pri small-btn" type="button" disabled={!name.trim()} onClick={add}>Ekle</button>
+          <button className="btn-pri small-btn" type="submit" disabled={!name.trim()}>Ekle</button>
           <button className="btn-sec" type="button" onClick={() => setOpen(false)}>Vazgeç</button>
-        </div>
+        </form>
       )}
     </section>
   );

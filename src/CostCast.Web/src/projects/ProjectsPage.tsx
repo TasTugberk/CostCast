@@ -36,7 +36,7 @@ export function ProjectsPage() {
   // Offers are USD; the TL equivalent uses each Rev's own rate.
   const openTl = open.reduce((a, p) => a + (p.latestRev ? p.latestRev.offer * p.latestRev.usdRate : 0), 0);
   const won = shown.filter((p) => p.state === 'won').reduce((a, p) => a + (p.latestRev?.offer ?? 0), 0);
-  const mn = (v: number) => (v / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' milyon';
+  const mn = (v: number) => (Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' milyon' : Math.round(v).toLocaleString('tr-TR'));
 
   return (
     <main className="page">
@@ -44,12 +44,12 @@ export function ProjectsPage() {
         <div className="stack" style={{ gap: 6 }}>
           <h1 className="h page-title">{lead ? 'Ekibin projeleri' : 'Projelerim'}
             <InfoTip label="CostCast'te teklif nasıl hazırlanır?" help="surec" width={360}>
+              <p>{lead ? 'Tüm proje yöneticilerinin projelerini görüyorsunuz.' : 'Yönettiğiniz ve ortak yürüttüğünüz projeler.'}</p>
               <p><b>1. Sözleşmeyi yükleyin.</b> Müşterinin Word dosyasını yükleyin; değişen maddeler kendiliğinden listelenir.</p>
               <p><b>2. Maliyeti güncelleyin.</b> Önceki Rev'in hesabı kopyalanır. Yalnızca değişen kalemleri düzeltin.</p>
               <p><b>3. Teklif belgesini oluşturun.</b> Belgeleri müşteriye her zamanki yoldan gönderin, Rev'i gönderildi olarak işaretleyin; Rev dondurulur.</p>
             </InfoTip>
           </h1>
-          <p className="muted">{lead ? 'Takım lideri olarak tüm proje yöneticilerinin projelerini görüyorsunuz.' : 'Yönettiğiniz ve ortak yürüttüğünüz projeler.'}</p>
         </div>
         <Link className="btn-pri link-btn" to="/projeler/yeni">+ Yeni proje</Link>
       </div>
@@ -77,11 +77,11 @@ export function ProjectsPage() {
               </select>
             </label>
           )}
-          <span className="num muted small grow" style={{ textAlign: 'right' }}>
+          {items !== null && <span className="num muted small grow" style={{ textAlign: 'right' }}>
             {shown.length} proje · <b style={{ color: 'var(--gold-ink)' }}>sıra bizde: {shown.filter((p) => p.state === 'us').length}</b>
-            {' · '}açık tekliflerde <b style={{ color: 'var(--ink)' }}>{mn(openSum)} $</b> (≈ {(openTl / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} milyon ₺)
+            {' · '}açık tekliflerde <b style={{ color: 'var(--ink)' }}>{mn(openSum)} $</b> (≈ {mn(openTl)} ₺)
             {' · '}kabul edilen <b style={{ color: 'var(--ink)' }}>{won ? mn(won) + ' $' : 'yok'}</b>
-          </span>
+          </span>}
         </div>
 
         {items === null && <p className="muted pad">Yükleniyor…</p>}

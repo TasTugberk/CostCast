@@ -475,6 +475,10 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             if (string.IsNullOrWhiteSpace(reason)) throw new RevException("Müşterinin ne istediğini yazın.");
             MaxLength(reason.Trim(), 2000, "Müşterinin isteği");
         }
+        var received = rev.ReceivedOn ?? DateOnly.FromDateTime(rev.CreatedAt.Date);
+        // Only a date being changed is checked: a Rev saved with an earlier date can still have its request corrected.
+        if (responseDue is { } due && due != rev.ResponseDue && due < received)
+            throw new RevException($"Son yanıt tarihi, müşteriden geliş tarihinden ({received.ToString("d MMMM yyyy", Domain.Formatting.Tr.Culture)}) önce olamaz.");
         var newReason = rev.Kind == RevKind.PriceOnly ? reason!.Trim() : rev.Reason;
         if (newReason == rev.Reason && responseDue == rev.ResponseDue) return;
         Audit(actor, "rev.info", rev, $"Rev.{rev.Number}" + (newReason != rev.Reason ? " · " + Short(newReason ?? "") : "")
@@ -546,6 +550,8 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             throw new RevException($"Rev.{latest.Number} henüz gönderilmedi. Müşteri düzeltilmiş dosya gönderdiyse Rev.{latest.Number} içinde dosyayı değiştirin.", 409);
         if (req.Kind == RevKind.PriceOnly && string.IsNullOrWhiteSpace(req.Reason)) throw new RevException("Müşterinin ne istediğini yazın.");
         MaxLength(req.Reason?.Trim(), 2000, "Müşterinin isteği");
+        var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+        if (req.ResponseDue is { } due && due < today) throw new RevException("Son yanıt tarihi bugünden önce olamaz.");
         if (req.Kind == RevKind.Specification) throw new RevException("Şartname yalnızca ilk teklifte kullanılır.");
 
         var baseRev = await db.Revs.Include(r => r.PersonnelLines).Include(r => r.OtherCostLines).Include(r => r.PaymentPlan).AsSplitQuery()
@@ -663,7 +669,7 @@ public sealed partial class RevService(CostCastDbContext db, IAzureDevOpsClient 
             steps.Add(new("client-file", rev.Kind == RevKind.Specification ? "Müşterinin şartnamesi yüklendi" : "Müşterinin sözleşmesi yüklendi",
                 client is not null, client?.FileName ?? ".docx yükleyin"));
 
-        if (rev.Kind == RevKind.Contract && rev.Number > 0)
+        if ((rev.Kind == RevKind.Contract && rev.Number > 0) || rev.ContractChanges.Count > 0)
         {
             var total = rev.ContractChanges.Count;
             var done = rev.ContractChanges.Count(c => c.Impact.IsDecided());

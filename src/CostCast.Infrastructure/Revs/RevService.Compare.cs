@@ -73,11 +73,12 @@ public sealed partial class RevService
         {
             CompareItemKind.Personnel => PersonnelItem(i, c, rowsA, rowsB, units, titles),
             CompareItemKind.Other => OtherItem(i, c, othersA, othersB, categories),
-            CompareItemKind.Schedule => new CompareItemDto(i.Kind, i.Change, "Proje başlangıcı ve süre", "Varsayımlar'daki takvim",
+            CompareItemKind.Schedule => new CompareItemDto(i.Kind, i.Change, "Proje başlangıcı ve süre", "",
                 Schedule(revA.Assumptions), Schedule(revB.Assumptions), i.Impact),
-            CompareItemKind.Rates => new CompareItemDto(i.Kind, i.Change, "Unvan maliyetleri ve artış oranları", "Çoğunlukla kurumun güncellediği değerler",
+            CompareItemKind.Rates => new CompareItemDto(i.Kind, i.Change,
+                pinnedA.Currency == Domain.Model.Currencies.Try || pinnedB.Currency == Domain.Model.Currencies.Try ? "Unvan maliyetleri, artış oranları ve kur" : "Unvan maliyetleri ve artış oranları", "",
                 Rates(revA.Assumptions, pinnedA), Rates(revB.Assumptions, pinnedB), i.Impact),
-            _ => new CompareItemDto(i.Kind, i.Change, "Kurum payı ve tolerans", "Maliyetin üzerine eklenir",
+            _ => new CompareItemDto(i.Kind, i.Change, "Kurum payı ve tolerans", "",
                 Shares(revA.Assumptions), Shares(revB.Assumptions), i.Impact)
         }).ToList();
 
@@ -196,8 +197,10 @@ public sealed partial class RevService
     private static string Schedule(RevAssumptions a) =>
         $"Başlangıç {RevCalculator.ToMonth(a.ProjectStart).ShortLabel} · {a.DurationMonths} ay · fiyatlar {RevCalculator.ToMonth(a.PriceDate).ShortLabel}";
 
+    // A TL table is converted at the Rev's rate, so the rate is part of what changed personnel cost.
     private static string Rates(RevAssumptions a, TitleCostTableRef pinned) =>
-        $"{pinned.EffectiveFrom.ToString("d MMM yyyy", Tr.Culture)} unvan maliyetleri · maaş artışı {a.SalaryRaises.Describe()} · fiyat artışı {Tr.Percent(a.PriceIncreasePercent)}";
+        $"{pinned.EffectiveFrom.ToString("d MMM yyyy", Tr.Culture)} unvan maliyetleri · maaş artışı {a.SalaryRaises.Describe()} · fiyat artışı {Tr.Percent(a.PriceIncreasePercent)}"
+        + (pinned.Currency == Domain.Model.Currencies.Try ? $" · kur {a.UsdRate.ToString("N2", Tr.Culture)} ₺" : "");
 
     private static string Shares(RevAssumptions a) => $"{Tr.Percent(a.KurumPayiPercent)} · {Tr.Percent(a.TolerancePercent)}";
 }

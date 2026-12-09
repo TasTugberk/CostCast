@@ -138,6 +138,7 @@ function Readiness() {
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [unlock, setUnlock] = useState(false);
   const [reason, setReason] = useState('');
+  useLeaveGuard(unlock && !!reason.trim());
   const done = rev.checklist.filter((s) => s.done).length;
   const ready = done === rev.checklist.length;
   // Open issues don't block sending, but are worth a look first.
@@ -236,6 +237,7 @@ function Changes() {
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const [form, setForm] = useState(false);
   const [f, setF] = useState({ articleNo: '', title: '', before: '', after: '', clientComment: '' });
+  useLeaveGuard(form && Object.values(f).some((v) => v.trim()));
   const list = rev.contractChanges;
   const evaluated = list.filter((c) => impactDecided(c.impact)).length;
   const unknown = list.filter((c) => c.impact === 'Unknown').length;
@@ -318,6 +320,7 @@ function Notes() {
   const azureOn = useAzureEnabled();
   const [text, setText] = useState('');
   const [publish, setPublish] = useState(true);
+  useLeaveGuard(!!text.trim());
   return (
     <Section title="Toplantı notları" id="notlar"
       info={<InfoTip label="Toplantı notları ne işe yarar?" help="notlar" width={320}><p>Müşteriyle her görüşmeden sonra ne konuşulduğunu ve ne kararlaştırıldığını yazın. Notlar Rev gönderildikten sonra da eklenebilir.</p><p>Notu yazan kişi ya da bir takım lideri düzeltip silebilir.</p></InfoTip>}>
@@ -396,6 +399,7 @@ function Issues() {
   const { rev, base, run } = useRev();
   const [text, setText] = useState('');
   const [article, setArticle] = useState('');
+  useLeaveGuard(!!text.trim());
   const input = useRef<HTMLInputElement>(null);
   const articles = [...new Set(rev.contractChanges.map((c) => c.articleNo))];
   const open = rev.issues.filter((i) => !i.done).length;
@@ -427,7 +431,7 @@ function Issues() {
         {rev.issues.map((i) => <IssueItem key={i.id} i={i} articles={articles} />)}
       </ul>
       <form className="stack" style={{ gap: 8 }} onSubmit={add} aria-label="Açık konu ekle">
-        <label><span className="sr">Yeni konu</span><input ref={input} className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Örn. Saha testinin yeri müşteriye sorulacak" /></label>
+        <label><span className="sr">Yeni konu</span><input ref={input} className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Örn. Saha testi yeri sorulacak" /></label>
         <span className="row" style={{ alignItems: 'center' }}>
           {articles.length > 0 && <ArticlePick value={article} articles={articles} onChange={setArticle} />}
           <button className="btn-sec" type="submit" disabled={!text.trim()} style={{ marginLeft: 'auto' }}>Ekle</button>
@@ -505,7 +509,7 @@ function IssueItem({ i, articles }: { i: Issue; articles: string[] }) {
 
 function FileRow({ doc, base, empty }: { doc: Doc | undefined; base: string; empty: string }) {
   if (!doc) return <p className="muted" style={{ margin: 0 }}>{empty}</p>;
-  return <a className="file" download href={`${base}/documents/${doc.id}`}>{doc.fileName} · {fileSize(doc.size)} · {doc.uploadedBy}, {new Date(doc.uploadedAt).toLocaleDateString('tr-TR')}</a>;
+  return <a className="file" download href={`${base}/documents/${doc.id}`}>{doc.fileName} · {fileSize(doc.size)} · {doc.uploadedBy}, {new Date(doc.uploadedAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}</a>;
 }
 
 function Files({ docs, base, edit, label, onUpload, onRemove }: { kind: DocumentKind; docs: Doc[]; base: string; edit: boolean; label: string; onUpload: (f: File) => void; onRemove: (d: Doc) => void }) {

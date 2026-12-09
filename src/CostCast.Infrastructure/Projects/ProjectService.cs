@@ -94,6 +94,7 @@ public sealed class ProjectService(CostCastDbContext db, RevCalculator calc, Tim
         if (name.Length > 200 || client.Length > 200) throw new ProjectException("Proje adı ve müşteri en fazla 200 karakter olabilir.");
         if (req.DurationMonths is < 1 or > 120) throw new ProjectException("Süre 1 ile 120 ay arasında olmalı.");
         if (req.FirstRevKind == RevKind.PriceOnly) throw new ProjectException("İlk Rev, sözleşme ya da şartnameyle başlar.");
+        if (req.ResponseDue is { } due && due < DateOnly.FromDateTime(clock.GetLocalNow().DateTime)) throw new ProjectException("Son yanıt tarihi bugünden önce olamaz.");
         if (await db.Projects.AnyAsync(p => p.Name == name && p.Client == client && p.Status == ProjectStatus.Open, ct))
             throw new ProjectException("Bu müşteriyle aynı adda açık bir proje zaten var.");
 

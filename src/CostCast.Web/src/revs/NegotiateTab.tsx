@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
-import { parseTr, usd } from '../format';
+import { MONTH_SHORT, parseTr, usd } from '../format';
 import { amountText } from '../AmountInput';
 import { revWith, shortDate } from '../projects/types';
 import { useRev } from './RevLayout';
@@ -19,7 +19,7 @@ interface Saved { id: number; note: string; createdAt: string; createdBy: string
 interface Negotiation {
   revNumber: number; status: 'Draft' | 'Sent'; version: number; projectOpen: boolean; editable: boolean; canOpenNext: boolean;
   offer: number; personMonths: number; usdRate: number; kurumPayiPercent: number; tolerancePercent: number;
-  durationMonths: number; targetOffer: number | null; lines: Line[]; others: Other[]; scenarios: Saved[];
+  durationMonths: number; projectStart: string; targetOffer: number | null; lines: Line[]; others: Other[]; scenarios: Saved[];
 }
 interface Result {
   name: string; durationMonths: number; offer: number; personnel: number; other: number; kurumPayi: number; tolerance: number; personMonths: number; people: number;
@@ -199,7 +199,7 @@ export function NegotiateTab() {
           <div className="stack" style={{ flex: '1 1 360px', gap: 8 }}>
             <div className="kv"><label htmlFor="disc" style={{ fontWeight: 600 }}>İstenen indirim</label><span className="h num" style={{ fontSize: 20, fontWeight: 600 }}>{target ? pc1(discount) : '—'}</span></div>
             {/* Up to %100; the end of the scale stops at %99,5 because a target of 0 $ is not a target. */}
-            <input id="disc" className="range" type="range" min={0} max={100} step={0.5} disabled={!canEdit} value={Math.min(100, Math.round(discount * 2) / 2)}
+            <input id="disc" className="range" type="range" min={0} max={100} step={0.5} disabled={!canEdit} value={Math.min(100, Math.round(discount * 2) / 2)} style={{ ['--pct' as string]: Math.min(100, discount) + '%' }}
               aria-valuetext={target ? pc1(discount) : 'Hedef yok'} onChange={(e) => { const v = Math.min(99.5, Number(e.target.value)); saveTarget(v ? offer * (1 - v / 100) : null); }} />
             <span className="kv small muted"><span>%0</span><span>%50</span><span>%100</span></span>
             <label className="row muted" style={{ alignItems: 'center', gap: 8 }}>ya da hedef tutarı yazın
@@ -240,7 +240,7 @@ export function NegotiateTab() {
           <div className="stack" style={{ flex: '1 1 420px', gap: 18, minWidth: 0 }}>
             <div className="stack" style={{ gap: 6 }}>
               <div className="kv"><label htmlFor="dur" style={{ fontWeight: 600 }}>Proje süresi</label><span className="h num" style={{ fontWeight: 600, fontSize: 17, color: dur !== neg.durationMonths ? 'var(--gold-ink)' : undefined }}>{dur} ay</span></div>
-              <input id="dur" className="range" type="range" min={minDur} max={maxDur} step={1} value={dur} onChange={(e) => { setMsg(''); setCh({ ...ch, durationMonths: Number(e.target.value) }); }} />
+              <input id="dur" className="range" type="range" min={minDur} max={maxDur} step={1} value={dur} style={{ ['--pct' as string]: ((dur - minDur) / Math.max(1, maxDur - minDur)) * 100 + '%' }} onChange={(e) => { setMsg(''); setCh({ ...ch, durationMonths: Number(e.target.value) }); }} />
               <span className="small muted">Rev.{n}: {neg.durationMonths} ay</span>
             </div>
 
@@ -285,7 +285,7 @@ export function NegotiateTab() {
               <legend style={{ fontWeight: 600, paddingBottom: 4 }}>Diğer giderler</legend>
               {neg.others.map((o) => {
                 const v = price(o), rr = res.others.find((x) => x.id === o.id)!;
-                return <OtherRow key={o.id + ':' + v} o={o} value={v} offer={rr.offer} month={rr.month} onChange={(x) => setPrice(o, x)} />;
+                return <OtherRow key={o.id + ':' + v} o={o} value={v} offer={rr.offer} month={rr.month} revNo={n} revMonth={monthOf(neg.projectStart, o.purchaseMonth)} onChange={(x) => setPrice(o, x)} />;
               })}
               {neg.others.length === 0 && <span className="muted">Bu Rev'de diğer gider yok.</span>}
             </fieldset>
@@ -354,7 +354,7 @@ export function NegotiateTab() {
                     const dd = s.offer - offer, g = goalOf(s.offer, target);
                     return (
                       <tr key={s.id} style={s.id === loaded ? { background: 'var(--gold-soft)' } : undefined}>
-                        <td><b>{s.name}</b>{s.applied && <span className="pill" style={{ marginLeft: 8, background: 'var(--tone-green-bg)', color: 'var(--tone-green-fg)' }}>{revWith(n, 'dat')} uygulandı</span>}{s.staleLines > 0 && <div className="small muted">{s.staleLines} satır Rev'den silinmiş; hesaba katılmıyor</div>}</td>
+                        <td><b>{s.name}</b>{s.applied && <span className="pill" style={{ marginLeft: 8, background: 'var(--tone-green-bg)', color: 'var(--tone-green-fg)' }}>{revWith(n, 'dat')} uygulandı</span>}{!s.applied && s.staleLines > 0 && <div className="small muted">{s.staleLines} satır Rev'den silinmiş; hesaba katılmıyor</div>}</td>
                         <td className="r num"><b>{usd(s.offer)}</b></td>
                         <td className={'r num ' + (dd > 0 ? 'up' : dd < 0 ? 'down' : 'muted')} style={{ fontWeight: 600 }}>{sg(dd)}</td>
                         <td className="r num small muted" style={{ whiteSpace: 'nowrap' }}>{am(s.personMonths)}</td>
@@ -385,7 +385,10 @@ export function NegotiateTab() {
 }
 
 /** A price field that edits freely and reports on blur (typing "1.850.000" shouldn't recalculate on every key). */
-function OtherRow({ o, value, offer, month, onChange }: { o: Other; value: number; offer: number; month: string | null; onChange: (v: number) => void }) {
+/** "Kas 27": the month a Rev line falls in, the way the server labels scenario months. */
+const monthOf = (start: string, k: number) => { const [y, m] = start.slice(0, 7).split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + k, 1)); return MONTH_SHORT[d.getUTCMonth()] + ' ' + String(d.getUTCFullYear()).slice(2); };
+
+function OtherRow({ o, value, offer, month, revNo, revMonth, onChange }: { o: Other; value: number; offer: number; month: string | null; revNo: number; revMonth: string; onChange: (v: number) => void }) {
   const [text, setText] = useState(amountText(value));
   // A new value from outside (Çıkar, an opened scenario, "Rev değerlerine dön") replaces what the field shows.
   useEffect(() => setText(amountText(value)), [value]);
@@ -395,7 +398,8 @@ function OtherRow({ o, value, offer, month, onChange }: { o: Other; value: numbe
     <div className="neg-other">
       <label htmlFor={'ov' + o.id} className="stack" style={{ flex: '1 1 150px', gap: 1 }}>
         <span>{o.name}</span>
-        <span className="small muted">{changed ? `Rev'de: ${usd(o.price)}` : 'Rev ile aynı'}{month ? ` · ${month}` : ''}</span>
+        {/* What differs from the Rev: the price, and the purchase month when the duration moved it. */}
+        <span className="small muted">{changed ? `${revWith(revNo, 'loc')}: ${usd(o.price)}` : `Rev.${revNo} ile aynı`}{month ? (month !== revMonth ? ` · alım ${revMonth} → ${month}` : ` · ${month}`) : ''}</span>
       </label>
       <span className="row" style={{ alignItems: 'center', gap: 4 }}>
         <input id={'ov' + o.id} className="input num" inputMode="decimal" placeholder="0" value={text} style={{ width: 130, textAlign: 'right', borderColor: changed ? 'var(--gold)' : undefined }}

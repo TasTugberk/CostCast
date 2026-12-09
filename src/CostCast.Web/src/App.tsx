@@ -36,7 +36,7 @@ export function App() {
 
   return (
     <div style={{ minHeight: '100vh' }}>
-      <header className="topbar">
+      <header className={'topbar' + (me.roles.includes('Admin') ? ' admin-menu' : '')}>
         <NavLink to="/" className="brand"><Logo /><span className="h">CostCast</span></NavLink>
         <nav aria-label="Ana menü" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           <NavLink to="/" className={({ isActive }) => nav({ isActive: isActive && !location.pathname.startsWith('/unvanlar') && !location.pathname.startsWith('/ekip') && !location.pathname.startsWith('/yonetim') && !location.pathname.startsWith('/raporlar') && !location.pathname.startsWith('/degisiklik-kaydi') && !location.pathname.startsWith('/hesabim') && !location.pathname.startsWith('/yardim') })}>Projeler</NavLink>
@@ -53,7 +53,7 @@ export function App() {
         </NavLink>
         <NavLink to="/hesabim" className="me" title={'Hesabım · ' + me.displayName}>
           <span className="avatar sm" aria-hidden="true">{initials(me.displayName)}</span>
-          <span className="me-name"><b>{me.displayName}</b> · {roleLabel(me.roles)}</span>
+          <span className="me-name"><b>{me.displayName}</b><span className="me-role"> · {roleLabel(me.roles)}</span></span>
         </NavLink>
         <ThemeToggle />
         <button className="tnav" type="button" onClick={logout}>Çıkış</button>

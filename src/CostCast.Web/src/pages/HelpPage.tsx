@@ -184,7 +184,7 @@ const SECTIONS: Section[] = [
       <p>Rev özetindeki <b>Teklife hazırlık</b> listesi, göndermeden önce tamamlanması gerekenleri gösterir:</p>
       <ul>
         <li>Müşterinin sözleşmesi (ya da şartnamesi) yüklendi; sözleşme değişmediyse müşterinin isteği yazıldı.</li>
-        <li>Değişen maddelerin her biri değerlendirildi (Rev.1'den itibaren, sözleşme geldiyse).</li>
+        <li>Değişen maddelerin her biri değerlendirildi (Rev.1'den itibaren sözleşme geldiyse; Rev.0'da elle madde eklendiyse onlar da).</li>
         <li>Maliyet hesabı girildi.</li>
         <li>Unvan maliyetleri güncellendiyse yeni tutarlara geçilip geçilmeyeceğine karar verildi.</li>
         <li>Bizim sözleşmemiz yüklendi (sözleşme geldiyse).</li>

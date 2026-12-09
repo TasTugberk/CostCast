@@ -3,6 +3,7 @@ import { api, ApiError } from '../../api';
 import { BackLink } from '../../BackLink';
 import { useAuth, type Role } from '../../auth/AuthContext';
 import { InfoTip } from '../../components/InfoTip';
+import { useLeaveGuard } from '../../useLeaveGuard';
 import { Req } from '../../components/Req';
 
 interface UserDto {
@@ -32,6 +33,7 @@ export function UsersPage() {
   const [msg, setMsg] = useState('');
   const [account, setAccount] = useState('');
   const [name, setName] = useState('');
+  useLeaveGuard(!!account.trim() || !!name.trim());
   const [roles, setRoles] = useState<Role[]>(['ProjectManager']);
 
   useEffect(() => {

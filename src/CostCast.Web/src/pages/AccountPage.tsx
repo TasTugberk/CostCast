@@ -7,6 +7,7 @@ import { dateTr } from '../format';
 import { daysUntil } from '../projects/types';
 import { Req } from '../components/Req';
 import { InfoTip } from '../components/InfoTip';
+import { useLeaveGuard } from '../useLeaveGuard';
 import { setThemeChoice, useTheme, type ThemeChoice } from '../theme';
 
 export interface AzureTokenStatus {
@@ -60,6 +61,7 @@ export function AccountPage() {
   const { me } = useAuth();
   const [s, setS] = useState<AzureTokenStatus | null>(null);
   const [token, setToken] = useState('');
+  useLeaveGuard(!!token.trim());
   const [show, setShow] = useState(false);
   const [expires, setExpires] = useState('');
   const [busy, setBusy] = useState(false);

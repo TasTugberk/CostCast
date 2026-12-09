@@ -24,7 +24,7 @@ export interface RevCompare {
 const MINUS = '−';
 /** "+810.660 $", "−42.000 $", "0 $" */
 export const signed = (v: number) => (v > 0 ? '+' : v < 0 ? MINUS : '') + usd(Math.abs(v));
-const tlN = (v: number, rate: number) => Math.round(v * rate).toLocaleString('tr-TR');
+const tlN = (v: number, rate: number) => Math.round(Math.round(v) * rate).toLocaleString('tr-TR'); // same as tlOf
 type Shown = 'Changed' | 'Added' | 'Removed';
 export const ARTICLE_KIND: Record<Shown, { label: string; bg: string; fg: string }> = {
   Changed: { label: 'Değişti', bg: 'var(--tone-blue-bg)', fg: 'var(--tone-blue-fg)' },
@@ -63,7 +63,7 @@ function ArticleRow({ x, before, after }: { x: Article; before: string; after: s
         <b className="num">Madde {x.articleNo}</b>{x.title && <span>{x.title}</span>}
         <span className="pill" style={{ background: ARTICLE_KIND[shownKind(x)].bg, color: ARTICLE_KIND[shownKind(x)].fg }}>{ARTICLE_KIND[shownKind(x)].label}</span>
         {x.kind === 'AddedManually' && <span className="muted small">elle girildi</span>}
-        {(x.impact === 'Cost' || x.impact === 'Time' || x.impact === 'CostAndTime') && <span className="pill" style={{ background: IMPACT_STATUS[x.impact][1], color: IMPACT_STATUS[x.impact][2] }}>{IMPACT_STATUS[x.impact][0]}</span>}
+        {(x.impact === 'Cost' || x.impact === 'Time' || x.impact === 'CostAndTime' || x.impact === 'No') && <span className="pill" style={{ background: IMPACT_STATUS[x.impact][1], color: IMPACT_STATUS[x.impact][2] }}>{IMPACT_STATUS[x.impact][0]}</span>}
       </span>
       {x.before && <div className="diff-before"><span className="diff-tag" style={{ color: 'var(--tone-red-fg)' }}>{before}</span>{x.before}</div>}
       {x.after && <div className="diff-after"><span className="diff-tag" style={{ color: 'var(--tone-green-fg)' }}>{after}</span>{x.after}</div>}
@@ -240,14 +240,16 @@ export function ComparePage() {
 
         <section className="card" aria-labelledby="art-h" style={{ overflow: 'hidden' }}>
           <div className="sec-head" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
-            <h2 id="art-h" className="h side-title" style={{ fontSize: 19 }}>Sözleşme farkları</h2>
+            <h2 id="art-h" className="h side-title" style={{ fontSize: 19 }}>Sözleşme farkları
+              <InfoTip label="Hangi maddeler listelenir?" help="maddeler" width={300}><p>Rev.{a.number} sonrasında müşterinin sözleşmesinde değişen maddeler ve her birinin maliyete ya da süreye etkisi.</p></InfoTip>
+            </h2>
             {c.ourReply && (
               <span role="group" aria-label="Hangi sözleşme" className="row" style={{ gap: 6 }}>
                 <button type="button" className={'seg' + (side === 'in' ? ' on' : '')} aria-pressed={side === 'in'} onClick={() => setSide('in')}>Müşterinin sözleşmesi</button>
                 <button type="button" className={'seg' + (side === 'out' ? ' on' : '')} aria-pressed={side === 'out'} onClick={() => setSide('out')}>Bizim sözleşmemiz</button>
               </span>
             )}
-            <span className="muted small">{side === 'out' && c.ourReply ? c.ourReply.note : `Rev.${a.number} sonrasında müşterinin sözleşmesinde değişen maddeler.`}</span>
+            {side === 'out' && c.ourReply && <span className="muted small">{c.ourReply.note}</span>}
           </div>
           {side === 'out' && c.ourReply ? (
             c.ourReply.articles.length === 0 ? <div className="art muted small">Gösterilecek madde farkı yok.</div>

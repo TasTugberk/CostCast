@@ -3,6 +3,7 @@ import { api, ApiError } from '../../api';
 import { BackLink } from '../../BackLink';
 import { categoryColor, type Category } from '../../revs/categories';
 import { InfoTip } from '../../components/InfoTip';
+import { useLeaveGuard } from '../../useLeaveGuard';
 import { Req } from '../../components/Req';
 
 /** Yönetim › Gider kategorileri: only admins. The categories PMs choose for each other cost line (Seyahat, Demirbaş …). */
@@ -11,6 +12,8 @@ export function CategoriesPage() {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [name, setName] = useState('');
+  const [askDelete, setAskDelete] = useState<number | null>(null);
+  useLeaveGuard(!!name.trim());
   const [edit, setEdit] = useState<{ id: number; name: string } | null>(null);
 
   const load = () => api<{ categories: Category[] }>('/api/catalog').then((c) => setList(c.categories)).catch((e) => setError(e.message));
@@ -104,7 +107,11 @@ export function CategoriesPage() {
                 </td>
                 <td>
                   {c.lines === 0
-                    ? <button className="lnk" type="button" onClick={() => { if (window.confirm(`"${c.name}" silinsin mi?`)) run(() => api('/api/catalog/categories/' + c.id, { method: 'DELETE' }), `"${c.name}" silindi.`); }}>Sil</button>
+                    ? askDelete === c.id
+                      ? <span className="row small" style={{ alignItems: 'center', gap: 6 }}>Silinsin mi?
+                          <button className="text-btn del" type="button" onClick={() => { setAskDelete(null); run(() => api('/api/catalog/categories/' + c.id, { method: 'DELETE' }), `"${c.name}" silindi.`); }}>Sil</button>
+                          <button className="text-btn" type="button" onClick={() => setAskDelete(null)}>Vazgeç</button></span>
+                      : <button className="lnk" type="button" onClick={() => setAskDelete(c.id)}>Sil</button>
                     : <span className="muted small">Kullanıldığı için silinemez</span>}
                 </td>
               </tr>

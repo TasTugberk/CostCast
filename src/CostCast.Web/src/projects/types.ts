@@ -91,7 +91,7 @@ export function revLine(r: RevSummary | null) {
   if (!r) return 'Henüz Rev yok';
   if (r.status === 'Sent') {
     const days = r.sentOn ? -daysUntil(r.sentOn) : null;
-    return `Rev.${r.number} · ` + (days !== null ? `${days} gündür müşteride` : 'müşteride');
+    return `Rev.${r.number} · ` + (days === null ? 'müşteride' : days <= 0 ? 'bugün gönderildi' : `${days} gündür müşteride`);
   }
   if (r.responseDue) {
     const d = daysUntil(r.responseDue);
